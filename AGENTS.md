@@ -43,6 +43,9 @@ desktop/              the app, see desktop/README.md
                       boards.rs, extensions.rs, usage.rs
 packages/glut/        `@uxmichael/glut`: React components of the design system Glut with Storybook, also for other
                       applications, see packages/glut/README.md
+packages/projects/    `@uxmichael/persuader-projects`: the pages of a persuader-server for portfolios, programmes,
+                      projects, teams and boards (PM²). persuader-server uses the same package through its
+                      submodule, so its interface must not depend on this app
 docs/gui-implementation-plan.md
                       plan and decisions of the app
 ```
@@ -114,4 +117,4 @@ pnpm storybook                      # all components; pnpm build-storybook for a
 - Comments and docs are in English. Format only the files you touched.
 - Commits: Conventional Commits (`<type>: <description>`), imperative, at most 72 characters.
 - Semantic Versioning. The version of the app is in `desktop/src-tauri/Cargo.toml` and `desktop/package.json`,
-  keep both equal (and `Cargo.lock`). `packages/glut/package.json` has its own.
+  keep both equal (and `Cargo.lock`). The packages in `packages/` have their own.

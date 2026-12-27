@@ -1,0 +1,314 @@
+import { composeStories } from "@storybook/react-vite";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, expect, test } from "vitest";
+import { PHASES, ROLES, type Me, type WorkItem } from "./api.ts";
+import { ProjectsProvider } from "./context.tsx";
+import artefactsDe from "./locales/artefacts.de.json";
+import artefactsEn from "./locales/artefacts.en.json";
+import de from "./locales/de.json";
+import en from "./locales/en.json";
+import { moved } from "./pages/BoardPage.tsx";
+import { areaOf, ProjectPages } from "./ProjectPages.tsx";
+import * as stories from "./ProjectPages.stories.tsx";
+import {
+  ADA,
+  BOARD,
+  BOB,
+  fakeServer,
+  HANDBOOK,
+  OVERVIEW,
+  PROJECT_ANSWER,
+  PROJECT_DETAILS,
+  TEAM,
+  type Routes,
+} from "./testing.tsx";
+
+const user = userEvent.setup();
+afterEach(cleanup);
+
+/** Opens the pages at an address and says what they asked the server for and where they went. */
+function open(path: string, routes: Routes = {}, me: Me = ADA) {
+  const { api, calls } = fakeServer(routes);
+  const visited: string[] = [];
+  const opened: string[] = [];
+  const view = (path: string) => (
+    <ProjectsProvider
+      value={{
+        api,
+        me,
+        language: "en",
+        openLink: (url) => void opened.push(url),
+        navigate: (path) => {
+          visited.push(path);
+          shown.rerender(view(path));
+        },
+      }}
+    >
+      <ProjectPages path={path} />
+    </ProjectsProvider>
+  );
+  const shown = render(view(path));
+  return { calls, visited, opened, changes: () => calls.filter(([key]) => !key.startsWith("GET")) };
+}
+
+/** A question can be answered only after a moment, see `Approval`. */
+async function answer(name: string) {
+  const button = screen.getByRole("button", { name });
+  await waitFor(() => expect(button).toHaveProperty("disabled", false));
+  await user.click(button);
+}
+
+test.each(Object.entries(composeStories(stories)))("the story %s shows its page", async (_, Story) => {
+  render(<Story />);
+  expect((await screen.findAllByRole("heading")).length).toBeGreaterThan(0);
+  expect(screen.queryByRole("alert")).toBeNull();
+});
+
+test("all texts are in both languages, for every role and document", () => {
+  const keys = (value: object, path = ""): string[] =>
+    Object.entries(value).flatMap(([key, inner]) =>
+      typeof inner === "string" ? [path + key] : keys(inner as object, `${path}${key}.`),
+    );
+  expect(keys(de)).toEqual(keys(en));
+  expect(keys(artefactsDe)).toEqual(keys(artefactsEn));
+  const roles = Object.values(ROLES).flatMap((groups) => Object.values(groups).flat());
+  expect(Object.keys(en.roles.name)).toEqual(roles);
+  expect(Object.keys(en.units.phase)).toEqual([...PHASES]);
+});
+
+test("addresses belong to an area", () => {
+  expect(["/portfolios", "/projects/1", "/boards/1", "/teams", "/", "/users"].map(areaOf)).toEqual([
+    "portfolios",
+    "projects",
+    "projects",
+    "teams",
+    null,
+    null,
+  ]);
+});
+
+test("the overview shows what is in a portfolio, also in its programmes", async () => {
+  const { visited } = open("/portfolios");
+  const portfolio = await screen.findByRole("table", { name: "Digital services" });
+  for (const name of ["Citizen portal", "Online applications", "Payments", "Accessibility"]) {
+    expect(within(portfolio).getByRole("button", { name })).toBeTruthy();
+  }
+  const standalone = screen.getByRole("table", { name: "In no portfolio" });
+  await user.click(within(standalone).getByRole("button", { name: "Intranet" }));
+  expect(visited).toEqual(["/projects/x4"]);
+});
+
+test("a programme is created in the only portfolio that the user manages", async () => {
+  const { visited, changes } = open(
+    "/portfolios",
+    {
+      "GET /api/v1/units": () => ({ body: { ...OVERVIEW, create_portfolio: false, create_programme: false } }),
+      "POST /api/v1/units": () => ({ body: { id: "g1" } }),
+    },
+    BOB,
+  );
+  await user.click(await screen.findByRole("button", { name: "New programme" }));
+  expect(screen.queryByRole("button", { name: "New portfolio" })).toBeNull();
+  await screen.findByRole("option", { name: "Digital services" });
+  await user.type(screen.getByLabelText("Name"), "Payments");
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(visited).toEqual(["/portfolios/g1"]));
+  expect(changes()).toEqual([
+    ["POST /api/v1/units", { kind: "programme", name: "Payments", description: "", parent_id: "f1" }],
+  ]);
+});
+
+test("a gate stays closed until its documents are approved", async () => {
+  const { visited, changes } = open("/projects/x1");
+  await user.click(await screen.findByRole("button", { name: "Go to the next phase" }));
+  const drawer = screen.getByRole("dialog");
+  expect(within(drawer).getByText("These documents have to be approved first")).toBeTruthy();
+  expect(within(drawer).queryByRole("button", { name: "Go to the next phase" })).toBeNull();
+  await user.click(within(drawer).getByRole("button", { name: /Open/ }));
+  expect(visited).toEqual(["/projects/x1/documents/project_work_plan"]);
+  expect(changes()).toEqual([]);
+});
+
+test("a step names where the user has seen the project, with a reason", async () => {
+  const { changes } = open("/projects/x1");
+  await user.click(await screen.findByRole("button", { name: "Suspend" }));
+  const drawer = screen.getByRole("dialog");
+  await user.type(within(drawer).getByLabelText("Reason"), "No budget");
+  await user.click(within(drawer).getByRole("button", { name: "Suspend" }));
+  await waitFor(() =>
+    expect(changes()).toEqual([
+      [
+        "POST /api/v1/units/x1/steps",
+        { step: "suspend", status: "running", phase: "planning", note: "No budget", priority: null },
+      ],
+    ]),
+  );
+});
+
+test("roles are given and taken, the own one only after a question", async () => {
+  const { changes } = open("/projects/x1/roles", {}, { ...ADA, role: "user" });
+  await user.click(await screen.findByLabelText("Give Project Core Team to"));
+  // Bob and Eve have the role already.
+  expect(screen.queryByRole("option", { name: /Bob/ })).toBeNull();
+  await user.click(screen.getByRole("option", { name: /Ada/ }));
+  await waitFor(() => expect(changes().at(-1)?.[0]).toBe("PUT /api/v1/units/x1/roles/pct/1"));
+
+  await user.click(screen.getByRole("button", { name: "Take Project Owner from Ada Lovelace" }));
+  expect(changes()).toHaveLength(1);
+  await answer("Give up");
+  await waitFor(() => expect(changes().at(-1)?.[0]).toBe("DELETE /api/v1/units/x1/roles/po/1"));
+});
+
+test("a new document starts with its template, and unsaved text is not lost", async () => {
+  const { changes } = open("/projects/x1/documents/project_work_plan");
+  await user.click(await screen.findByRole("button", { name: "Start with the template" }));
+  const text = screen.getByLabelText("Text (Markdown)");
+  expect((text as HTMLTextAreaElement).value).toContain("## ");
+  await user.clear(text);
+  await user.type(text, "# Plan");
+  await user.click(screen.getByRole("button", { name: "Cancel" }));
+  await answer("Keep editing");
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() =>
+    expect(changes()).toEqual([
+      ["PUT /api/v1/units/x1/documents/project_work_plan", { content: "# Plan", version: 0 }],
+    ]),
+  );
+});
+
+test("the version that was read is approved", async () => {
+  const { changes } = open("/projects/x1/documents/project_handbook");
+  await user.click(await screen.findByRole("button", { name: "Approve" }));
+  await user.click(screen.getByRole("button", { name: "Approve" }));
+  await waitFor(() =>
+    expect(changes()).toEqual([
+      [
+        "POST /api/v1/units/x1/documents/project_handbook/decision",
+        { decision: "approve", version: 2, note: "" },
+      ],
+    ]),
+  );
+});
+
+test("whoever may only read a document gets no buttons", async () => {
+  open("/projects/x1/documents/project_handbook", {
+    "GET /api/v1/units/x1/documents/project_handbook": () => ({
+      body: { ...HANDBOOK, can_write: false, can_approve: false },
+    }),
+  });
+  await screen.findByRole("heading", { name: "Approach" });
+  expect(screen.getAllByRole("button").map(({ textContent }) => textContent)).toEqual(["All documents"]);
+});
+
+test("a document cannot bring its own pages, pictures or scripts", async () => {
+  const content = '<img src=x onerror=alert(1)> ![a](https://a.example/a.png) [bad](javascript:alert(1)) [good](https://b.example/)';
+  const { opened } = open("/projects/x1/documents/project_handbook", {
+    "GET /api/v1/units/x1/documents/project_handbook": () => ({ body: { ...HANDBOOK, content } }),
+  });
+  await user.click(await screen.findByRole("link", { name: "good" }));
+  expect(opened).toEqual(["https://b.example/"]);
+  expect(document.querySelector("img, script")).toBeNull();
+  expect(document.querySelector('[href^="javascript"]')).toBeNull();
+});
+
+test("a new project belongs to the chosen teams and portfolio", async () => {
+  const { visited, changes } = open("/projects");
+  await user.click(await screen.findByRole("button", { name: "New project" }));
+  await user.type(screen.getByLabelText("Name"), "Shop");
+  await user.click(await screen.findByLabelText("Web"));
+  await user.selectOptions(screen.getByLabelText("Portfolio or programme"), "Digital services (Portfolio)");
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(visited).toEqual(["/projects/x1"]));
+  expect(changes()).toEqual([
+    ["POST /api/v1/projects", { name: "Shop", description: "", parent_id: "f1", teams: ["t1"] }],
+  ]);
+});
+
+test("a change of a project keeps its place and teams", async () => {
+  const { changes } = open("/projects/x1", {
+    "GET /api/v1/directory": () => ({ body: { people: [], teams: [{ id: "t1", name: "Web" }], units: [] } }),
+  });
+  await user.click(await screen.findByRole("button", { name: "Edit" }));
+  await user.type(screen.getByLabelText("Name"), "!");
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(changes()).toHaveLength(1));
+  expect(changes()[0]).toEqual([
+    "PUT /api/v1/projects/x1",
+    { name: "Online applications!", description: PROJECT_ANSWER.description, parent_id: "g1", teams: ["t1"], version: 1 },
+  ]);
+});
+
+test("only what the user may do is offered", async () => {
+  const details = { ...PROJECT_DETAILS, manage: false, can_delete: false, steps: [], assign: [] };
+  open(
+    "/projects/x1",
+    {
+      "GET /api/v1/units/x1": () => ({ body: details }),
+      "GET /api/v1/projects/x1": () => ({ body: { ...PROJECT_ANSWER, manage: false, can_delete: false } }),
+    },
+    BOB,
+  );
+  await screen.findByRole("heading", { name: "Online applications" });
+  for (const name of ["Edit", "Delete", "New board", "Suspend"]) {
+    expect(screen.queryByRole("button", { name }), name).toBeNull();
+  }
+});
+
+test("a lead adds a member and is asked before giving up the lead", async () => {
+  const { calls, changes } = open("/teams", {}, { ...ADA, role: "user" });
+  await user.click(await screen.findByLabelText("Add a member"));
+  expect(screen.queryByRole("option", { name: /Bob/ })).toBeNull();
+  await user.click(screen.getByRole("option", { name: /Eve/ }));
+  await waitFor(() => expect(calls).toContainEqual(["PUT /api/v1/teams/t1/members/3", { role: "member" }]));
+
+  await user.selectOptions(screen.getByLabelText(`Role of ${ADA.name}`), "member");
+  expect(screen.getByText(`Give up your own lead of “${TEAM.name}”?`)).toBeTruthy();
+  expect(changes()).toHaveLength(1);
+  expect(screen.queryByRole("button", { name: "New team" })).toBeNull();
+});
+
+test("a work item is moved, and unsaved text is not lost", async () => {
+  const { calls } = open("/boards/b1", {
+    "PUT /api/v1/boards/b1/items/1": () => ({ status: 409, body: { error: "outdated" } }),
+  });
+  await user.click(await screen.findByRole("button", { name: "Save a draft" }));
+  await user.selectOptions(screen.getByLabelText("Lane"), "ready");
+  const move = ["POST /api/v1/boards/b1/items/1/move", { lane: "ready", before: null }];
+  await waitFor(() => expect(calls).toContainEqual(move));
+
+  await user.type(screen.getByLabelText("Title"), "!");
+  // Eve is in no team, but has a role in the project.
+  await user.selectOptions(screen.getByLabelText("Assigned to"), "3");
+  await user.click(screen.getByRole("button", { name: "Upload a certificate" }));
+  await answer("Keep editing");
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  expect(await screen.findByText(/Somebody else changed the entry/)).toBeTruthy();
+  expect(screen.getByLabelText("Title")).toHaveProperty("value", "Save a draft!");
+  expect(calls).toContainEqual([
+    "PUT /api/v1/boards/b1/items/1",
+    { kind: "user_story", title: "Save a draft!", description: "", assignee_id: "3", version: 1 },
+  ]);
+
+  await user.click(screen.getByRole("button", { name: "Close" }));
+  await answer("Discard");
+  await user.click(screen.getByLabelText("Only my items"));
+  expect(screen.queryByRole("button", { name: "Save a draft" })).toBeNull();
+  expect(screen.getByRole("button", { name: "Upload a certificate" })).toBeTruthy();
+});
+
+test("whoever may only look at a board changes nothing", async () => {
+  open("/boards/b1", { "GET /api/v1/boards/b1": () => ({ body: { ...BOARD, manage: false, work: false } }) }, BOB);
+  expect(await screen.findByText(/You can look at this board/)).toBeTruthy();
+  expect(screen.queryByRole("button", { name: /New/ })).toBeNull();
+  await user.click(screen.getByRole("button", { name: "Save a draft" }));
+  expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
+});
+
+test("a moved item goes where the server puts it", () => {
+  const items = [1, 2, 3].map((number) => ({ ...BOARD.items[0]!, number }));
+  const numbers = (next: WorkItem[]) => next.map(({ number, lane }) => `${number} ${lane}`);
+  expect(numbers(moved(items, 3, "backlog", 1))).toEqual(["3 backlog", "1 backlog", "2 backlog"]);
+  // 1 is in another lane, so it is no place.
+  expect(numbers(moved(items, 2, "ready", 1))).toEqual(["1 backlog", "3 backlog", "2 ready"]);
+});

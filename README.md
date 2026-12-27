@@ -86,6 +86,7 @@ for, such as the appearance, is in the app's own file `gui.json`.
 ```
 desktop/           the app: React in src/, Rust (Tauri) in src-tauri/
 packages/glut/     @uxmichael/glut, the component library with Storybook, also for other applications
+packages/projects/ @uxmichael/persuader-projects, the PM² pages of a persuader-server, also used by the server itself
 core/              submodule: the persuader agent and its crates
 docs/              plan and decisions of the app
 ```

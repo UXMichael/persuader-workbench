@@ -1,0 +1,251 @@
+/* Layout of the pages. Colors, type, spacing and components come from @uxmichael/glut: use its components and
+   tokens and add here only what arranges them. */
+.p-stack {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.p-page {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.p-stack > *,
+.p-page > * {
+  min-width: 0;
+}
+
+/* A panel that has only its head at the moment. */
+.g-panel__head:has(+ .p-stack:empty) {
+  margin-bottom: 0;
+}
+
+.p-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.p-row--end {
+  justify-content: flex-end;
+}
+
+.p-start {
+  justify-self: start;
+}
+
+.p-scroll {
+  overflow-x: auto;
+}
+
+.p-muted {
+  margin: 0;
+  color: var(--ink-muted);
+}
+
+.p-stack .g-notice p,
+.p-page .g-notice p {
+  margin: 0;
+}
+
+.p-title {
+  margin: 0;
+  font: 600 16px/24px var(--font-display);
+}
+
+.p-written {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Forms and details at the edge of the window, whatever the page has scrolled to. */
+.g-drawer.p-side {
+  position: fixed;
+  z-index: 10;
+}
+
+.p-choices {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.p-choices legend {
+  margin-bottom: var(--space-2);
+  padding: 0;
+  font-weight: 600;
+}
+
+.p-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--space-4);
+}
+
+/* A name in a table that opens a page */
+.p-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--brand-text);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.p-link:hover {
+  text-decoration: underline;
+}
+
+.p-link:focus-visible {
+  border-radius: var(--radius-sm);
+  outline: 2px solid var(--brand-strong);
+  outline-offset: 2px;
+}
+
+/* What belongs to a programme stands below it. */
+.p-inside {
+  display: block;
+  padding-left: var(--space-5);
+}
+
+.p-steps {
+  display: grid;
+  gap: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
+}
+
+/* Boards need the width for their lanes. */
+.p-board-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-2) var(--space-3);
+}
+
+.p-board-title {
+  margin: 0;
+  font: 600 24px/32px var(--font-display);
+  overflow-wrap: anywhere;
+}
+
+.p-board-head > .g-badge {
+  margin-bottom: var(--space-1);
+}
+
+.p-board-actions {
+  gap: var(--space-2) var(--space-4);
+  margin-left: auto;
+}
+
+.p-page > .g-kanban {
+  min-height: 420px;
+}
+
+.p-item-foot {
+  justify-content: space-between;
+}
+
+/* A document as it reads */
+.p-document {
+  max-width: 76ch;
+  font: 400 15px/24px var(--font-text);
+  overflow-wrap: anywhere;
+}
+
+.p-document > :first-child {
+  margin-top: 0;
+}
+
+.p-document > :last-child {
+  margin-bottom: 0;
+}
+
+.p-document :is(h1, h2, h3, h4) {
+  margin: var(--space-5) 0 var(--space-2);
+  font-family: var(--font-display);
+}
+
+.p-document h1 {
+  font-size: 24px;
+  line-height: 32px;
+}
+
+.p-document h2 {
+  font-size: 18px;
+  line-height: 26px;
+}
+
+.p-document :is(h3, h4) {
+  font-size: 15px;
+  line-height: 24px;
+}
+
+.p-document a {
+  color: var(--brand-text);
+}
+
+.p-document table {
+  display: block;
+  overflow-x: auto;
+  border-collapse: collapse;
+}
+
+.p-document :is(th, td) {
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  text-align: left;
+}
+
+.p-document blockquote {
+  margin: 0;
+  padding-left: var(--space-4);
+  border-left: 3px solid var(--line);
+  color: var(--ink-muted);
+}
+
+.p-document :is(code, pre) {
+  font: 450 13px/20px var(--font-mono);
+}
+
+.p-document pre {
+  overflow-x: auto;
+}
+
+/* Who has a role, and the field that gives it */
+.p-holders {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-4);
+  min-height: var(--control-sm);
+}
+
+.p-holder {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.p-give {
+  width: 220px;
+}
+
+/* A question about the document, set apart from its text */
+.p-decision {
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-page);
+}
+
+.g-panel .p-stack > .g-segment {
+  justify-self: start;
+}

@@ -1,0 +1,440 @@
+{
+  "portfolio_handbook": {
+    "title": "Portfolio Handbook",
+    "purpose": "How the portfolio is managed: goals, criteria, roles and rules.",
+    "sections": [
+      "Goals of the portfolio",
+      "Criteria for evaluation and priority",
+      "Roles and responsibilities",
+      "Processes and meetings",
+      "Reporting"
+    ]
+  },
+  "portfolio_stakeholder_matrix": {
+    "title": "Portfolio Stakeholder Matrix",
+    "purpose": "Who is affected by the portfolio, with their interest and influence.",
+    "sections": [
+      "Stakeholders",
+      "Interest and influence",
+      "Expectations",
+      "How they are involved"
+    ]
+  },
+  "portfolio_communication_plan": {
+    "title": "Portfolio Communication Plan",
+    "purpose": "Who learns what about the portfolio, when and how.",
+    "sections": [
+      "Goals",
+      "Audiences",
+      "Messages and channels",
+      "Schedule and responsibilities"
+    ]
+  },
+  "portfolio_analysis_report": {
+    "title": "Portfolio Analysis Report",
+    "purpose": "Compares the candidates and running work and recommends what to approve.",
+    "sections": [
+      "Summary",
+      "Current portfolio",
+      "Evaluation of the candidates",
+      "Balance, budget and capacity",
+      "Recommendation"
+    ]
+  },
+  "programme_initiation_request": {
+    "title": "Programme Initiation Request",
+    "purpose": "Why there should be a programme, in short.",
+    "sections": [
+      "Situation and need",
+      "Expected outcomes",
+      "Projects that may belong to it",
+      "Estimated effort and cost",
+      "Risks, assumptions and constraints"
+    ]
+  },
+  "programme_charter": {
+    "title": "Programme Charter",
+    "purpose": "The scope of the programme, its benefits, projects and governance.",
+    "sections": [
+      "Scope",
+      "Outcomes and benefits",
+      "Projects and dependencies",
+      "Roadmap and budget",
+      "Governance",
+      "Risks and constraints"
+    ]
+  },
+  "programme_handbook": {
+    "title": "Programme Handbook",
+    "purpose": "How the programme is managed, with roles, processes and rules.",
+    "sections": [
+      "Goals and success factors",
+      "Roles and responsibilities",
+      "Processes for risks, issues, changes and quality",
+      "Escalation",
+      "Meetings and reporting"
+    ]
+  },
+  "programme_work_plan": {
+    "title": "Programme Work Plan",
+    "purpose": "Projects, milestones, effort and dependencies of the programme.",
+    "sections": [
+      "Projects and work packages",
+      "Milestones and schedule",
+      "Dependencies",
+      "Effort, cost and resources"
+    ]
+  },
+  "programme_stakeholder_matrix": {
+    "title": "Programme Stakeholder Matrix",
+    "purpose": "Who is affected by the programme, with their interest and influence.",
+    "sections": [
+      "Stakeholders",
+      "Interest and influence",
+      "Expectations",
+      "How they are involved"
+    ]
+  },
+  "programme_communication_plan": {
+    "title": "Programme Communication Plan",
+    "purpose": "Who learns what about the programme, when and how.",
+    "sections": [
+      "Goals",
+      "Audiences",
+      "Messages and channels",
+      "Schedule and responsibilities"
+    ]
+  },
+  "programme_status_report": {
+    "title": "Programme Status Report",
+    "purpose": "How far the programme and its projects are.",
+    "sections": [
+      "Summary",
+      "Progress of the projects",
+      "Schedule and budget",
+      "Risks and issues",
+      "Next steps and decisions"
+    ]
+  },
+  "programme_end_report": {
+    "title": "Programme-End Report",
+    "purpose": "What the programme has achieved and what others can learn from it.",
+    "sections": [
+      "Results and benefits",
+      "Schedule and budget compared with the plan",
+      "Lessons learned",
+      "Best practices",
+      "Recommendations"
+    ]
+  },
+  "business_case": {
+    "title": "Business Case",
+    "purpose": "The reasoning: need, alternatives, cost and benefit.",
+    "sections": [
+      "Situation and need",
+      "Alternatives, with doing nothing",
+      "Chosen solution",
+      "Costs and benefits",
+      "Impact on the organisation",
+      "Risks, assumptions and constraints"
+    ]
+  },
+  "business_implementation_plan": {
+    "title": "Business Implementation Plan",
+    "purpose": "What the organisation changes so that the result is used.",
+    "sections": [
+      "Impact on the organisation",
+      "Changes of processes and tasks",
+      "Training and communication",
+      "Activities, dates and responsibilities"
+    ]
+  },
+  "project_initiation_request": {
+    "title": "Project Initiation Request",
+    "purpose": "Why there should be a project, in short.",
+    "sections": [
+      "Situation and need",
+      "Desired outcomes",
+      "Expected impact",
+      "Estimated effort, cost and time",
+      "Risks, assumptions and constraints"
+    ]
+  },
+  "project_charter": {
+    "title": "Project Charter",
+    "purpose": "The scope of the project, its requirements, deliverables and governance.",
+    "sections": [
+      "Scope: in and out",
+      "Success criteria",
+      "High-level requirements",
+      "Deliverables",
+      "Milestones, cost and resources",
+      "Governance",
+      "Risks, assumptions and constraints"
+    ]
+  },
+  "project_handbook": {
+    "title": "Project Handbook",
+    "purpose": "The approach: goals, roles, processes and rules.",
+    "sections": [
+      "Goals and critical success factors",
+      "Approach and tailoring",
+      "Roles and responsibilities",
+      "Controlling processes",
+      "Conflict resolution and escalation",
+      "Policies and rules",
+      "Plans that are needed"
+    ]
+  },
+  "project_work_plan": {
+    "title": "Project Work Plan",
+    "purpose": "Work breakdown, effort, cost and schedule.",
+    "sections": [
+      "Work breakdown",
+      "Effort and cost estimates",
+      "Schedule and milestones",
+      "Dependencies",
+      "Resources"
+    ]
+  },
+  "project_stakeholder_matrix": {
+    "title": "Project Stakeholder Matrix",
+    "purpose": "Who is affected by the project, with their interest and influence.",
+    "sections": [
+      "Stakeholders",
+      "Interest and influence",
+      "Expectations",
+      "How they are involved"
+    ]
+  },
+  "outsourcing_plan": {
+    "title": "Outsourcing Plan",
+    "purpose": "What is bought from others, and how contractors are chosen and managed.",
+    "sections": [
+      "What is outsourced and why",
+      "Time frame",
+      "Contacts and signature",
+      "Criteria for contractors",
+      "Contract and acceptance"
+    ]
+  },
+  "deliverables_acceptance_plan": {
+    "title": "Deliverables Acceptance Plan",
+    "purpose": "How and by whom deliverables are accepted.",
+    "sections": [
+      "Deliverables and acceptance criteria",
+      "Activities and tests",
+      "Responsibilities",
+      "Schedule",
+      "Problems and tolerances"
+    ]
+  },
+  "transition_plan": {
+    "title": "Transition Plan",
+    "purpose": "How the result goes from the project into use.",
+    "sections": [
+      "Goals and prerequisites",
+      "Activities and dates",
+      "Responsibilities",
+      "Way back if it fails",
+      "Maintenance and support"
+    ]
+  },
+  "requirements_management_plan": {
+    "title": "Requirements Management Plan",
+    "purpose": "How requirements are collected, approved and changed.",
+    "sections": [
+      "Sources and collection",
+      "Description and priority",
+      "Evaluation and approval",
+      "Changes and tracing"
+    ]
+  },
+  "change_management_plan": {
+    "title": "Project Change Management Plan",
+    "purpose": "How changes of scope, time or cost are decided.",
+    "sections": [
+      "How a change is requested",
+      "Assessment",
+      "Who approves what",
+      "Implementation and record"
+    ]
+  },
+  "risk_management_plan": {
+    "title": "Risk Management Plan",
+    "purpose": "How risks are found, assessed and handled.",
+    "sections": [
+      "Identification",
+      "Assessment: likelihood and impact",
+      "Strategies",
+      "Responsibilities and monitoring"
+    ]
+  },
+  "issue_management_plan": {
+    "title": "Issue Management Plan",
+    "purpose": "How issues are recorded, decided and resolved.",
+    "sections": [
+      "Recording",
+      "Assessment and urgency",
+      "Decision and escalation",
+      "Resolution and follow-up"
+    ]
+  },
+  "quality_management_plan": {
+    "title": "Quality Management Plan",
+    "purpose": "Quality goals and how they are assured and checked.",
+    "sections": [
+      "Quality goals and measures",
+      "Quality assurance",
+      "Quality control",
+      "Responsibilities",
+      "Checklists"
+    ]
+  },
+  "communications_management_plan": {
+    "title": "Communications Management Plan",
+    "purpose": "Who learns what about the project, when and how.",
+    "sections": [
+      "Goals",
+      "Audiences",
+      "Reports, meetings and channels",
+      "Schedule and responsibilities"
+    ]
+  },
+  "project_report": {
+    "title": "Project Report",
+    "purpose": "How far the project is.",
+    "sections": [
+      "Summary",
+      "Progress and milestones",
+      "Schedule and budget",
+      "Risks, issues and changes",
+      "Next steps and decisions"
+    ]
+  },
+  "project_end_report": {
+    "title": "Project-End Report",
+    "purpose": "How the project went and what others can learn from it.",
+    "sections": [
+      "Results compared with the goals",
+      "Schedule, cost and scope compared with the plan",
+      "Lessons learned",
+      "Best practices",
+      "Recommendations after the project"
+    ]
+  },
+  "architecture_overview": {
+    "title": "Architecture Overview",
+    "purpose": "The solution from above: parts, interfaces and decisions.",
+    "sections": [
+      "Goals and constraints",
+      "Components and interfaces",
+      "Important decisions",
+      "Quality attributes",
+      "Open questions"
+    ]
+  },
+  "operational_model": {
+    "title": "Operational Model",
+    "purpose": "How the solution is run: users, processes and systems.",
+    "sections": [
+      "Users and roles",
+      "Processes",
+      "Systems and environments",
+      "Operation and support"
+    ]
+  },
+  "development_handbook": {
+    "title": "Development Handbook",
+    "purpose": "How the agile team works.",
+    "sections": [
+      "Team and roles",
+      "Iterations and events",
+      "Definition of Ready and Definition of Done",
+      "Tools and conventions",
+      "Quality"
+    ]
+  },
+  "development_work_plan": {
+    "title": "Development Work Plan",
+    "purpose": "Releases and iterations with their goals.",
+    "sections": [
+      "Goals of the releases",
+      "Releases and iterations",
+      "Capacity",
+      "Dependencies"
+    ]
+  },
+  "test_plan": {
+    "title": "Test Plan",
+    "purpose": "What is tested, how and by whom.",
+    "sections": [
+      "Scope",
+      "Kinds of tests",
+      "Environments and data",
+      "Entry and exit criteria",
+      "Responsibilities and dates"
+    ]
+  },
+  "deployment_plan": {
+    "title": "Deployment Plan",
+    "purpose": "How a release gets into use.",
+    "sections": [
+      "Prerequisites",
+      "Steps",
+      "Checks afterwards",
+      "Way back",
+      "Responsibilities and communication"
+    ]
+  },
+  "development_status_report": {
+    "title": "Development Status Report",
+    "purpose": "What the agile team has done and what comes next.",
+    "sections": [
+      "Goal of the iteration",
+      "Done",
+      "Not done, and why",
+      "Obstacles",
+      "Next iteration"
+    ]
+  },
+  "risk_log": {
+    "title": "Risk Log",
+    "purpose": "All risks with their assessment and response.",
+    "sections": [
+      "No.",
+      "Risk",
+      "Likelihood",
+      "Impact",
+      "Response",
+      "Owner",
+      "Status"
+    ]
+  },
+  "issue_log": {
+    "title": "Issue Log",
+    "purpose": "All issues and how they are resolved.",
+    "sections": [
+      "No.",
+      "Issue",
+      "Urgency",
+      "Impact",
+      "Solution",
+      "Owner",
+      "Status"
+    ]
+  },
+  "change_log": {
+    "title": "Change Log",
+    "purpose": "All requested changes and what was decided.",
+    "sections": [
+      "No.",
+      "Change",
+      "Requested by",
+      "Impact",
+      "Decision",
+      "Date",
+      "Status"
+    ]
+  }
+}
