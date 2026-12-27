@@ -75,6 +75,7 @@ fn main() {
             extensions::list_extensions,
             extensions::remove_extension,
             extensions::turn_off_extension,
+            extensions::update_extension,
             library::delete_model,
             library::delete_profile,
             library::library_models,

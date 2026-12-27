@@ -6,6 +6,7 @@
   "waiting_other": "{{count}} Erweiterungen warten auf Ihre Entscheidung",
   "waitingHint": "Sehen Sie sich den Inhalt an, bevor Sie sie erlauben. Ändern sich ihre Dateien, werden Sie erneut gefragt.",
   "leftOut": "Ein Ordner wird ausgelassen",
+  "upToDate": "{{name}} ist auf dem neuesten Stand",
   "state": {
     "new": "Noch nicht erlaubt",
     "changed": "Dateien geändert",
@@ -25,7 +26,14 @@
     "turnOff": "Ausschalten",
     "turnOffNamed": "{{name}} ausschalten",
     "install": "Installieren",
-    "installNamed": "{{name}} installieren"
+    "installNamed": "{{name}} installieren",
+    "update": "Aktualisieren",
+    "updateNamed": "{{name}} aktualisieren"
+  },
+  "updateFrom": {
+    "title": "{{name}} aus anderer Quelle aktualisieren",
+    "source": "Woher die Aktualisierung kommt",
+    "hint": "Ein Name aus dem Katalog, ein Ordner oder die Adresse eines Git-Repositorys. Die Quelle wird für die nächste Aktualisierung gemerkt."
   },
   "catalog": {
     "title": "Katalog",

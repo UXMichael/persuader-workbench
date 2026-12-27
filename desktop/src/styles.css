@@ -982,6 +982,10 @@ footer {
   margin-left: calc(-1 * var(--space-3));
 }
 
+.extensions .g-entry .library-form {
+  margin-bottom: var(--space-4);
+}
+
 .extension-source > .g-input {
   flex: 1;
   min-width: 0;

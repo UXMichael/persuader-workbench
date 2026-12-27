@@ -6,6 +6,7 @@
   "waiting_other": "{{count}} extensions wait for your decision",
   "waitingHint": "Look at what it contains before you allow it. When its files change, you are asked again.",
   "leftOut": "A folder is left out",
+  "upToDate": "{{name}} is up to date",
   "state": {
     "new": "Not allowed yet",
     "changed": "Files have changed",
@@ -25,7 +26,14 @@
     "turnOff": "Turn off",
     "turnOffNamed": "Turn off {{name}}",
     "install": "Install",
-    "installNamed": "Install {{name}}"
+    "installNamed": "Install {{name}}",
+    "update": "Update",
+    "updateNamed": "Update {{name}}"
+  },
+  "updateFrom": {
+    "title": "Update {{name}} from another source",
+    "source": "Where to get the update from",
+    "hint": "A name in the catalog, a folder or the address of a Git repository. It is remembered for the next update."
   },
   "catalog": {
     "title": "Catalog",

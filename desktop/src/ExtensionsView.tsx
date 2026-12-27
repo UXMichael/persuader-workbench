@@ -24,6 +24,7 @@ import {
   openLink,
   removeExtension,
   turnOffExtension,
+  updateExtension,
   type Extension,
   type ExtensionOverview,
   type ExtensionScope,
@@ -91,31 +92,43 @@ const TONES = {
 export function ExtensionsView(props: {
   project: string | null;
   state: ExtensionsState;
-  /** The agents that run use the old state. */
+  /** The agents that run use the old state until they are started again. */
   onChanged: (scope: ExtensionScope) => void;
 }) {
   const t = useTexts();
   const { project, state, onChanged } = props;
   const { overview, error, show } = state;
   const [failure, setFailure] = useState<string | null>(null);
+  const [upToDate, setUpToDate] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  /** `affects`: a running agent uses what is changed. */
-  const run = async (request: Promise<ExtensionOverview>, affects?: ExtensionScope) => {
+  /** `changed`: the extension whose effect on running agents changes. */
+  const run = async (request: Promise<ExtensionOverview>, changed?: Extension) => {
     setBusy(true);
+    setUpToDate(null);
     try {
-      show(await request);
+      const next = await request;
+      show(next);
       setFailure(null);
-      if (affects) onChanged(affects);
-      return true;
+      // Agents follow everything else with the next message.
+      if (changed && changed.prompts.length > 0) onChanged(changed.scope);
+      return next;
     } catch (reason) {
       setFailure(String(reason));
       // What is shown may be out of date.
       void state.reload();
-      return false;
+      return null;
     } finally {
       setBusy(false);
     }
+  };
+
+  const update = async (extension: Extension, source: string | null) => {
+    const used = extension.state === "on" ? extension : undefined;
+    const next = await run(updateExtension(project, extension.dir, source), used);
+    const now = next?.installed.find(({ dir }) => dir === extension.dir);
+    if (now?.fingerprint === extension.fingerprint) setUpToDate(extension.name);
+    return next !== null;
   };
 
   const installed = overview?.installed ?? [];
@@ -136,6 +149,9 @@ export function ExtensionsView(props: {
         <Notice kind="danger" title={t("failed")}>
           {visible(failure)}
         </Notice>
+      )}
+      {upToDate !== null && (
+        <Notice kind="ok" title={t("extensions:upToDate", { name: upToDate })} />
       )}
       {waiting > 0 && (
         <Notice
@@ -164,12 +180,13 @@ export function ExtensionsView(props: {
                 extension={extension}
                 disabled={busy}
                 onAllow={() =>
-                  void run(allowExtension(project, extension.dir, extension.fingerprint), extension.scope)
+                  void run(allowExtension(project, extension.dir, extension.fingerprint), extension)
                 }
-                onTurnOff={() => void run(turnOffExtension(project, extension.dir), extension.scope)}
+                onTurnOff={() => void run(turnOffExtension(project, extension.dir), extension)}
+                onUpdate={(source) => update(extension, source)}
                 onRemove={async () => {
                   if (!(await confirmDelete(extension.name))) return;
-                  const used = extension.state === "on" ? extension.scope : undefined;
+                  const used = extension.state === "on" ? extension : undefined;
                   await run(removeExtension(project, extension.dir), used);
                 }}
               />
@@ -212,7 +229,7 @@ export function ExtensionsView(props: {
       <InstallForm
         project={project}
         busy={busy}
-        onInstall={(source, scope) => run(installExtension(project, source, scope))}
+        onInstall={async (source, scope) => (await run(installExtension(project, source, scope))) !== null}
       />
     </main>
   );
@@ -223,12 +240,18 @@ function Installed(props: {
   disabled: boolean;
   onAllow: () => void;
   onTurnOff: () => void;
+  /** From the known source if null; false if that failed. */
+  onUpdate: (source: string | null) => Promise<boolean>;
   onRemove: () => void;
 }) {
   const t = useTexts();
   const { extension, disabled } = props;
   const { name, state } = extension;
   const [open, setOpen] = useState(isOpen(extension));
+  // Asked for once the known source did not work, or none is known.
+  const [asksSource, setAsksSource] = useState(false);
+  const [source, setSource] = useState("");
+  const update = async (from: string | null) => setAsksSource(!(await props.onUpdate(from)));
   return (
     <Entry
       title={name}
@@ -260,6 +283,14 @@ function Installed(props: {
           )}
           <Button
             small
+            aria-label={t("extensions:action.updateNamed", { name })}
+            disabled={disabled}
+            onClick={() => void update(null)}
+          >
+            {t("extensions:action.update")}
+          </Button>
+          <Button
+            small
             variant="ghost"
             aria-label={t("removeNamed", { name })}
             disabled={disabled}
@@ -270,6 +301,33 @@ function Installed(props: {
         </>
       }
     >
+      {asksSource && (
+        <form
+          className="library-form"
+          aria-label={t("extensions:updateFrom.title", { name })}
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (source.trim() !== "") void update(source.trim());
+          }}
+        >
+          <Field label={t("extensions:updateFrom.source")} hint={t("extensions:updateFrom.hint")}>
+            {(control) => (
+              <div className="row extension-source">
+                <Input
+                  {...control}
+                  value={source}
+                  autoComplete="off"
+                  spellCheck={false}
+                  onChange={(event) => setSource(event.target.value)}
+                />
+                <Button type="submit" disabled={disabled || source.trim() === ""}>
+                  {t("extensions:action.update")}
+                </Button>
+              </div>
+            )}
+          </Field>
+        </form>
+      )}
       <Disclosure
         summary={t("extensions:contents.title")}
         open={open}

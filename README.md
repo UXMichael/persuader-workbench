@@ -8,7 +8,7 @@ This repository holds only the graphical app and its component library. The agen
 tools, prompts and command line, is developed in the repository
 [persuader](https://github.com/UXMichael/persuader). The app contains it, so nothing else has to be installed.
 
-> Status: in development, version 0.11.1. There are no release downloads yet; [build the app](#build-it-yourself)
+> Status: in development, version 0.12.0. There are no release downloads yet; [build the app](#build-it-yourself)
 > yourself. The packages for macOS and Linux are little tested.
 
 ## What it does
