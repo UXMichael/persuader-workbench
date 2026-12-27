@@ -106,8 +106,9 @@ missing is in [the plan](../docs/gui-implementation-plan.md).
   hidden models are not offered in the chat.
 
 - "Extensions" installs packages of MCP servers, skills, commands, agent profiles and prompts from the
-  catalog, a folder or a Git repository, shows what they contain, and allows, turns off or removes
-  them. It works without a running agent; a change applies when the agent starts the next time. The chat
+  catalog, a folder or a Git repository, shows what they contain, and allows, updates, turns off or
+  removes them. A new version has to be allowed again. A running agent takes changes over with the next message;
+  only for prompts it has to be started again. The chat
   asks about an extension the project brings. See [Extensions](https://github.com/UXMichael/persuader#extensions).
 
 - Shows below each answer its tokens and estimated costs, and below the message field those of the

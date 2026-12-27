@@ -1,7 +1,8 @@
 //! Commands behind the page "Extensions": what is installed for the user and the
 //! open project, the catalog, and changes. The packages and the user's choices
 //! are in the crate `persuader-extensions`, because the agent reads them, too; a
-//! running agent sees a change when it is started again.
+//! running agent takes a change over with the next message, except for prompts,
+//! which it reads when it starts.
 
 use anyhow::{Context, Result};
 use persuader_extensions::{Choice, Extension, Extensions, Manifest, Scope};
@@ -19,7 +20,20 @@ pub struct Overview {
 fn load(project: Option<&Path>) -> Extensions {
     let root = project.and_then(git_root);
     let folders: Vec<&Path> = [project, root].into_iter().flatten().collect();
-    Extensions::load(&folders)
+    read(&folders)
+}
+
+#[cfg(not(test))]
+fn read(folders: &[&Path]) -> Extensions {
+    Extensions::load(folders)
+}
+
+/// Tests leave the user's extensions and choices alone.
+#[cfg(test)]
+fn read(folders: &[&Path]) -> Extensions {
+    let dirs = folders.iter().map(|dir| (persuader_extensions::project_dir(dir), Scope::Project));
+    let state = folders.last().map(|dir| dir.join("state"));
+    Extensions::read(&dirs.collect::<Vec<_>>(), state.as_deref())
 }
 
 fn git_root(project: &Path) -> Option<&Path> {
@@ -68,7 +82,7 @@ pub async fn install_extension(
     source: String,
     scope: Scope,
 ) -> Result<Overview, String> {
-    run(project, move |_, project| {
+    run(project, move |all, project| {
         let target = match scope {
             Scope::User => persuader_extensions::user_dir()?,
             Scope::Project => {
@@ -77,7 +91,22 @@ pub async fn install_extension(
             }
         };
         let base = project.unwrap_or(Path::new("."));
-        persuader_extensions::install(&source, base, &target, scope).map(|_| ())
+        all.install(&source, base, &target, scope).map(|_| ())
+    })
+    .await
+}
+
+/// Gets the extension in `dir` again from `source`, or from where it came from.
+/// Changed files do nothing until the user allows them.
+#[tauri::command]
+pub async fn update_extension(
+    project: Option<PathBuf>,
+    dir: PathBuf,
+    source: Option<String>,
+) -> Result<Overview, String> {
+    run(project, move |all, project| {
+        let base = project.unwrap_or(Path::new("."));
+        all.update(&find(&all, &dir)?, source.as_deref(), base).map(|_| ())
     })
     .await
 }
@@ -151,5 +180,34 @@ mod tests {
         let other = remove_extension(project.clone(), below.clone()).await;
         assert!(other.is_err() && below.exists());
         assert!(install_extension(None, "testing".into(), Scope::Project).await.is_err());
+    }
+
+    #[tokio::test]
+    async fn an_update_comes_from_the_known_source_and_needs_a_new_permission() {
+        let temp = tempfile::tempdir().unwrap();
+        let source = temp.path().join("source");
+        std::fs::create_dir_all(source.join("commands")).unwrap();
+        std::fs::write(source.join("extension.json"), r#"{"name": "kit", "version": "1.0.0"}"#).unwrap();
+        std::fs::write(source.join("commands/go.md"), "Go.").unwrap();
+        let project = Some(temp.path().join("project"));
+        std::fs::create_dir_all(project.as_ref().unwrap()).unwrap();
+        let state = |view: &Overview| serde_json::to_value(&view.installed[0]).unwrap()["state"].clone();
+
+        let source_name = source.to_string_lossy().into_owned();
+        let seen = install_extension(project.clone(), source_name, Scope::Project).await.unwrap();
+        let kit = seen.installed[0].clone();
+        let seen = allow_extension(project.clone(), kit.dir.clone(), kit.fingerprint.clone()).await;
+        assert_eq!(state(&seen.unwrap()), "on");
+
+        let same = update_extension(project.clone(), kit.dir.clone(), None).await.unwrap();
+        assert_eq!((state(&same), &same.installed[0].fingerprint), ("on".into(), &kit.fingerprint));
+        std::fs::write(source.join("commands/stay.md"), "Stay.").unwrap();
+        let new = update_extension(project.clone(), kit.dir.clone(), None).await.unwrap();
+        assert_eq!(state(&new), "changed");
+        assert!(kit.dir.join("commands/stay.md").is_file());
+
+        // Another extension does not take its place.
+        let other = update_extension(project, kit.dir.clone(), Some("testing".into())).await;
+        assert!(other.unwrap_err().contains("another extension"));
     }
 }
