@@ -1,0 +1,29 @@
+{
+  "title": "Connect to a persuader-server",
+  "subtitle": "It manages portfolios, projects, teams and boards for everybody. You sign in in your browser.",
+  "url": "Address of the server",
+  "urlHint": "Without https only in your own network.",
+  "connect": "Connect",
+  "known": "Known servers",
+  "signedIn": "Signed in",
+  "forget": "Forget",
+  "forgetNamed": "Forget {{name}}",
+  "signInAgain": "Sign in again",
+  "signInAgainNamed": "Sign in at {{name}} again",
+  "waiting": "Continue in your browser",
+  "waitingHint": "Sign in there and allow the access. The app then goes on by itself.",
+  "pages": "Pages of the server",
+  "area": {
+    "portfolios": "Portfolios",
+    "projects": "Projects",
+    "teams": "Teams"
+  },
+  "account": "{{name}} at {{host}}",
+  "other": "Another server",
+  "signOut": "Sign out",
+  "ended": "Your session has ended.",
+  "unreachable": "The server cannot be reached.",
+  "retry": "Try again",
+  "pending": "An administrator has to activate your account.",
+  "blocked": "An administrator has blocked your account."
+}

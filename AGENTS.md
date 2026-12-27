@@ -36,13 +36,17 @@ desktop/              the app, see desktop/README.md
                       tasks.tsx (parallel tasks, worktrees), Setup.tsx (creates a project's config),
                       ModelsView.tsx + library.tsx, KnowledgeView.tsx, TeamView.tsx, ProjectsView.tsx,
                       boards.ts (starts a team when its board has work) + BoardsView.tsx, ExtensionsView.tsx,
+                      ServerView.tsx (sign-in at a persuader-server; its pages are in packages/projects),
                       settings.tsx (the app's own settings), i18n.ts + locales/, testing.ts (stand-in for tests)
   src-tauri/src/      agent.rs (runs a `persuader --acp` per task, ACP client), config.rs (config files), llm.rs
                       (providers and model lists of liter-llm), library.rs (`models.json`), settings.rs
                       (`gui.json`), worktrees.rs, terminal.rs (a shell per task), review.rs (words the comments),
-                      boards.rs, extensions.rs, usage.rs
+                      boards.rs, extensions.rs, usage.rs, servers.rs (sign-in and requests to persuader-servers)
 packages/glut/        `@uxmichael/glut`: React components of the design system Glut with Storybook, also for other
                       applications, see packages/glut/README.md
+packages/projects/    `@uxmichael/persuader-projects`: the pages of a persuader-server for portfolios, programmes,
+                      projects, teams and boards (PM²). persuader-server uses the same package through its
+                      submodule, so its interface must not depend on this app
 docs/gui-implementation-plan.md
                       plan and decisions of the app
 ```
@@ -76,6 +80,8 @@ pnpm storybook                      # all components; pnpm build-storybook for a
 - Two ways to persuader only: config files, models, boards and extensions through its crates, everything else
   through `persuader --acp` (JSON-RPC on stdio), never around it. What ACP lacks becomes an extension method
   `_persuader/...` in persuader.
+- persuader-server is reached only through its crate `persuader-client`, a Git dependency at a fixed commit. Its
+  tokens never reach the window: requests go through `request_server`.
 - `MIN_VERSION` in `desktop/src-tauri/src/agent.rs` is the oldest agent the app works with. Raise it when the
   app needs something newer.
 - What the agent does stays in the shared config files and `models.json`. Only what the terminal has no use for
@@ -114,4 +120,4 @@ pnpm storybook                      # all components; pnpm build-storybook for a
 - Comments and docs are in English. Format only the files you touched.
 - Commits: Conventional Commits (`<type>: <description>`), imperative, at most 72 characters.
 - Semantic Versioning. The version of the app is in `desktop/src-tauri/Cargo.toml` and `desktop/package.json`,
-  keep both equal (and `Cargo.lock`). `packages/glut/package.json` has its own.
+  keep both equal (and `Cargo.lock`). The packages in `packages/` have their own.

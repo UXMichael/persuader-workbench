@@ -55,6 +55,7 @@ import { ModelsView } from "./ModelsView";
 import { addressesOf } from "./providers";
 import { nodeOf, pageOf, pages, splitKey, type Part } from "./sections";
 import { ProjectsView } from "./ProjectsView";
+import { SERVER_START, ServerView } from "./ServerView";
 import { AppSettings, DEFAULTS, SettingsError, SettingsProvider, useSettingsState } from "./settings";
 import { NoProject, projectState, Setup } from "./Setup";
 import {
@@ -74,9 +75,9 @@ import type { ShowTeamSettings } from "./TeamView";
 import { UsageView } from "./UsageView";
 import { isWithin, problemsOf, profileNames, sameProblem, type Problem } from "./validation";
 
-type View = "projects" | "chat" | "boards" | "knowledge" | "team" | "models" | "extensions" | "usage" | "settings";
+type View = "projects" | "chat" | "boards" | "knowledge" | "team" | "models" | "extensions" | "server" | "usage" | "settings";
 /** They work without a project. */
-const GLOBAL: View[] = ["projects", "models", "extensions", "usage"];
+const GLOBAL: View[] = ["projects", "models", "extensions", "server", "usage"];
 type Drafts = Partial<Record<LayerId, JsonObject>>;
 
 /** Where the config of a task is: a board belongs to the project, wherever its team works. */
@@ -140,6 +141,8 @@ function Window({ loaded }: { loaded: LoadedSettings }) {
   const [wantedField, setWantedField] = useState<string | null>(null);
 
   const [view, setView] = useState<View>("chat");
+  /** The page of the server that is open on the page "Server". */
+  const [serverPath, setServerPath] = useState(SERVER_START);
   const state = project !== null && snapshot ? projectState(snapshot) : null;
   const settingUp =
     describing === null && project !== null && state !== null && state !== "configured" && !settings.setupSkipped.includes(project);
@@ -664,6 +667,7 @@ function Window({ loaded }: { loaded: LoadedSettings }) {
                       ? t("app:nav.extensionsNew", { count: waitingCount(extensions) })
                       : t("app:nav.extensions"),
                 },
+                { value: "server", label: t("app:nav.server") },
                 { value: "usage", label: t("app:nav.usage") },
                 { value: "settings", label: dirty ? t("app:nav.settingsUnsaved") : t("app:nav.settings") },
               ]
@@ -864,6 +868,7 @@ function Window({ loaded }: { loaded: LoadedSettings }) {
           onChanged={(scope) => configChanged(scope === "user" ? "user" : "project")}
         />
       )}
+      {area === "server" && <ServerView path={serverPath} onPath={setServerPath} />}
       {area === "usage" && <UsageView revision={working(tasks)} />}
       {configuring && layerId === "app" && (
         <AppSettings />

@@ -5,6 +5,7 @@ import { App } from "./App";
 import "@uxmichael/glut/styles.css";
 import "@uxmichael/glut/fonts.css";
 import "@uxmichael/glut/terminal.css";
+import "@uxmichael/persuader-projects/styles.css";
 import "./styles.css";
 
 followSystemTheme();

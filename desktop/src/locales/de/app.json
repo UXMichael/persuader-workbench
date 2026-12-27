@@ -9,6 +9,7 @@
     "models": "Modelle",
     "extensions": "Erweiterungen",
     "extensionsNew": "Erweiterungen ({{count}} neu)",
+    "server": "Server",
     "usage": "Verbrauch",
     "settings": "Einstellungen",
     "settingsUnsaved": "Einstellungen (ungespeichert)"

@@ -9,6 +9,7 @@
     "models": "Models",
     "extensions": "Extensions",
     "extensionsNew": "Extensions ({{count}} new)",
+    "server": "Server",
     "usage": "Usage",
     "settings": "Settings",
     "settingsUnsaved": "Settings (unsaved)"

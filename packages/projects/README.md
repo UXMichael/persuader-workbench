@@ -1,0 +1,44 @@
+# @uxmichael/persuader-projects
+
+The pages with which a persuader-server manages portfolios, programmes, projects, teams and boards after
+[PM²](https://pm2.europa.eu), the project management method of the European Commission. The interface of
+[persuader-server](https://github.com/UXMichael/persuader-server) and persuader-workbench show the same ones.
+
+They are React components on top of `@uxmichael/glut`, in English and German, and need nothing of the application but
+a way to send requests:
+
+```tsx
+import "@uxmichael/glut/styles.css";
+import "@uxmichael/persuader-projects/styles.css";
+import { areaOf, createApi, createCall, ProjectPages, ProjectsProvider } from "@uxmichael/persuader-projects";
+
+const api = createApi(
+  createCall(async (method, path, body) => {
+    const response = await fetch(path, { method, body: body === undefined ? undefined : JSON.stringify(body) });
+    return { status: response.status, body: await response.json().catch(() => null) };
+  }),
+);
+
+<ProjectsProvider value={{ api, me, language: "en", navigate, openLink }}>
+  <ProjectPages path="/portfolios" />
+</ProjectsProvider>;
+```
+
+- `ProjectPages` shows the page at an address: `/portfolios`, `/projects`, `/teams`, `/boards/<id>` and the pages of
+  one portfolio, programme or project below them. `areaOf` says which entry of the navigation an address belongs to.
+- `navigate` is called with such an address. An application without addresses keeps it in its state.
+- `projectExtra` adds a part of the application to the page of a project.
+- What somebody may do comes from the server with every answer; the pages only show it.
+- The texts of documents are untrusted Markdown: no HTML, no pictures, and links go through `openLink`.
+
+`src/locales/artefacts.*.json` has the documents of PM² with their purpose and sections, which become the template of
+a new document. The words follow the PM² guides of the European Commission, which allow reuse when the source is named;
+the explanations are our own.
+
+## Development
+
+```sh
+pnpm typecheck && pnpm test
+pnpm storybook          # all pages with a made-up server (src/testing.tsx)
+pnpm build-storybook
+```

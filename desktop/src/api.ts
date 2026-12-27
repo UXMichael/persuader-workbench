@@ -60,6 +60,8 @@ export interface Settings {
   taskListCollapsed: boolean;
   favoriteModels: string[];
   hiddenModels: string[];
+  /** The address of the persuader-server on the page "Server". */
+  server: string | null;
 }
 
 export interface LoadedSettings {
@@ -77,7 +79,8 @@ export type SettingsChange =
   | { kind: "skipSetup"; path: string; on: boolean }
   | { kind: "collapseSidePanel"; on: boolean }
   | { kind: "collapseTaskList"; on: boolean }
-  | { kind: "favoriteModel" | "hideModel"; model: string; on: boolean };
+  | { kind: "favoriteModel" | "hideModel"; model: string; on: boolean }
+  | { kind: "server"; url: string | null };
 
 export const loadSettings = () => invoke<LoadedSettings>("load_settings");
 
@@ -729,6 +732,20 @@ export interface UsageOverview {
 /** The usage of app and terminal, of all projects without `project`. */
 export const usageOverview = (period: UsagePeriod, project: string | null) =>
   invoke<UsageOverview>("usage_overview", { period, project });
+
+/** The known persuader-servers; see src-tauri/src/servers.rs. */
+export const listServers = () => invoke<[url: string, signedIn: boolean][]>("list_servers");
+
+/** Signs in through the browser and returns the complete address; fails with `cancelled` after `cancelConnect`. */
+export const connectServer = (url: string) => invoke<string>("connect_server", { url });
+
+export const cancelConnect = () => invoke<void>("cancel_connect");
+
+export const forgetServer = (url: string) => invoke<void>("forget_server", { url });
+
+/** Sends a request to the interface of a known server. */
+export const requestServer = (url: string, method: string, path: string, body?: unknown) =>
+  invoke<{ status: number; body: unknown }>("request_server", { url, method, path, body });
 
 /** Opens a link in the browser. */
 export const openLink = (url: string) => openUrl(url);

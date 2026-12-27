@@ -1,0 +1,440 @@
+{
+  "portfolio_handbook": {
+    "title": "Portfoliohandbuch (Portfolio Handbook)",
+    "purpose": "Wie das Portfolio geführt wird: Ziele, Kriterien, Rollen und Regeln.",
+    "sections": [
+      "Ziele des Portfolios",
+      "Kriterien für Bewertung und Priorität",
+      "Rollen und Verantwortung",
+      "Abläufe und Termine",
+      "Berichte"
+    ]
+  },
+  "portfolio_stakeholder_matrix": {
+    "title": "Portfolio-Stakeholdermatrix (Portfolio Stakeholder Matrix)",
+    "purpose": "Wen das Portfolio betrifft, mit Interesse und Einfluss.",
+    "sections": [
+      "Stakeholder",
+      "Interesse und Einfluss",
+      "Erwartungen",
+      "Einbindung"
+    ]
+  },
+  "portfolio_communication_plan": {
+    "title": "Portfolio-Kommunikationsplan (Portfolio Communication Plan)",
+    "purpose": "Wer wann und wie etwas über das Portfolio erfährt.",
+    "sections": [
+      "Ziele",
+      "Zielgruppen",
+      "Inhalte und Kanäle",
+      "Termine und Zuständige"
+    ]
+  },
+  "portfolio_analysis_report": {
+    "title": "Portfolio-Analysebericht (Portfolio Analysis Report)",
+    "purpose": "Vergleicht Kandidaten und laufende Arbeit und empfiehlt, was genehmigt wird.",
+    "sections": [
+      "Zusammenfassung",
+      "Aktuelles Portfolio",
+      "Bewertung der Kandidaten",
+      "Ausgewogenheit, Budget und Kapazität",
+      "Empfehlung"
+    ]
+  },
+  "programme_initiation_request": {
+    "title": "Programmantrag (Programme Initiation Request)",
+    "purpose": "Warum es ein Programm geben soll, in Kürze.",
+    "sections": [
+      "Ausgangslage und Bedarf",
+      "Erwartete Ergebnisse",
+      "Mögliche Projekte",
+      "Geschätzter Aufwand und Kosten",
+      "Risiken, Annahmen und Rahmenbedingungen"
+    ]
+  },
+  "programme_charter": {
+    "title": "Programmauftrag (Programme Charter)",
+    "purpose": "Der Umfang des Programms, sein Nutzen, seine Projekte und die Steuerung.",
+    "sections": [
+      "Umfang",
+      "Ergebnisse und Nutzen",
+      "Projekte und Abhängigkeiten",
+      "Fahrplan und Budget",
+      "Steuerung",
+      "Risiken und Rahmenbedingungen"
+    ]
+  },
+  "programme_handbook": {
+    "title": "Programmhandbuch (Programme Handbook)",
+    "purpose": "Wie das Programm geführt wird, mit Rollen, Abläufen und Regeln.",
+    "sections": [
+      "Ziele und Erfolgsfaktoren",
+      "Rollen und Verantwortung",
+      "Abläufe für Risiken, Probleme, Änderungen und Qualität",
+      "Eskalation",
+      "Termine und Berichte"
+    ]
+  },
+  "programme_work_plan": {
+    "title": "Programm-Arbeitsplan (Programme Work Plan)",
+    "purpose": "Projekte, Meilensteine, Aufwand und Abhängigkeiten des Programms.",
+    "sections": [
+      "Projekte und Arbeitspakete",
+      "Meilensteine und Zeitplan",
+      "Abhängigkeiten",
+      "Aufwand, Kosten und Ressourcen"
+    ]
+  },
+  "programme_stakeholder_matrix": {
+    "title": "Programm-Stakeholdermatrix (Programme Stakeholder Matrix)",
+    "purpose": "Wen das Programm betrifft, mit Interesse und Einfluss.",
+    "sections": [
+      "Stakeholder",
+      "Interesse und Einfluss",
+      "Erwartungen",
+      "Einbindung"
+    ]
+  },
+  "programme_communication_plan": {
+    "title": "Programm-Kommunikationsplan (Programme Communication Plan)",
+    "purpose": "Wer wann und wie etwas über das Programm erfährt.",
+    "sections": [
+      "Ziele",
+      "Zielgruppen",
+      "Inhalte und Kanäle",
+      "Termine und Zuständige"
+    ]
+  },
+  "programme_status_report": {
+    "title": "Programm-Statusbericht (Programme Status Report)",
+    "purpose": "Wie weit das Programm und seine Projekte sind.",
+    "sections": [
+      "Zusammenfassung",
+      "Fortschritt der Projekte",
+      "Zeit und Budget",
+      "Risiken und Probleme",
+      "Nächste Schritte und Entscheidungen"
+    ]
+  },
+  "programme_end_report": {
+    "title": "Programmabschlussbericht (Programme-End Report)",
+    "purpose": "Was das Programm erreicht hat und was andere daraus lernen können.",
+    "sections": [
+      "Ergebnisse und Nutzen",
+      "Zeit und Budget im Vergleich zum Plan",
+      "Lessons Learned",
+      "Best Practices",
+      "Empfehlungen"
+    ]
+  },
+  "business_case": {
+    "title": "Business Case",
+    "purpose": "Die Begründung: Bedarf, Alternativen, Kosten und Nutzen.",
+    "sections": [
+      "Ausgangslage und Bedarf",
+      "Alternativen, auch nichts zu tun",
+      "Gewählte Lösung",
+      "Kosten und Nutzen",
+      "Auswirkungen auf die Organisation",
+      "Risiken, Annahmen und Rahmenbedingungen"
+    ]
+  },
+  "business_implementation_plan": {
+    "title": "Business-Einführungsplan (Business Implementation Plan)",
+    "purpose": "Was die Organisation ändert, damit das Ergebnis genutzt wird.",
+    "sections": [
+      "Auswirkungen auf die Organisation",
+      "Änderungen an Abläufen und Aufgaben",
+      "Schulung und Kommunikation",
+      "Aktivitäten, Termine und Zuständige"
+    ]
+  },
+  "project_initiation_request": {
+    "title": "Projektantrag (Project Initiation Request)",
+    "purpose": "Warum es ein Projekt geben soll, in Kürze.",
+    "sections": [
+      "Ausgangslage und Bedarf",
+      "Gewünschte Ergebnisse",
+      "Erwartete Auswirkungen",
+      "Geschätzter Aufwand, Kosten und Dauer",
+      "Risiken, Annahmen und Rahmenbedingungen"
+    ]
+  },
+  "project_charter": {
+    "title": "Projektauftrag (Project Charter)",
+    "purpose": "Der Umfang des Projekts, seine Anforderungen, Lieferobjekte und die Steuerung.",
+    "sections": [
+      "Umfang: was dazugehört und was nicht",
+      "Erfolgskriterien",
+      "Grobe Anforderungen",
+      "Lieferobjekte",
+      "Meilensteine, Kosten und Ressourcen",
+      "Steuerung",
+      "Risiken, Annahmen und Rahmenbedingungen"
+    ]
+  },
+  "project_handbook": {
+    "title": "Projekthandbuch (Project Handbook)",
+    "purpose": "Das Vorgehen: Ziele, Rollen, Abläufe und Regeln.",
+    "sections": [
+      "Ziele und kritische Erfolgsfaktoren",
+      "Vorgehen und Anpassungen",
+      "Rollen und Verantwortung",
+      "Steuerungsprozesse",
+      "Konfliktlösung und Eskalation",
+      "Vorgaben und Regeln",
+      "Nötige Pläne"
+    ]
+  },
+  "project_work_plan": {
+    "title": "Projektarbeitsplan (Project Work Plan)",
+    "purpose": "Arbeitspakete, Aufwand, Kosten und Zeitplan.",
+    "sections": [
+      "Arbeitspakete",
+      "Aufwands- und Kostenschätzung",
+      "Zeitplan und Meilensteine",
+      "Abhängigkeiten",
+      "Ressourcen"
+    ]
+  },
+  "project_stakeholder_matrix": {
+    "title": "Projekt-Stakeholdermatrix (Project Stakeholder Matrix)",
+    "purpose": "Wen das Projekt betrifft, mit Interesse und Einfluss.",
+    "sections": [
+      "Stakeholder",
+      "Interesse und Einfluss",
+      "Erwartungen",
+      "Einbindung"
+    ]
+  },
+  "outsourcing_plan": {
+    "title": "Outsourcing-Plan (Outsourcing Plan)",
+    "purpose": "Was andere liefern und wie Auftragnehmer gewählt und gesteuert werden.",
+    "sections": [
+      "Was vergeben wird und warum",
+      "Zeitraum",
+      "Ansprechpartner und Unterschrift",
+      "Kriterien für Auftragnehmer",
+      "Vertrag und Abnahme"
+    ]
+  },
+  "deliverables_acceptance_plan": {
+    "title": "Abnahmeplan (Deliverables Acceptance Plan)",
+    "purpose": "Wie und von wem Lieferobjekte abgenommen werden.",
+    "sections": [
+      "Lieferobjekte und Abnahmekriterien",
+      "Prüfungen und Tests",
+      "Zuständige",
+      "Termine",
+      "Probleme und Toleranzen"
+    ]
+  },
+  "transition_plan": {
+    "title": "Übergangsplan (Transition Plan)",
+    "purpose": "Wie das Ergebnis vom Projekt in den Betrieb kommt.",
+    "sections": [
+      "Ziele und Voraussetzungen",
+      "Aktivitäten und Termine",
+      "Zuständige",
+      "Weg zurück bei Problemen",
+      "Wartung und Support"
+    ]
+  },
+  "requirements_management_plan": {
+    "title": "Anforderungsmanagementplan (Requirements Management Plan)",
+    "purpose": "Wie Anforderungen erfasst, genehmigt und geändert werden.",
+    "sections": [
+      "Quellen und Erfassung",
+      "Beschreibung und Priorität",
+      "Bewertung und Genehmigung",
+      "Änderungen und Nachverfolgung"
+    ]
+  },
+  "change_management_plan": {
+    "title": "Änderungsmanagementplan (Project Change Management Plan)",
+    "purpose": "Wie über Änderungen an Umfang, Zeit oder Kosten entschieden wird.",
+    "sections": [
+      "Wie eine Änderung beantragt wird",
+      "Bewertung",
+      "Wer was genehmigt",
+      "Umsetzung und Nachweis"
+    ]
+  },
+  "risk_management_plan": {
+    "title": "Risikomanagementplan (Risk Management Plan)",
+    "purpose": "Wie Risiken gefunden, bewertet und behandelt werden.",
+    "sections": [
+      "Erkennen",
+      "Bewerten: Wahrscheinlichkeit und Auswirkung",
+      "Strategien",
+      "Zuständige und Überwachung"
+    ]
+  },
+  "issue_management_plan": {
+    "title": "Problemmanagementplan (Issue Management Plan)",
+    "purpose": "Wie Probleme erfasst, entschieden und gelöst werden.",
+    "sections": [
+      "Erfassen",
+      "Bewertung und Dringlichkeit",
+      "Entscheidung und Eskalation",
+      "Lösung und Nachverfolgung"
+    ]
+  },
+  "quality_management_plan": {
+    "title": "Qualitätsmanagementplan (Quality Management Plan)",
+    "purpose": "Qualitätsziele und wie sie gesichert und geprüft werden.",
+    "sections": [
+      "Qualitätsziele und Messgrößen",
+      "Qualitätssicherung",
+      "Qualitätsprüfung",
+      "Zuständige",
+      "Checklisten"
+    ]
+  },
+  "communications_management_plan": {
+    "title": "Kommunikationsmanagementplan (Communications Management Plan)",
+    "purpose": "Wer wann und wie etwas über das Projekt erfährt.",
+    "sections": [
+      "Ziele",
+      "Zielgruppen",
+      "Berichte, Termine und Kanäle",
+      "Zeitplan und Zuständige"
+    ]
+  },
+  "project_report": {
+    "title": "Projektbericht (Project Report)",
+    "purpose": "Wie weit das Projekt ist.",
+    "sections": [
+      "Zusammenfassung",
+      "Fortschritt und Meilensteine",
+      "Zeit und Budget",
+      "Risiken, Probleme und Änderungen",
+      "Nächste Schritte und Entscheidungen"
+    ]
+  },
+  "project_end_report": {
+    "title": "Projektabschlussbericht (Project-End Report)",
+    "purpose": "Wie das Projekt gelaufen ist und was andere daraus lernen können.",
+    "sections": [
+      "Ergebnisse im Vergleich zu den Zielen",
+      "Zeit, Kosten und Umfang im Vergleich zum Plan",
+      "Lessons Learned",
+      "Best Practices",
+      "Empfehlungen für die Zeit danach"
+    ]
+  },
+  "architecture_overview": {
+    "title": "Architekturüberblick (Architecture Overview)",
+    "purpose": "Die Lösung von oben: Teile, Schnittstellen und Entscheidungen.",
+    "sections": [
+      "Ziele und Rahmenbedingungen",
+      "Komponenten und Schnittstellen",
+      "Wichtige Entscheidungen",
+      "Qualitätsmerkmale",
+      "Offene Fragen"
+    ]
+  },
+  "operational_model": {
+    "title": "Betriebsmodell (Operational Model)",
+    "purpose": "Wie die Lösung betrieben wird: Nutzer, Abläufe und Systeme.",
+    "sections": [
+      "Nutzer und Rollen",
+      "Abläufe",
+      "Systeme und Umgebungen",
+      "Betrieb und Support"
+    ]
+  },
+  "development_handbook": {
+    "title": "Entwicklungshandbuch (Development Handbook)",
+    "purpose": "Wie das agile Team arbeitet.",
+    "sections": [
+      "Team und Rollen",
+      "Iterationen und Termine",
+      "Definition of Ready und Definition of Done",
+      "Werkzeuge und Konventionen",
+      "Qualität"
+    ]
+  },
+  "development_work_plan": {
+    "title": "Entwicklungsarbeitsplan (Development Work Plan)",
+    "purpose": "Releases und Iterationen mit ihren Zielen.",
+    "sections": [
+      "Ziele der Releases",
+      "Releases und Iterationen",
+      "Kapazität",
+      "Abhängigkeiten"
+    ]
+  },
+  "test_plan": {
+    "title": "Testplan (Test Plan)",
+    "purpose": "Was wie und von wem getestet wird.",
+    "sections": [
+      "Umfang",
+      "Arten von Tests",
+      "Umgebungen und Daten",
+      "Kriterien für Beginn und Ende",
+      "Zuständige und Termine"
+    ]
+  },
+  "deployment_plan": {
+    "title": "Bereitstellungsplan (Deployment Plan)",
+    "purpose": "Wie ein Release in den Betrieb kommt.",
+    "sections": [
+      "Voraussetzungen",
+      "Schritte",
+      "Prüfungen danach",
+      "Weg zurück",
+      "Zuständige und Kommunikation"
+    ]
+  },
+  "development_status_report": {
+    "title": "Entwicklungsstatusbericht (Development Status Report)",
+    "purpose": "Was das agile Team geschafft hat und was folgt.",
+    "sections": [
+      "Ziel der Iteration",
+      "Fertig",
+      "Nicht fertig, und warum",
+      "Hindernisse",
+      "Nächste Iteration"
+    ]
+  },
+  "risk_log": {
+    "title": "Risikolog (Risk Log)",
+    "purpose": "Alle Risiken mit Bewertung und Maßnahme.",
+    "sections": [
+      "Nr.",
+      "Risiko",
+      "Wahrscheinlichkeit",
+      "Auswirkung",
+      "Maßnahme",
+      "Zuständig",
+      "Status"
+    ]
+  },
+  "issue_log": {
+    "title": "Problemlog (Issue Log)",
+    "purpose": "Alle Probleme und ihre Lösung.",
+    "sections": [
+      "Nr.",
+      "Problem",
+      "Dringlichkeit",
+      "Auswirkung",
+      "Lösung",
+      "Zuständig",
+      "Status"
+    ]
+  },
+  "change_log": {
+    "title": "Änderungslog (Change Log)",
+    "purpose": "Alle beantragten Änderungen und die Entscheidung.",
+    "sections": [
+      "Nr.",
+      "Änderung",
+      "Beantragt von",
+      "Auswirkung",
+      "Entscheidung",
+      "Datum",
+      "Status"
+    ]
+  }
+}

@@ -8,7 +8,7 @@ This repository holds only the graphical app and its component library. The agen
 tools, prompts and command line, is developed in the repository
 [persuader](https://github.com/UXMichael/persuader). The app contains it, so nothing else has to be installed.
 
-> Status: in development, version 0.11.1. There are no release downloads yet; [build the app](#build-it-yourself)
+> Status: in development, version 0.12.0. There are no release downloads yet; [build the app](#build-it-yourself)
 > yourself. The packages for macOS and Linux are little tested.
 
 ## What it does
@@ -21,6 +21,8 @@ tools, prompts and command line, is developed in the repository
 - **Several tasks at the same time**, each with its own agent and terminal, on request in a Git worktree of its own.
 - **Teams and Kanban boards**: a team lead coordinates several agents, which work off the items of a board.
 - **Projects**: all known projects with their boards, and a guided setup for new ones.
+- **Server**: sign in at a [persuader-server](https://github.com/UXMichael/persuader-server) and manage portfolios,
+  programmes, projects and boards for everybody, with the roles, phases and documents of PM².
 - **Models**: provider profiles, own models and prices, favorites, and the model of each chat.
 - **Settings** for everything persuader can do, sorted by topic and checked before they are saved. Comments
   in your config files stay.
@@ -86,6 +88,7 @@ for, such as the appearance, is in the app's own file `gui.json`.
 ```
 desktop/           the app: React in src/, Rust (Tauri) in src-tauri/
 packages/glut/     @uxmichael/glut, the component library with Storybook, also for other applications
+packages/projects/ @uxmichael/persuader-projects, the PM² pages of a persuader-server, also used by the server itself
 core/              submodule: the persuader agent and its crates
 docs/              plan and decisions of the app
 ```

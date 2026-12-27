@@ -12,6 +12,7 @@ mod extensions;
 mod library;
 mod llm;
 mod review;
+mod servers;
 mod settings;
 mod terminal;
 mod usage;
@@ -41,6 +42,7 @@ fn main() {
         .plugin(stay_in_app())
         .manage(agent::AgentState::default())
         .manage(library::Metadata::default())
+        .manage(servers::ServerState::default())
         .manage(settings::Writing::default())
         .manage(terminal::Terminals::default())
         .invoke_handler(tauri::generate_handler![
@@ -84,6 +86,11 @@ fn main() {
             llm::list_models,
             llm::list_providers,
             review::review_message,
+            servers::cancel_connect,
+            servers::connect_server,
+            servers::forget_server,
+            servers::list_servers,
+            servers::request_server,
             settings::change_settings,
             settings::load_settings,
             terminal::acknowledge_terminal,

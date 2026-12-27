@@ -1,0 +1,29 @@
+{
+  "title": "Mit einem persuader-server verbinden",
+  "subtitle": "Er verwaltet Portfolios, Projekte, Teams und Boards für alle. Du meldest dich in deinem Browser an.",
+  "url": "Adresse des Servers",
+  "urlHint": "Ohne https nur im eigenen Netz.",
+  "connect": "Verbinden",
+  "known": "Bekannte Server",
+  "signedIn": "Angemeldet",
+  "forget": "Vergessen",
+  "forgetNamed": "{{name}} vergessen",
+  "signInAgain": "Neu anmelden",
+  "signInAgainNamed": "Neu anmelden bei {{name}}",
+  "waiting": "Weiter im Browser",
+  "waitingHint": "Melde dich dort an und erlaube den Zugriff. Danach geht es in der App von selbst weiter.",
+  "pages": "Seiten des Servers",
+  "area": {
+    "portfolios": "Portfolios",
+    "projects": "Projekte",
+    "teams": "Teams"
+  },
+  "account": "{{name}} auf {{host}}",
+  "other": "Anderer Server",
+  "signOut": "Abmelden",
+  "ended": "Deine Sitzung ist abgelaufen.",
+  "unreachable": "Der Server ist nicht erreichbar.",
+  "retry": "Erneut versuchen",
+  "pending": "Ein Administrator muss dein Konto noch freischalten.",
+  "blocked": "Ein Administrator hat dein Konto gesperrt."
+}
