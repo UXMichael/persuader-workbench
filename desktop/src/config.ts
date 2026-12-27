@@ -36,6 +36,11 @@ export interface Schema {
 
 export const schema = rawSchema as unknown as Schema;
 
+const areaName = new RegExp(rawSchema.$defs.knowledge.items.pattern, "u");
+
+/** Whether `name` can be a knowledge area, a folder of the documents. */
+export const isArea = (name: string) => areaName.test(name);
+
 export const isObject = (value: Json | undefined): value is JsonObject =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 

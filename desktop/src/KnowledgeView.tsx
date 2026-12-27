@@ -13,6 +13,7 @@ import {
   Input,
   Notice,
   Segment,
+  Select,
   Textarea,
   Thinking,
 } from "@uxmichael/glut";
@@ -30,6 +31,7 @@ import {
   searchDocuments,
   searchNotes,
   writeNote,
+  type Area,
   type Documents,
   type Excerpt,
   type Found,
@@ -38,6 +40,7 @@ import {
   type Scope,
 } from "./api";
 import { visible } from "./chat";
+import { isArea } from "./config";
 import { formatNumber, t, useTexts } from "./i18n";
 
 const scopeOptions = () =>
@@ -310,6 +313,63 @@ function Notes({ task, active, busy }: ListProps) {
 
 const size = (bytes: number) => `${formatNumber(Math.ceil(bytes / 1024))} KB`;
 
+/** Names of areas are the same regardless of case, like folders on Windows. */
+export const sameArea = (first: string, second: string) => first.toLowerCase() === second.toLowerCase();
+
+/** The option of the list that names a new area; no folder can be called that. */
+const NEW_AREA = "/";
+
+/** Chooses the area that is shown, searched and added to. */
+function AreaChoice(props: {
+  areas: Area[];
+  value: string;
+  onChange: (area: string) => void;
+  /** The name of an area that does not exist yet; null while there is none. */
+  added: string | null;
+  onAdded: (name: string | null) => void;
+}) {
+  const t = useTexts();
+  const { areas, value, added } = props;
+  // An area is gone with its last document.
+  const options = value === "" || areas.some(({ name }) => name === value) ? areas : [...areas, { name: value, documents: 0 }];
+  return (
+    <div className="area-choice">
+      <Field label={t("knowledge:area.label")} hint={t("knowledge:area.hint")}>
+        {(control) => (
+          <Select
+            {...control}
+            value={added === null ? value : NEW_AREA}
+            onChange={({ target }) => {
+              if (target.value === NEW_AREA) return props.onAdded("");
+              props.onAdded(null);
+              props.onChange(target.value);
+            }}
+          >
+            <option value="">{t("knowledge:area.all")}</option>
+            {options.map(({ name, documents }) => (
+              <option key={name} value={name}>
+                {t("knowledge:area.option", { name: visible(name), total: documents })}
+              </option>
+            ))}
+            <option value={NEW_AREA}>{t("knowledge:area.new")}</option>
+          </Select>
+        )}
+      </Field>
+      {added !== null && (
+        <Field
+          label={t("knowledge:area.name")}
+          hint={t("knowledge:area.nameHint")}
+          error={added.trim() !== "" && !isArea(added.trim()) ? t("knowledge:area.invalid") : undefined}
+        >
+          {(control) => (
+            <Input {...control} autoFocus value={added} onChange={(event) => props.onAdded(event.target.value)} />
+          )}
+        </Field>
+      )}
+    </div>
+  );
+}
+
 /** With `member` the documents that only this agent of the team has. */
 export function DocumentList({
   task,
@@ -322,8 +382,12 @@ export function DocumentList({
   const [list, setList] = useState<Documents | undefined>(undefined);
   const [found, setFound] = useState<(Found & { excerpts: Excerpt[] }) | null>(null);
   const [scope, setScope] = useState<Scope>("project");
+  const [area, setArea] = useState("");
+  const [added, setAdded] = useState<string | null>(null);
   const { running, error, run } = useRequests();
   const disabled = busy || running;
+  // An agent of the team has all of its own documents in any case.
+  const areas = member === undefined ? list?.areas : undefined;
 
   const load = useCallback(async () => setList(await listDocuments(task, member)), [task, member]);
   useEffect(() => {
@@ -331,14 +395,25 @@ export function DocumentList({
   }, [active, busy, load, run]);
 
   if (list?.documents === null) return <p>{t("knowledge:document.off")}</p>;
-  const documents = (list?.documents ?? []).filter((document) => document.scope === scope);
+  const documents = (list?.documents ?? []).filter(
+    (document) =>
+      document.scope === scope && (area === "" || (document.area != null && sameArea(document.area, area))),
+  );
+  /** Where added files go; undefined for no area. */
+  const target = (added ?? area).trim() || undefined;
+  const mayAdd = added === null || (target !== undefined && isArea(target));
 
   const add = async (folder: boolean) => {
     const paths = await chooseDocuments(folder);
     if (!paths) return;
     await run(async () => {
       try {
-        await addDocuments(task, scope, paths, member);
+        await addDocuments(task, scope, paths, { agent: member, area: target });
+        if (added !== null && target !== undefined) {
+          const known = areas?.find(({ name }) => sameArea(name, target));
+          setArea(known?.name ?? target);
+          setAdded(null);
+        }
       } finally {
         // Some may be copied before one fails.
         await load();
@@ -374,18 +449,23 @@ export function DocumentList({
       <>
         <div className="row documents-head">
           <Segment options={scopeOptions()} label={t("knowledge:document.scope")} value={scope} onChange={setScope} />
-          <Button small disabled={disabled} onClick={() => void add(false)}>
+          <Button small disabled={disabled || !mayAdd} onClick={() => void add(false)}>
             {t("knowledge:document.addFiles")}
           </Button>
-          <Button small disabled={disabled} onClick={() => void add(true)}>
+          <Button small disabled={disabled || !mayAdd} onClick={() => void add(true)}>
             {t("knowledge:document.addFolder")}
           </Button>
         </div>
         <p className="origin">
           {t("knowledge:document.copied")}
+          {areas !== undefined &&
+            mayAdd &&
+            ` ${target === undefined ? t("knowledge:area.addToNone") : t("knowledge:area.addTo", { name: visible(target) })}`}
           {list?.formats && ` ${t("knowledge:document.formats", { formats: list.formats })}`}
         </p>
-        {list && documents.length === 0 && <p className="origin">{t("knowledge:document.empty")}</p>}
+        {list && documents.length === 0 && (
+          <p className="origin">{area === "" ? t("knowledge:document.empty") : t("knowledge:area.empty")}</p>
+        )}
         <FileList>
           {documents.map((document) => {
             const name = visible(document.name);
@@ -430,11 +510,28 @@ export function DocumentList({
           {error}
         </Notice>
       )}
+      {areas !== undefined && (
+        <AreaChoice
+          areas={areas}
+          value={area}
+          onChange={(next) => {
+            setArea(next);
+            setFound(null);
+          }}
+          added={added}
+          onAdded={(name) => {
+            setAdded(name);
+            // Nothing is in it yet, so all are shown.
+            setArea("");
+            setFound(null);
+          }}
+        />
+      )}
       {member === undefined && (
         <Search
           label={t("knowledge:document.search")}
           disabled={disabled}
-          onSearch={(query) => void run(async () => setFound(await searchDocuments(task, query)))}
+          onSearch={(query) => void run(async () => setFound(await searchDocuments(task, query, area || undefined)))}
           onReset={found ? () => setFound(null) : undefined}
         />
       )}

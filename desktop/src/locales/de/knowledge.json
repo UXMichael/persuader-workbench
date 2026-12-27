@@ -36,5 +36,18 @@
     "empty": "Noch keine Dokumente.",
     "search": "Dokumente durchsuchen",
     "searching": "Denkt nach. Die erste Suche lädt möglicherweise ein Modell."
+  },
+  "area": {
+    "label": "Wissensbereich",
+    "hint": "Ein Ordner der Dokumente. In den Einstellungen lassen sich Agentenprofile und Team-Agenten auf Bereiche begrenzen.",
+    "all": "Alle Dokumente",
+    "option": "{{name}} ({{total}})",
+    "new": "Neuer Bereich…",
+    "name": "Name des Bereichs",
+    "nameHint": "Er entsteht mit dem ersten Dokument, das Sie hinzufügen.",
+    "invalid": "Muss der Name eines Ordners sein, ohne Pfad.",
+    "addTo": "Sie kommen in den Bereich {{name}}.",
+    "addToNone": "Sie gehören zu keinem Bereich.",
+    "empty": "Hier gibt es keine Dokumente in diesem Bereich."
   }
 }
