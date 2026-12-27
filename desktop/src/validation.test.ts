@@ -25,6 +25,11 @@ test("accepts what persuader accepts", () => {
   ).toEqual([]);
 });
 
+test("does not complain about the option that persuader 0.11 dropped", () => {
+  // It was in the default config that persuader copied for every user.
+  expect(messages({ gui: false })).toEqual([]);
+});
+
 test("explains all mistakes at once, each at its field", () => {
   expect(
     messages({
