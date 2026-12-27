@@ -853,6 +853,10 @@ export const listExtensions = (project: string | null) =>
 export const installExtension = (project: string | null, source: string, scope: ExtensionScope) =>
   invoke<ExtensionOverview>("install_extension", { project, source, scope });
 
+/** Gets it again from `source`, or from where it came from if null; changed files need a new permission. */
+export const updateExtension = (project: string | null, dir: string, source: string | null) =>
+  invoke<ExtensionOverview>("update_extension", { project, dir, source });
+
 /** Fails if the files are no longer those with this fingerprint. */
 export const allowExtension = (project: string | null, dir: string, fingerprint: string) =>
   invoke<ExtensionOverview>("allow_extension", { project, dir, fingerprint });

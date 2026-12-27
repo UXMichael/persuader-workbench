@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import * as api from "./api";
 import { App } from "./App";
+import { ExtensionsView } from "./ExtensionsView";
 import { startWith } from "./testing";
 
 vi.mock("./api", async (original) => {
@@ -113,6 +114,52 @@ test("extensions are installed from the catalog and from elsewhere, and removed 
   vi.mocked(api.removeExtension).mockResolvedValue(overview());
   await go("Remove review");
   expect(await screen.findByText(/Nothing is installed yet/)).toBeTruthy();
+});
+
+test("an update has to be allowed again, and nothing new is said so", async () => {
+  const on: api.Extension = { ...kit, state: "on" };
+  vi.mocked(api.listExtensions).mockResolvedValue(overview(on));
+  vi.mocked(api.updateExtension).mockResolvedValue(overview(on));
+  render(<App />);
+  await go(/^Extensions/);
+  await go("Update kit");
+  expect(api.updateExtension).toHaveBeenCalledWith(null, kit.dir, null);
+  expect(await screen.findByText("kit is up to date")).toBeTruthy();
+
+  vi.mocked(api.updateExtension).mockResolvedValue(overview({ ...on, state: "changed", fingerprint: "f2" }));
+  await go("Update kit");
+  expect(await button("Allow kit")).toBeTruthy();
+  expect(screen.queryByText("kit is up to date")).toBeNull();
+});
+
+test("an update without a known source asks for it", async () => {
+  vi.mocked(api.updateExtension).mockRejectedValueOnce("it is not known where the extension `kit` came from");
+  render(<App />);
+  await go(/^Extensions/);
+  await go("Update kit");
+  const form = within(await screen.findByRole("form", { name: "Update kit from another source" }));
+  expect(screen.getByRole("alert").textContent).toContain("not known where");
+  vi.mocked(api.updateExtension).mockResolvedValue(overview({ ...kit, fingerprint: "f2" }));
+  await user.type(form.getByLabelText("Where to get the update from"), " https://x/y.git ");
+  await user.click(form.getByRole("button", { name: "Update" }));
+  expect(api.updateExtension).toHaveBeenLastCalledWith(null, kit.dir, "https://x/y.git");
+  await waitFor(() => expect(screen.queryByRole("form", { name: /^Update kit/ })).toBeNull());
+});
+
+test("running agents are started again only for prompts", async () => {
+  const changed = vi.fn();
+  const turnOff = async (extension: api.Extension) => {
+    vi.mocked(api.turnOffExtension).mockResolvedValue(overview({ ...extension, state: "off" }));
+    const state = { overview: overview(extension), error: null, reload: vi.fn(), show: vi.fn() };
+    render(<ExtensionsView project="/repo" state={state} onChanged={changed} />);
+    await go("Turn off kit");
+    await waitFor(() => expect(state.show).toHaveBeenCalled());
+    cleanup();
+  };
+  await turnOff({ ...kit, state: "on" });
+  expect(changed).not.toHaveBeenCalled();
+  await turnOff({ ...kit, state: "on", prompts: ["main"] });
+  expect(changed).toHaveBeenCalledWith("project");
 });
 
 test("a profile of an extension that is on can be the first one", async () => {

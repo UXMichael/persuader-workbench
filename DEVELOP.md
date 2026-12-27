@@ -2,7 +2,7 @@
 
 ## Prerequisites
 
-- Git, Rust 1.89 or newer (edition 2024), Node.js 22 or newer and [pnpm](https://pnpm.io)
+- Git, Rust 1.95 or newer (edition 2024), Node.js 22 or newer and [pnpm](https://pnpm.io)
 - The [system packages of Tauri](https://tauri.app/start/prerequisites/): on Windows the C++ Build Tools
   (WebView2 is part of Windows 11), on macOS the Xcode Command Line Tools, on Debian and Ubuntu
   `libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libsoup-3.0-dev`
