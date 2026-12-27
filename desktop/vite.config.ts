@@ -12,7 +12,7 @@ export default defineConfig({
     // Fixed: tauri.conf.json names this address.
     port: 1420,
     strictPort: true,
-    // The config schema lives in ../config.
+    // The config schema lives in ../core/config.
     fs: { allow: [".."] },
     watch: { ignored: ["**/src-tauri/**"] },
   },

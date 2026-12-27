@@ -181,7 +181,7 @@ function teamSections(config: JsonObject): { chat: TeamSection; named: TeamSecti
   };
 }
 
-/** `TeamConfig::parse` in src/team/mod.rs; for `team` it only runs in team mode. */
+/** `TeamConfig::parse` in core/src/team/mod.rs; for `team` it only runs in team mode. */
 function teamRules(config: JsonObject, report: Report) {
   const { chat, named } = teamSections(config);
   if (chat.team.enabled === true) {
@@ -214,7 +214,7 @@ function teamAgents({ path, team }: TeamSection): { path: string[]; agent: JsonO
   ];
 }
 
-/** A server name stands for one server: see `own_servers` and `connect_own_servers` in src/team/mod.rs. */
+/** A server name stands for one server: see `own_servers` and `connect_own_servers` in core/src/team/mod.rs. */
 function teamServerRules(config: JsonObject, report: Report) {
   const { chat, named } = teamSections(config);
   const shared = objectAt(config, "mcp_servers");

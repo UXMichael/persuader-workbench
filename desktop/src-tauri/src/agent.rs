@@ -970,7 +970,7 @@ const KNOWLEDGE: [&str; 10] = [
 ];
 
 /// Manages memory notes and documents and reads what the agents of the team know;
-/// see `src/acp/knowledge.rs` and `src/team/overview.rs` of the CLI.
+/// see `core/src/acp/knowledge.rs` and `core/src/team/overview.rs`.
 #[tauri::command]
 pub async fn knowledge(
     state: tauri::State<'_, AgentState>,

@@ -1,3 +1,0 @@
-# Skills
-Instructions for certain kinds of tasks (name: when to use it). When one fits the task, load it with the `skill` tool before you start, and follow it.
-{skills}

@@ -476,7 +476,7 @@ export interface McpServer {
   tools: { name: string; description: string | null }[];
 }
 
-/** An agent of the team, see src/team/overview.rs. */
+/** An agent of the team, see core/src/team/overview.rs. */
 export interface TeamAgent {
   name: string;
   /** Its name among the agents of all teams, which its documents go by. */
@@ -568,7 +568,7 @@ export const removeWorktree = (project: string, path: string, token: string) =>
 export const mergeWorktree = (project: string, path: string) =>
   invoke<number>("merge_worktree", { project, path });
 
-/** The state of a work item, in the order of the lanes; see crates/persuader-boards. */
+/** The state of a work item, in the order of the lanes; see core/crates/persuader-boards. */
 export const LANES = ["backlog", "ready", "in_progress", "review", "done"] as const;
 export type Lane = (typeof LANES)[number];
 

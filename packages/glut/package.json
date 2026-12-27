@@ -1,11 +1,11 @@
 {
   "name": "@uxmichael/glut",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "React components of the design system Glut",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/UXMichael/persuader.git",
+    "url": "git+https://github.com/UXMichael/persuader-workbench.git",
     "directory": "packages/glut"
   },
   "type": "module",

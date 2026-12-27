@@ -1,111 +1,117 @@
 # AGENTS.md
-This file provides guidance to various AI agents when working with code in this repository.
 
-# Persuader
+Guidance for AI agents that work in this repository.
 
-`persuader` is a Rust port of [aider](https://github.com/aider-AI/aider): a terminal AI pair
-programmer. It chats with an LLM, applies code edits, and (inside a git repo) auto-commits each
-change. It also runs MCP tools, including an integrated SAP ADT server and the hosted Tableau MCP.
+## What this is
 
-- Cargo package `Persuader` (capital P), binary `persuader`, edition 2024 (Rust 1.89+).
-- Workspace: root crate (binary only, **no lib target**) plus the `tableau` crate in
-  `src/mcp/tableau/` (its own Cargo package, not a module of the root crate).
-- LLM calls go through `liter-llm` 3; MCP through `rmcp`, pinned to `=3.16.0` in **both** crates.
-  Bump the pin in both `Cargo.toml` files together.
-- Supported LLM providers live in liter-llm's registry (`schemas/providers.json` in the crate
-  source). Check it before claiming a provider is (un)supported.
+`persuader-workbench` is the desktop app (Tauri 2, React, TypeScript) for persuader, a coding agent written in
+Rust. This repository is **only the GUI**. The agent, its command line, tools, prompts, providers and config
+format are developed in [UXMichael/persuader](https://github.com/UXMichael/persuader), which is included
+as the Git submodule `core/`.
 
-## Commands
-
-```sh
-cargo build                      # debug build -> target/debug/persuader(.exe)
-cargo test                       # unit tests (~140); live tests are #[ignore]d
-cargo test editblock             # filter by name
-cargo test -p tableau            # tableau crate only
-cargo clippy                     # lint (cargo clippy -- -D warnings for CI-style)
-cargo fmt                        # format (see tableau caveat below)
-cargo run -- -m "say hi" --dry-run true --no-git true   # one-shot smoke test
-cargo live-test                  # alias in .cargo/config.toml; live tests, see below
-```
-
-- `cargo test --lib` and `cargo test --test <x>` do not apply (no lib, no `tests/` dir).
-- `cargo live-test` runs `src/live_tests.rs` against the author's LAN servers (LM Studio,
-  Lemonade, IntelliJ MCP) and the Claude Code CLI. It cannot run in CI or cloud containers.
-  Overrides: `PERSUADER_LIVE_*` env vars.
-- `src/mcp/tableau` is not `cargo fmt`-clean today. Format only touched files
-  (`rustfmt --edition 2024 <files>`) and keep formatting-only churn out of feature commits.
-- Before committing: `cargo build && cargo test`, plus clippy on touched files.
+- **Never change files in `core/`.** What needs a change of the agent, its crates or the config schema is a
+  change in the repository persuader first; afterwards the submodule moves to the new commit.
+- The essential logic lives in Rust. Logic of the agent belongs to persuader, logic of the app to
+  `desktop/src-tauri`; the frontend shows and operates it.
+- Target platforms: Windows, macOS on Apple Silicon (no Intel) and Linux. Keep paths and shell handling
+  cross-platform. The author develops on Windows with RustRover.
 
 ## Layout
 
 ```
-crates/persuader-boards/  Kanban boards of the projects: lanes, rules, files
-crates/persuader-config/  config files: paths, loading/merging, JSONC, comment-preserving edits
-desktop/           desktop app (Tauri 2, React, TypeScript, Vite), settings and chat
-src/main.rs        startup: args/config, MCP connect, REPL loop, one-shot mode, --acp dispatch
-src/acp/           ACP agent mode (--acp): JSON-RPC on stdio, sessions with their own Coder
-src/cli/           args.rs (clap; every flag has a PERSUADER_* env var), config.rs
-                   (merged config -> options), commands.rs (/slash), io.rs (rustyline), shell.rs,
-                   approver.rs (tool-call approval)
-src/coders/        Coder: chat/edit/reflect loop (mod.rs); edit formats editblock.rs, udiff.rs,
-                   wholefile.rs; shell.rs
-src/llm/           ChatMessage/ToolSpec types, liter-llm backend, streaming (mod.rs); model
-                   aliases + per-model settings (models.rs); LiteLLM metadata (model_info.rs);
-                   claude_cli.rs: claude-cli/<model> provider outside liter-llm; ProviderBackend
-src/context/       OffloadStore (large tool output to files), history summarization; memory.rs
-                   (notes across sessions); embeddings.rs (fastembed, feature `embeddings`)
-src/team/          team mode (--team): member Coders sharing the lead's tools/approver; team_ask
-src/tools/         Toolbox = built-in tools + memory_write (approval) + MCP ToolExecutor (approval)
-src/tools/builtin/ BuiltinTool trait (async); register new tools in builtin::all(); lsp.rs
-src/lsp/           language servers: client.rs (JSON-RPC/stdio, fake server for tests), config.rs,
-                   LspManager: lazy start per language+root, baseline/new_errors around each edit
-src/mcp/           McpManager (stdio + streamable HTTP), [mcp_servers], tool naming `<server>__<tool>`
-src/mcp/sap_adt/   integrated SAP ADT MCP server (rmcp server in-process over a duplex pipe)
-src/mcp/tableau/   workspace crate `tableau`: hosted Tableau MCP, OAuth 2.1 via rmcp
-src/repo/          GitRepo via gix; repo map with tree-sitter tags + PageRank; ABAP statement scanner
-src/prompts.rs     prompt loading: prompts! list of built-ins, user override dirs; texts in src/prompts/*.txt
-config/            persuader.conf.json (default user config) + persuader.conf.schema.json
+Cargo.toml            Cargo workspace with one member, desktop/src-tauri; `core` is excluded, because it is a
+                      workspace of its own with its own Cargo.lock
+pnpm-workspace.yaml   pnpm workspace of desktop and packages/*, one lockfile in the root
+core/                 submodule UXMichael/persuader at a fixed commit. Used from it: crates/persuader-{boards,
+                      config,extensions,models}, config/persuader.conf.schema.json, sources that tests compare
+                      with, THIRD-PARTY-NOTICES.md, and the binary `persuader` (the agent)
+desktop/              the app, see desktop/README.md
+  scripts/            core.mjs (how the agent is built), dev.mjs (`pnpm tauri dev`), bundle.mjs (`pnpm bundle`)
+  src/                config.ts (schema, diff), validation.ts (Zod schema built from the JSON Schema, rules across
+                      keys), fields.tsx (form generated from the schema), model.tsx + providers.ts (provider and
+                      model of an `llm` object), sections.ts (settings pages by topic), App.tsx, api.ts (all calls
+                      of the Rust side), agent.tsx (agent state), chat.ts (events -> conversation), ChatView.tsx,
+                      markdown.tsx (untrusted Markdown), review.tsx (comments on changes), usage.tsx and
+                      UsageView.tsx (tokens, costs), TerminalPanel.tsx, SidePanel.tsx (files, undo, chats),
+                      tasks.tsx (parallel tasks, worktrees), Setup.tsx (creates a project's config),
+                      ModelsView.tsx + library.tsx, KnowledgeView.tsx, TeamView.tsx, ProjectsView.tsx,
+                      boards.ts (starts a team when its board has work) + BoardsView.tsx, ExtensionsView.tsx,
+                      settings.tsx (the app's own settings), i18n.ts + locales/, testing.ts (stand-in for tests)
+  src-tauri/src/      agent.rs (runs a `persuader --acp` per task, ACP client), config.rs (config files), llm.rs
+                      (providers and model lists of liter-llm), library.rs (`models.json`), settings.rs
+                      (`gui.json`), worktrees.rs, terminal.rs (a shell per task), review.rs (words the comments),
+                      boards.rs, extensions.rs, usage.rs
+packages/glut/        `@uxmichael/glut`: React components of the design system Glut with Storybook, also for other
+                      applications, see packages/glut/README.md
+docs/gui-implementation-plan.md
+                      plan and decisions of the app
 ```
 
-## Conventions
+## Commands
 
-- Errors: `anyhow::Result` with `.context(...)`. Avoid `unwrap()` outside tests.
-- Async: tokio; tool executors use `async_trait`.
-- Tests live next to the code in `#[cfg(test)] mod tests`; filesystem/git tests use `tempfile`.
-  Add a test for every behavior change. Don't hit the network in unit tests.
-- Comments and docs in English; module-level `//!` docs explain the why.
-- Commits: Conventional Commits (`<type>: <description>`), imperative, ≤72 chars.
+```sh
+git submodule update --init         # once after cloning, and when core/ moved
+pnpm install                        # in any package
+cd desktop
+pnpm typecheck && pnpm test         # frontend
+pnpm build                          # type check and dist/, needed once before the next line
+cargo test -p persuader-desktop     # Rust side
+cargo clippy -p persuader-desktop --all-targets
+pnpm tauri dev                      # run the app; builds the agent from core/
+pnpm bundle                         # installer with the agent inside
+cd ../packages/glut
+pnpm typecheck && pnpm test         # component library
+pnpm storybook                      # all components; pnpm build-storybook for a static page
+```
 
-## Things to keep in sync
+- On Linux the Rust side needs the packages of Tauri: `libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev
+  libsoup-3.0-dev`.
+- The agent's default feature `embeddings` downloads the ONNX Runtime from `cdn.pyke.io` while building. Where
+  that is blocked (cloud containers), build the agent by hand:
+  `cd core && cargo build --bin persuader --no-default-features --target-dir ../target`.
+- No CI builds or tests this repository. Run the checks for what you touched before you push.
 
-- **New CLI option:** `src/cli/args.rs` (with `env = "PERSUADER_..."`), `config_to_args` in
-  `src/cli/config.rs`, `config/persuader.conf.json`, `config/persuader.conf.schema.json` and the
-  options table in `README.md`. Schema tests fail on a missing entry.
-- **Config precedence:** CLI > env vars > project `.persuader.conf.json` > user default config.
-  The `llm` object is liter-llm's `LlmConfig` 1:1; don't invent keys there.
-- **New model alias:** `src/llm/models.rs` + the model table in `README.md`.
-- **New slash command:** `src/cli/commands.rs`, `/help` output, README command table.
-- **New built-in tool:** implement `BuiltinTool` and list it in `all()`. Built-ins must be local,
-  read-only and approval-free; anything else goes through `ToolApprover` as an external tool.
-- **Prompts:** texts live only in `src/prompts/*.txt`; never inline prompt text in Rust code, or
-  user overrides stop applying. A new prompt needs a `.txt` file plus a line in the `prompts!`
-  list. Keep placeholders (`{fence[0]}`, `{final_reminders}`, ...) intact.
+## Architecture rules
+
+- Two ways to persuader only: config files, models, boards and extensions through its crates, everything else
+  through `persuader --acp` (JSON-RPC on stdio), never around it. What ACP lacks becomes an extension method
+  `_persuader/...` in persuader.
+- `MIN_VERSION` in `desktop/src-tauri/src/agent.rs` is the oldest agent the app works with. Raise it when the
+  app needs something newer.
+- What the agent does stays in the shared config files and `models.json`. Only what the terminal has no use for
+  goes into `gui.json` (`desktop/src-tauri/src/settings.rs`).
+- Write config files only through `persuader_config::update_file`, which keeps the user's comments.
+
+## Frontend rules
+
+- The design system is Glut. Building blocks that are useful without persuader go into `packages/glut`, with
+  stories and an export in `src/index.ts`; the app only composes them. Use the components, not `g-` classes.
+  `packages/glut` must not depend on persuader or the app.
+- Controls have two heights: 40 px (`--control-md`) and 32 px (`--control-sm`). Use tokens, no fixed values.
+- Texts are never in the code, but in `desktop/src/locales/en/` and `de/`. English texts that come from persuader
+  have their translation in `locales/de/sources/`; `src/i18n.test.tsx` fails when one is missing, for example
+  after `core/` moved.
+- New config options appear by themselves on the page "Other"; `src/sections.ts` puts them on a better one. Rules
+  across keys that persuader checks at startup go into `rules` in `src/validation.ts`.
 
 ## Safety rules
 
-- Never weaken tool-call approval: external (MCP) tools and `memory_write` must ask unless
-  `--yes-always`/brave mode is on; suggested shell commands always ask, even with `--yes-always`.
-- In ACP mode stdout belongs to the protocol: never `print!`/`println!` on ACP code paths; report
-  through `Coder::observer` or stderr.
-- Auto-commits must commit only paths persuader changed and preserve the user's other staged
-  changes (covered by `repo::tests`).
-- Never commit secrets. API keys come from env vars or `--api-key`; Tableau OAuth tokens live in
-  `~/.persuader/tableau-oauth.json`. `.persuader.conf.json` (author's local LAN addresses) is not
-  in the repo — no test may read it. `docs/oauth/client-metadata.json` is a live GitHub Pages
-  deploy; only touch on request.
+- The agent decides what needs approval, the app only shows the question. No answer, a closed window or a lost
+  connection means "rejected".
+- Opening a folder runs nothing: a project config can name programs. The agent starts only when the user asks.
+- Model output is untrusted: no raw HTML, no images, links only in the browser. Do not loosen the CSP.
+- Removing a worktree (`worktrees.rs`) must never lose uncommitted work without the user's confirmation: it
+  needs the token of the state the user has seen.
+- Only the user moves a work item to Done.
+- `models.json` and config files never hold an API key, only the name of its environment variable. Never commit
+  secrets.
 
-## More detail
+## Conventions
 
-- `CLAUDE.md` — fuller guidance, live-test server table, prompt-override directories, doc drift notes.
-- `DEVELOP.md` — build/run/debug without installing, isolated-config testing (`PERSUADER_RUST_CONFIG_DIR`),
-  pre-push hook recipe.
+- Rust: edition 2024, `anyhow::Result` with `.context(...)`, no `unwrap()` outside tests. Tests live next to the
+  code, use `tempfile` for files and Git, and no network. Add a test for every behavior change.
+- Frontend tests: Vitest and Testing Library with a mocked `api.ts`.
+- Comments and docs are in English. Format only the files you touched.
+- Commits: Conventional Commits (`<type>: <description>`), imperative, at most 72 characters.
+- Semantic Versioning. The version of the app is in `desktop/src-tauri/Cargo.toml` and `desktop/package.json`,
+  keep both equal (and `Cargo.lock`). `packages/glut/package.json` has its own.

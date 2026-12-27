@@ -13,7 +13,7 @@ missing is in [the plan](../docs/gui-implementation-plan.md).
   server that only a project config names is asked when you press "Load models", because the request
   carries the API key.
 - Writes only the values you changed; comments and layout of the file stay.
-- The form is generated from `config/persuader.conf.schema.json`, so new options appear by themselves
+- The form is generated from `core/config/persuader.conf.schema.json`, so new options appear by themselves
   (on the page "Other" until `src/sections.ts` puts them on another one).
 - Mistakes are shown at their field; the bar at the bottom and the pages lead to them, and "Save"
   goes to the first new one instead of writing the file. The checks (`src/validation.ts`, Zod) come
@@ -51,7 +51,7 @@ missing is in [the plan](../docs/gui-implementation-plan.md).
   the boards of all open projects.
 
 - The page "Boards" (`src/BoardsView.tsx`, `KanbanBoard`, `Drawer` and `CommentList` of the component
-  library) shows the [Kanban boards](../README.md#kanban-boards) of the open projects. Cards move by dragging or
+  library) shows the [Kanban boards](https://github.com/UXMichael/persuader#kanban-boards) of the open projects. Cards move by dragging or
   with Alt and an arrow key. Every board has a task in the list of tasks: the chat with its team, where you answer
   questions about tool calls, stop the team at once and merge its worktree. As long as the app is open,
   `src/boards.ts` starts the agent of a board when there is something to do and sends it `/board next` for each item.
@@ -99,18 +99,18 @@ missing is in [the plan](../docs/gui-implementation-plan.md).
 
 - "Models" lists the models of the configured provider, of the Claude Code CLI and of your provider
   profiles with context window and prices. Profiles, own models and prices are stored in `models.json`
-  and work in the terminal, too (see the [README](../README.md#model-library-provider-profiles-own-models-and-prices)).
+  and work in the terminal, too (see the [README](https://github.com/UXMichael/persuader#model-library-provider-profiles-own-models-and-prices)).
   A profile names the environment variable with its API key, never the key. Stars mark favorites, and
   hidden models are not offered in the chat.
 
 - "Extensions" installs packages of MCP servers, skills, commands, agent profiles and prompts from the
   catalog, a folder or a Git repository, shows what they contain, and allows, turns off or removes
   them. It works without a running agent; a change applies when the agent starts the next time. The chat
-  asks about an extension the project brings. See [Extensions](../README.md#extensions).
+  asks about an extension the project brings. See [Extensions](https://github.com/UXMichael/persuader#extensions).
 
 - Shows below each answer its tokens and estimated costs, and below the message field those of the
   session and how full the context window is. The numbers in detail appear when the pointer rests on
-  them. See [Tokens and costs](../README.md#tokens-and-costs).
+  them. See [Tokens and costs](https://github.com/UXMichael/persuader#tokens-and-costs).
 
 - "Usage" sums up tokens and costs of app and terminal by day or month, by model and by project. The
   numbers come from the log in `~/.persuader/usage/`.
@@ -146,7 +146,8 @@ The texts are in `src/locales/<language>/` (i18next with react-i18next), a file 
 
 ## Development
 
-Needs Node.js, pnpm and the [Tauri prerequisites](https://tauri.app/start/prerequisites/).
+Needs the submodule `core/` (`git submodule update --init`), Node.js, pnpm and the
+[Tauri prerequisites](https://tauri.app/start/prerequisites/). [DEVELOP.md](../DEVELOP.md) has the details.
 
 ```sh
 pnpm install
@@ -163,18 +164,18 @@ without persuader belongs there, `src/styles.css` only arranges the parts.
 The bundled fonts are under the SIL Open Font License, see `public/licenses/`.
 
 The logo is `app-icon.svg` (window header and favicon); after a change, `pnpm tauri icon app-icon.svg`
-regenerates `src-tauri/icons/` (keep only the files that are there now). `src/cli/banner.rs` shows the
+regenerates `src-tauri/icons/` (keep only the files that are there now). `core/src/cli/banner.rs` shows the
 same motif as ASCII art in the terminal, `ForgeSymbol` in `packages/glut` is the animated version that
 the app shows while the model thinks (a test compares the shapes).
 
-`pnpm bundle` builds the CLI, puts it next to the app and packs both, on Windows with the Visual C++
+`pnpm bundle` builds the CLI from `core/`, puts it next to the app and packs both, on Windows with the Visual C++
 runtime the CLI needs (`src-tauri/tauri.bundle.conf.json`). The Windows installer needs no
 administrator rights; it loads the WebView2 runtime if Windows lacks it. It is not signed, so
 SmartScreen warns when it was downloaded. macOS and Linux packages are untested. `pnpm tauri build`
 packs the app without the CLI.
 
-In development the agent is `target/debug/persuader`. `pnpm tauri dev` builds it when it starts; after
-changes to the CLI while the app runs, call `cargo build` in the root and start the agent again.
+In development the agent is `target/debug/persuader`. `pnpm tauri dev` builds it from `core/`
+when it starts; after `core/` has moved, start it again.
 
 `PERSUADER_RUST_CONFIG_DIR=<dir>` makes the app use another user config directory, for trying things
 out without touching your own.

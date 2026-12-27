@@ -1,7 +1,0 @@
-I ran this command:
-
-{command}
-
-And got this output:
-
-{output}
