@@ -12,6 +12,7 @@ import knowledge from "./knowledge.json";
 import models from "./models.json";
 import pages from "./pages.json";
 import projects from "./projects.json";
+import server from "./server.json";
 import settings from "./settings.json";
 import setup from "./setup.json";
 import sidebar from "./sidebar.json";
@@ -33,6 +34,7 @@ export default {
   models,
   pages,
   projects,
+  server,
   settings,
   setup,
   sidebar,

@@ -48,7 +48,9 @@ export function startWith(start: Partial<api.Settings> = {}) {
                 ? { taskListCollapsed: change.on }
                 : change.kind === "favoriteModel"
                   ? { favoriteModels: toggle(favoriteModels, change.model, change.on) }
-                  : { hiddenModels: toggle(hiddenModels, change.model, change.on) };
+                  : change.kind === "server"
+                    ? { server: change.url }
+                    : { hiddenModels: toggle(hiddenModels, change.model, change.on) };
     settings = { ...settings, ...next };
     return settings;
   });

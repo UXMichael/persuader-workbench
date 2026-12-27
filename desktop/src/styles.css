@@ -1126,3 +1126,40 @@ footer {
 .boards-form + .boards-section {
   margin-top: var(--space-5);
 }
+
+/* The pages of a persuader-server, see @uxmichael/persuader-projects. */
+.server > * {
+  max-width: 1080px;
+}
+
+.server--wide > * {
+  max-width: none;
+}
+
+.server > * + * {
+  margin-top: var(--space-4);
+}
+
+.server-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.server-account {
+  overflow: hidden;
+  margin-left: auto;
+  color: var(--ink-muted);
+  text-overflow: ellipsis;
+}
+
+.server-form {
+  display: grid;
+  justify-items: end;
+  gap: var(--space-4);
+}
+
+.server-form > .g-field {
+  justify-self: stretch;
+}

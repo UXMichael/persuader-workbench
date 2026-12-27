@@ -1,0 +1,124 @@
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import * as api from "./api";
+import { App } from "./App";
+import { startWith } from "./testing";
+
+vi.mock("./api", async (original) => {
+  const real = await original<typeof api>();
+  const mocked = Object.entries(real).map(([name, value]) => [
+    name,
+    typeof value === "function" ? vi.fn(async () => undefined) : value,
+  ]);
+  return Object.fromEntries(mocked);
+});
+
+const user = userEvent.setup();
+const click = async (name: string) => user.click(await screen.findByRole("button", { name }));
+const SERVER = "https://persuader.example.com/";
+/** The answers of the server by method and path. */
+let routes: Record<string, { status?: number; body?: unknown }>;
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  startWith({ server: SERVER });
+  vi.mocked(api.guardClose).mockResolvedValue(() => {});
+  vi.mocked(api.listExtensions).mockResolvedValue({ installed: [], problems: [], catalog: [] });
+  vi.mocked(api.loadConfig).mockResolvedValue({ layers: [], repository: null, environment: [] });
+  vi.mocked(api.listServers).mockResolvedValue([[SERVER, true]]);
+  routes = {
+    "GET /api/v1/me": { body: { id: "1", name: "Ada", role: "user", state: "active" } },
+    "GET /api/v1/units": {
+      body: {
+        organisation: { roles: [], assign: [] },
+        create_portfolio: false,
+        create_programme: false,
+        create_programme_in: [],
+        create_project_in: [],
+        units: [],
+      },
+    },
+    "GET /api/v1/projects": { body: [] },
+    "GET /api/v1/teams": { body: [] },
+    "DELETE /api/v1/session": { status: 204, body: null },
+  };
+  vi.mocked(api.requestServer).mockImplementation(async (_, method, path) => ({
+    status: 200,
+    body: null,
+    ...(routes[`${method} ${path}`] ?? { status: 404, body: { error: "not_found" } }),
+  }));
+});
+afterEach(cleanup);
+
+test("after the sign-in in the browser the portfolios of the server are there", async () => {
+  startWith({ server: null });
+  vi.mocked(api.connectServer).mockResolvedValue(SERVER);
+  vi.mocked(api.listServers).mockResolvedValue([]);
+  render(<App />);
+  await click("Server");
+  expect(api.requestServer).not.toHaveBeenCalled();
+  await user.type(await screen.findByLabelText("Address of the server"), "persuader.example.com");
+  await click("Connect");
+  expect(api.connectServer).toHaveBeenCalledWith("persuader.example.com");
+  expect(await screen.findByText("There are no portfolios yet.")).toBeTruthy();
+  expect(api.changeSettings).toHaveBeenLastCalledWith({ kind: "server", url: SERVER });
+  expect(screen.getByText("Ada at persuader.example.com")).toBeTruthy();
+});
+
+test("a sign-in can be cancelled, and a failed one says why", async () => {
+  startWith({ server: null });
+  let fail = (_: string) => {};
+  vi.mocked(api.connectServer).mockImplementation(() => new Promise((_, reject) => (fail = reject)));
+  render(<App />);
+  await click("Server");
+  await click("Sign in at persuader.example.com again");
+  await click("Cancel");
+  expect(api.cancelConnect).toHaveBeenCalled();
+  fail("cancelled");
+  await click("Sign in at persuader.example.com again");
+  expect(screen.queryByRole("alert")).toBeNull();
+  await screen.findByText("Continue in your browser");
+  fail("could not reach the server");
+  expect(await screen.findByText("could not reach the server")).toBeTruthy();
+});
+
+test("the open page stays while the user is elsewhere in the app", async () => {
+  render(<App />);
+  await click("Server");
+  await screen.findByText("There are no portfolios yet.");
+  await user.click(within(screen.getByRole("group", { name: "Pages of the server" })).getByRole("button", { name: "Projects" }));
+  await screen.findByText("There are no projects yet.");
+  await click("Models");
+  await click("Server");
+  expect(await screen.findByText("There are no projects yet.")).toBeTruthy();
+});
+
+test("who signs out is forgotten on the server and here", async () => {
+  render(<App />);
+  await click("Server");
+  await click("Sign out");
+  await screen.findByLabelText("Address of the server");
+  expect(api.requestServer).toHaveBeenCalledWith(SERVER, "DELETE", "/api/v1/session", undefined);
+  expect(api.forgetServer).toHaveBeenCalledWith(SERVER);
+});
+
+test("an ended session leads to the sign-in, a server that is away can be asked again", async () => {
+  vi.mocked(api.requestServer).mockRejectedValueOnce("timeout");
+  routes["GET /api/v1/me"] = { status: 401, body: { error: "sign_in_required" } };
+  render(<App />);
+  await click("Server");
+  await screen.findByText("The server cannot be reached.");
+  await click("Try again");
+  await screen.findByText("Your session has ended.");
+  await click("Sign in again");
+  await waitFor(() => expect(screen.getByLabelText("Address of the server")).toBeTruthy());
+});
+
+test("an account that waits sees no pages", async () => {
+  routes["GET /api/v1/me"] = { body: { id: "1", name: "Ada", role: "user", state: "pending" } };
+  render(<App />);
+  await click("Server");
+  expect(await screen.findByText("An administrator has to activate your account.")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Portfolios" })).toBeNull();
+});

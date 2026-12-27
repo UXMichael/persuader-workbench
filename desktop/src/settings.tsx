@@ -24,6 +24,7 @@ export const DEFAULTS: Settings = {
   taskListCollapsed: false,
   favoriteModels: [],
   hiddenModels: [],
+  server: null,
 };
 
 interface SettingsState {

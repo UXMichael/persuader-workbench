@@ -20,6 +20,9 @@ importers:
       '@uxmichael/glut':
         specifier: workspace:*
         version: link:../packages/glut
+      '@uxmichael/persuader-projects':
+        specifier: workspace:*
+        version: link:../packages/projects
       i18next:
         specifier: ^27.2.16
         version: 27.2.16(typescript@7.1.2)

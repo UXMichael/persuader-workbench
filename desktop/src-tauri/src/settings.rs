@@ -51,6 +51,8 @@ pub struct Settings {
     pub task_list_collapsed: bool,
     pub favorite_models: Vec<String>,
     pub hidden_models: Vec<String>,
+    /// The persuader-server on the page "Server"; `servers.json` has all of them.
+    pub server: Option<String>,
 }
 
 #[derive(Debug, Serialize)]
@@ -98,6 +100,9 @@ pub enum Request {
     HideModel {
         model: String,
         on: bool,
+    },
+    Server {
+        url: Option<String>,
     },
 }
 
@@ -215,6 +220,7 @@ impl Settings {
             Request::SkipSetup { path, on } => toggle(&mut self.setup_skipped, path, on),
             Request::CollapseSidePanel { on } => self.side_panel_collapsed = on,
             Request::CollapseTaskList { on } => self.task_list_collapsed = on,
+            Request::Server { url } => self.server = url,
             // A favorite is always shown.
             Request::FavoriteModel { model, on } => {
                 if on {
@@ -318,6 +324,17 @@ mod tests {
         let both = change(&path, json!({"kind": "openProject", "path": "/b"}));
         assert_eq!(both.open_projects, ["/a", "/b"]);
         assert_eq!(read(&path).unwrap(), both);
+    }
+
+    #[test]
+    fn a_server_is_chosen_and_left() {
+        let temp = tempfile::tempdir().unwrap();
+        let path = temp.path().join(SETTINGS_FILE);
+        let url = "https://persuader.example.com/";
+        change(&path, json!({"kind": "server", "url": url}));
+        assert_eq!(read(&path).unwrap().server.as_deref(), Some(url));
+        change(&path, json!({"kind": "server", "url": null}));
+        assert_eq!(read(&path).unwrap().server, None);
     }
 
     #[test]
