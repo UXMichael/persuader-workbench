@@ -336,9 +336,12 @@ function valueAt(value: Json | undefined, path: PropertyKey[]): Json | undefined
   }, value);
 }
 
-/** All mistakes of a whole config. `environment` names the variables that are set. */
+/**
+ * All mistakes of a whole config. `environment` names the variables that are set. The option `gui`
+ * is gone, but still in many config files; persuader ignores it, too.
+ */
 export function validate(
-  config: JsonObject,
+  { gui: _retired, ...config }: JsonObject,
   environment: string[] = [],
   extensionProfiles: string[] = [],
 ): Problem[] {
