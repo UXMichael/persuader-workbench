@@ -40,7 +40,7 @@
   "Rebuild and show the repository map": "Repository-Übersicht neu aufbauen und anzeigen",
   "List the MCP servers, or forget choices about .mcp.json": "MCP-Server auflisten oder Entscheidungen zu .mcp.json vergessen",
   "List the skills; /<skill> [arguments] uses one": "Skills auflisten; /<skill> [arguments] verwendet einen",
-  "List, install, allow, switch off or remove extensions": "Erweiterungen auflisten, installieren, erlauben, ausschalten oder entfernen",
+  "List, install, update, allow, switch off or remove extensions": "Erweiterungen auflisten, installieren, aktualisieren, erlauben, ausschalten oder entfernen",
   "Show the language servers": "Sprachserver anzeigen",
   "List or search the memory notes": "Notizen auflisten oder durchsuchen",
   "Save a memory note": "Notiz speichern",

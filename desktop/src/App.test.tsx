@@ -914,7 +914,9 @@ test("documents are added to the chosen scope and searched", async () => {
   expect(screen.getByText("a/manual.md")).toBeTruthy();
   vi.mocked(api.chooseDocuments).mockResolvedValue(["/x/spec.md"]);
   await go("Add files…");
-  expect(api.addDocuments).toHaveBeenCalledWith(ANY, "user", ["/x/spec.md"], undefined);
+  expect(api.addDocuments).toHaveBeenCalledWith(ANY, "user", ["/x/spec.md"], {});
+  // This persuader does not know areas yet.
+  expect(screen.queryByLabelText("Knowledge area")).toBeNull();
 
   const excerpt = { location: "docs/a/manual.md:3", title: "Setup", text: "Turn it on." };
   vi.mocked(api.searchDocuments).mockResolvedValue({
@@ -925,6 +927,50 @@ test("documents are added to the chosen scope and searched", async () => {
   await user.type(screen.getByRole("searchbox", { name: "Search documents" }), "start{Enter}");
   expect(await screen.findByText("Turn it on.")).toBeTruthy();
   expect(screen.getByText(/Ranked by meaning/)).toBeTruthy();
+});
+
+test("a knowledge area limits the list and the search, and a new one takes documents", async () => {
+  const document = (name: string, area: string | null) =>
+    ({ scope: "project", name, area, path: `/d/${name}`, bytes: 10 }) as const;
+  vi.mocked(api.listNotes).mockResolvedValue([]);
+  vi.mocked(api.listDocuments).mockResolvedValue({
+    documents: [document("readme.md", null), document("SAP/fi.md", "SAP")],
+    areas: [{ name: "SAP", documents: 1 }],
+    formats: "md",
+  });
+  vi.mocked(api.searchDocuments).mockResolvedValue({ excerpts: [], semantic: true, warning: null });
+  vi.mocked(api.chooseDocuments).mockResolvedValue(["/x/spec.md"]);
+  await chat();
+  await go("Knowledge");
+  await go("Documents");
+  const choice = await screen.findByLabelText("Knowledge area");
+  screen.getByText("readme.md");
+  screen.getByText(/They belong to no area/);
+
+  await user.selectOptions(choice, "SAP (1)");
+  expect(screen.queryByText("readme.md")).toBeNull();
+  screen.getByText("SAP/fi.md");
+  await user.type(screen.getByRole("searchbox", { name: "Search documents" }), "invoice{Enter}");
+  expect(api.searchDocuments).toHaveBeenCalledWith(ANY, "invoice", "SAP");
+  await go("Show all");
+  await go("Add files…");
+  expect(api.addDocuments).toHaveBeenLastCalledWith(ANY, "project", ["/x/spec.md"], { area: "SAP" });
+
+  await user.selectOptions(choice, "New area…");
+  screen.getByText("readme.md");
+  const add = () => screen.getByRole("button", { name: "Add files…" }) as HTMLButtonElement;
+  expect(add().disabled).toBe(true);
+  const name = screen.getByLabelText("Name of the area");
+  await user.type(name, "a/b");
+  screen.getByText("Must be the name of a folder, without a path.");
+  expect(add().disabled).toBe(true);
+  await user.clear(name);
+  await user.type(name, "Öl & Gas");
+  await user.click(add());
+  expect(api.addDocuments).toHaveBeenLastCalledWith(ANY, "project", ["/x/spec.md"], { area: "Öl & Gas" });
+  // It stays chosen, also before the list knows it.
+  await waitFor(() => expect((choice as HTMLSelectElement).value).toBe("Öl & Gas"));
+  expect(screen.queryByLabelText("Name of the area")).toBeNull();
 });
 
 test("an earlier chat is opened, continued after a restart and deleted", async () => {

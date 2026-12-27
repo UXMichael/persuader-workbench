@@ -414,13 +414,24 @@ export interface Document {
   scope: Scope;
   /** Path below the folder of its scope. */
   name: string;
+  /** Its knowledge area, the first folder of `name`. Missing before persuader 0.15. */
+  area?: string | null;
   path: string;
   bytes: number;
+}
+
+/** A knowledge area: a folder of the shared documents, in the project and for all projects. */
+export interface Area {
+  name: string;
+  /** How many documents it has. */
+  documents: number;
 }
 
 export interface Documents {
   /** Null when the config switches the search off. */
   documents: Document[] | null;
+  /** Those of the shared documents; missing before persuader 0.15. */
+  areas?: Area[];
   formats?: string;
 }
 
@@ -461,12 +472,17 @@ export const deleteNote = (task: string, { scope, name }: Note) =>
 export const listDocuments = (task: string, agent?: string) =>
   knowledge<Documents>(task, "docs/list", { agent });
 
-export const searchDocuments = (task: string, query: string) =>
-  knowledge<Found & { excerpts: Excerpt[] }>(task, "docs/search", { query });
+/** Searches all documents, or only those of `area`. */
+export const searchDocuments = (task: string, query: string, area?: string) =>
+  knowledge<Found & { excerpts: Excerpt[] }>(task, "docs/search", { query, area });
 
-/** Copies files and folders to the documents. */
-export const addDocuments = (task: string, scope: Scope, paths: string[], agent?: string) =>
-  knowledge<unknown>(task, "docs/add", { scope, paths, agent });
+/** Copies files and folders to the documents, or into their knowledge area `area`. */
+export const addDocuments = (
+  task: string,
+  scope: Scope,
+  paths: string[],
+  { agent, area }: { agent?: string; area?: string } = {},
+) => knowledge<unknown>(task, "docs/add", { scope, paths, agent, area });
 
 export const deleteDocument = (task: string, { scope, name }: Document, agent?: string) =>
   knowledge<unknown>(task, "docs/delete", { scope, name, agent });
@@ -493,6 +509,8 @@ export interface TeamAgent {
   mcpServers: McpServer[];
   sharedMcpServers: boolean;
   sharedDocs: boolean;
+  /** The knowledge areas in which it finds shared documents; null or missing for all. */
+  knowledge?: string[] | null;
   /** Only its own; null when the config switches the search off. */
   documents: Document[] | null;
 }
@@ -505,6 +523,8 @@ export interface Team {
   /** Whether the agents are set up and their servers started. */
   running: boolean;
   sharedDocuments: number | null;
+  /** The knowledge areas of the shared documents; null when the search is off, missing before 0.15. */
+  areas?: Area[] | null;
   /** The lead first. */
   agents: TeamAgent[];
 }

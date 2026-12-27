@@ -36,5 +36,18 @@
     "empty": "No documents yet.",
     "search": "Search documents",
     "searching": "Thinking. The first search may load a model."
+  },
+  "area": {
+    "label": "Knowledge area",
+    "hint": "A folder of the documents. In the settings, agent profiles and agents of a team can be limited to areas.",
+    "all": "All documents",
+    "option": "{{name}} ({{total}})",
+    "new": "New area…",
+    "name": "Name of the area",
+    "nameHint": "It is created with the first document you add.",
+    "invalid": "Must be the name of a folder, without a path.",
+    "addTo": "They go to the area {{name}}.",
+    "addToNone": "They belong to no area.",
+    "empty": "No documents in this area here."
   }
 }

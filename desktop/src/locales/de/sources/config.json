@@ -181,5 +181,7 @@
   "More teams by name. A Kanban board (page Boards of the desktop app, --board) is assigned to one of them or to the team in team, and that team works on its items. They need no team mode.": "Weitere Teams nach Namen. Ein Kanban-Board (Seite „Boards“ der Desktop-App, --board) wird einem davon oder dem Team in team zugewiesen, und dieses Team bearbeitet die Workitems. Der Team-Modus ist dafür nicht nötig.",
   "Letters, digits, _ and -. The name default stands for the team in team.": "Buchstaben, Ziffern, _ und -. Der Name default steht für das Team in team.",
   "May only contain letters, digits, _ and -, and must not be default.": "Darf nur Buchstaben, Ziffern, _ und - enthalten und nicht default sein.",
-  "A team with a lead and members, like the one in team.": "Ein Team mit Leitung und Mitgliedern wie das in team."
+  "A team with a lead and members, like the one in team.": "Ein Team mit Leitung und Mitgliedern wie das in team.",
+  "Knowledge areas: finds of the shared documents only those in these subfolders of docs/, for example [\"sap\"] for .persuader/docs/sap/ and docs/sap/. Without it all documents are searched, with an empty list none. The files of the repository are always searched, and so are the own documents of a team agent.": "Wissensbereiche: findet von den gemeinsamen Dokumenten nur die in diesen Unterordnern von docs/, zum Beispiel mit [\"sap\"] die in .persuader/docs/sap/ und docs/sap/. Ohne Angabe werden alle Dokumente durchsucht, mit einer leeren Liste keine. Die Dateien des Repositorys werden immer durchsucht, ebenso die eigenen Dokumente eines Team-Agenten.",
+  "Must be the name of a subfolder of docs/, without a path.": "Muss der Name eines Unterordners von docs/ sein, ohne Pfad."
 }

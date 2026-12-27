@@ -127,13 +127,30 @@ test("shows who leads and what each agent knows and can use", async () => {
   expect(screen.getByText("query")).toBeTruthy();
 });
 
+test("shows the knowledge areas of an agent and which of them are empty", async () => {
+  const [boss, dba] = team.agents as [api.TeamAgent, api.TeamAgent];
+  const areas = [{ name: "SAP", documents: 2 }];
+  const limited = { ...boss, knowledge: ["sap", "legal"] };
+  await open({ ...team, areas, agents: [limited, { ...dba, sharedDocs: true, knowledge: [] }] });
+  const chart = await screen.findByRole("list", { name: "Team" });
+  within(chart).getByText("Shared: sap, legal");
+  const list = screen.getByRole("list", { name: "Knowledge areas" });
+  expect(within(list).getAllByRole("listitem").map((item) => item.textContent)).toEqual([
+    "sap 2 documents",
+    "legal no documents",
+  ]);
+  await go("dba");
+  screen.getByText(/does not find the shared documents/);
+  expect(screen.queryByRole("list", { name: "Knowledge areas" })).toBeNull();
+});
+
 test("documents are added for the chosen agent only", async () => {
   await open(team);
   await go("dba");
   await waitFor(() => expect(api.listDocuments).toHaveBeenLastCalledWith(ANY, "dba"));
   vi.mocked(api.chooseDocuments).mockResolvedValue(["/x.md"]);
   await go("Add files…");
-  expect(api.addDocuments).toHaveBeenCalledWith(ANY, "project", ["/x.md"], "dba");
+  expect(api.addDocuments).toHaveBeenCalledWith(ANY, "project", ["/x.md"], { agent: "dba" });
   // The card follows.
   await waitFor(() => expect(api.getTeam).toHaveBeenCalledTimes(2));
   vi.mocked(api.confirmDelete).mockResolvedValue(true);

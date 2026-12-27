@@ -43,8 +43,8 @@ missing is in [the plan](../docs/gui-implementation-plan.md).
   one task and can bring another mode and model. The page "Agent profiles" of the settings edits them.
 
 - The page "Team" draws the team of the config (`src/TeamView.tsx`, `TeamChart` of the component library): who
-  leads it, and the prompt, model, MCP tools and documents of each agent. Choosing an agent shows everything
-  it knows and manages its own documents; "Edit" opens it in the settings.
+  leads it, and the prompt, model, MCP tools, documents and knowledge areas of each agent. Choosing an agent
+  shows everything it knows and manages its own documents; "Edit" opens it in the settings.
 
 - The page "Projects" (`src/ProjectsView.tsx`, `SummaryCard` of the component library) lists the known projects
   with their boards. It adds, opens and closes projects. Removing one only takes it off the list. Teams work on
@@ -92,7 +92,9 @@ missing is in [the plan](../docs/gui-implementation-plan.md).
   narrow bar with the button at its top; the app remembers that for the next start.
 
 - "Knowledge" lists, searches, adds and deletes the memory notes and the documents of the semantic
-  search, for the project or for all projects. It needs the running agent.
+  search, for the project or for all projects. It needs the running agent. The folders of the documents are
+  knowledge areas: choosing one limits the list and the search, and added files go there. Agent profiles and
+  agents of a team are limited to areas with `knowledge` in the settings.
 
 - Offers the slash commands of the terminal when a message starts with `/`, except `/run`, `/test`,
   `/git`, `/brave` and `/exit`. Enter or Tab completes the name, Enter then sends it.

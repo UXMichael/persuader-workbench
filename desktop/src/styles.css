@@ -465,6 +465,12 @@ body {
   flex-wrap: wrap;
 }
 
+.area-choice {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: var(--space-4);
+}
+
 /* Team: the chart, and next to it everything about the chosen agent */
 
 .team-head {

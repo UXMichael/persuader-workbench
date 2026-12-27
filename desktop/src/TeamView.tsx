@@ -14,11 +14,11 @@ import {
 } from "@uxmichael/glut";
 import { useCallback, useEffect, useState } from "react";
 import type { Agent } from "./agent";
-import { getTeam, type Team, type TeamAgent } from "./api";
+import { getTeam, type Area, type Team, type TeamAgent } from "./api";
 import { DEFAULT_TEAM } from "./boards";
 import { visible } from "./chat";
 import { t, useTexts } from "./i18n";
-import { DocumentList } from "./KnowledgeView";
+import { DocumentList, sameArea } from "./KnowledgeView";
 
 /** Opens the settings at an agent of the team `team`, or at the team; see `Team.name`. */
 export type ShowTeamSettings = (team: string, agent?: { name: string; lead: boolean }) => void;
@@ -134,6 +134,7 @@ export function TeamView(props: {
               agent={agent}
               hidden={hidden}
               member={selected}
+              areas={areasOf(selected, team)}
               running={team.running}
               onChanged={load}
               onSettings={() => onSettings(team.name, selected)}
@@ -152,8 +153,21 @@ function sharedServers({ mcpServers, sharedMcpServers }: TeamAgent) {
   return shared.length > 0 ? t("team:shared", { what: shared.join(", ") }) : t("team:servers.noneShared");
 }
 
-function sharedDocuments({ sharedDocs }: TeamAgent, count: number) {
-  if (!sharedDocs) return t("team:documents.onlyOwn");
+/** The knowledge areas it finds with their number of documents; null when it finds all of them. */
+function areasOf({ knowledge }: TeamAgent, { areas }: Team) {
+  return (
+    knowledge?.map((name) => ({
+      name,
+      documents: areas?.find((area) => sameArea(area.name, name))?.documents ?? 0,
+    })) ?? null
+  );
+}
+
+function sharedDocuments(member: TeamAgent, team: Team) {
+  const areas = areasOf(member, team);
+  if (!member.sharedDocs || areas?.length === 0) return t("team:documents.onlyOwn");
+  if (areas) return t("team:shared", { what: areas.map(({ name }) => visible(name)).join(", ") });
+  const count = team.sharedDocuments ?? 0;
   return count > 0
     ? t("team:shared", { what: t("team:documents.count", { count }) })
     : t("team:documents.noneShared");
@@ -192,7 +206,7 @@ function cardOf(member: TeamAgent, team: Team): TeamChartAgent {
           })),
           ...(more > 0 ? [{ label: t("team:documents.more", { count: more }), id: "more" }] : []),
         ],
-        note: documents === null ? t("knowledge:document.off") : sharedDocuments(member, team.sharedDocuments ?? 0),
+        note: documents === null ? t("knowledge:document.off") : sharedDocuments(member, team),
       },
     ],
   };
@@ -203,13 +217,14 @@ function Details(props: {
   agent: Agent;
   hidden: boolean;
   member: TeamAgent;
+  areas: Area[] | null;
   /** Whether its servers have been started. */
   running: boolean;
   onChanged: () => Promise<void>;
   onSettings: () => void;
 }) {
   const t = useTexts();
-  const { agent, hidden, member, running, onChanged, onSettings } = props;
+  const { agent, hidden, member, areas, running, onChanged, onSettings } = props;
   return (
     <Panel
       small
@@ -277,9 +292,27 @@ function Details(props: {
           member={member.id}
           onChanged={onChanged}
         />
-        <p className="origin">
-          {member.sharedDocs ? t("team:documents.sharedHint") : t("team:documents.onlyOwnHint")}
-        </p>
+        {member.sharedDocs && areas && areas.length > 0 ? (
+          <>
+            <p className="origin">{t("team:documents.areasHint")}</p>
+            <ul className="team-tools" aria-label={t("team:documents.areas")}>
+              {areas.map(({ name, documents }) => (
+                <li key={name}>
+                  {visible(name)}{" "}
+                  {documents > 0 ? (
+                    <Badge>{t("team:documents.count", { count: documents })}</Badge>
+                  ) : (
+                    <Badge tone="warn">{t("team:documents.emptyArea")}</Badge>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : (
+          <p className="origin">
+            {member.sharedDocs && !areas ? t("team:documents.sharedHint") : t("team:documents.onlyOwnHint")}
+          </p>
+        )}
       </section>
     </Panel>
   );
