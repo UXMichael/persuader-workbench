@@ -25,7 +25,7 @@ export function Steps({ unit, onChanged }: { unit: UnitDetails; onChanged: () =>
       <Progress unit={unit} />
       {unit.steps.length > 0 ? (
         <div className="p-row" role="group" aria-label={t("steps.next")}>
-          {unit.steps.map((next) => (
+          {[...(main ? [main] : []), ...unit.steps.filter((next) => next !== main)].map((next) => (
             <Button
               key={next.step}
               small

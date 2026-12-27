@@ -99,6 +99,19 @@ test("the overview shows what is in a portfolio, also in its programmes", async 
   expect(visited).toEqual(["/projects/x4"]);
 });
 
+test("projects in a portfolio that the user cannot open are shown without it", async () => {
+  const units = OVERVIEW.units.filter(({ id }) => id === "x1");
+  const { visited } = open(
+    "/portfolios",
+    { "GET /api/v1/units": () => ({ body: { ...OVERVIEW, create_portfolio: false, units } }) },
+    BOB,
+  );
+  const table = await screen.findByRole("table", { name: "Other programmes and projects" });
+  expect(screen.queryByText("There are no portfolios yet.")).toBeNull();
+  await user.click(within(table).getByRole("button", { name: "Online applications" }));
+  expect(visited).toEqual(["/projects/x1"]);
+});
+
 test("a programme is created in the only portfolio that the user manages", async () => {
   const { visited, changes } = open(
     "/portfolios",

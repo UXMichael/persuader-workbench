@@ -28,6 +28,8 @@ export function PortfoliosPage() {
   const work = units.filter(({ kind }) => kind !== "portfolio");
   const inPortfolios = new Set(portfolios.flatMap(({ id }) => within(units, id)));
   const standalone = work.filter((unit) => !inPortfolios.has(unit));
+  // Some may be in a portfolio that the user cannot open.
+  const rest = standalone.some(({ parent_id }) => parent_id !== null) ? t("units.others") : t("units.standalone");
   const count = (test: (unit: UnitSummary) => boolean) => work.filter(test).length;
 
   return (
@@ -58,7 +60,7 @@ export function PortfoliosPage() {
               <Stat small label={t("units.suspended")} value={count(({ status }) => status === "suspended")} />
             </StatGroup>
           )}
-          {portfolios.length === 0 && (
+          {portfolios.length === 0 && (units.length === 0 || overview.create_portfolio) && (
             <Notice kind="info" title={t("units.none")}>
               <p className="p-muted">{overview.create_portfolio ? t("units.noneAdmin") : t("units.noneHint")}</p>
             </Notice>
@@ -88,8 +90,8 @@ export function PortfoliosPage() {
         );
       })}
       {standalone.length > 0 && (
-        <Panel small title={t("units.standalone")} actions={<Badge>{standalone.length}</Badge>}>
-          <UnitTable label={t("units.standalone")} units={standalone} />
+        <Panel small title={rest} actions={<Badge>{standalone.length}</Badge>}>
+          <UnitTable label={rest} units={standalone} />
         </Panel>
       )}
       <Disclosure

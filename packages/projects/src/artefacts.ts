@@ -23,9 +23,9 @@ export function useArtefacts(): (artefact: string) => Text {
   );
 }
 
-/** What a new document starts with, as Markdown. */
-export function template({ title, sections }: Text, log: boolean): string {
-  if (!log) return [`# ${title}`, ...sections.map((section) => `## ${section}`)].join("\n\n") + "\n";
+/** What a new document starts with, as Markdown. The page has the title already. */
+export function template({ sections }: Text, log: boolean): string {
+  if (!log) return sections.map((section) => `## ${section}\n`).join("\n");
   const row = (cells: string[]) => `| ${cells.join(" | ")} |`;
-  return [`# ${title}\n`, row(sections), row(sections.map(() => "---")), row(sections.map(() => " "))].join("\n") + "\n";
+  return [row(sections), row(sections.map(() => "---")), row(sections.map(() => " "))].join("\n") + "\n";
 }
