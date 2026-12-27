@@ -35,6 +35,16 @@
     "source": "Where to get the update from",
     "hint": "A name in the catalog, a folder or the address of a Git repository. It is remembered for the next update."
   },
+  "offered": {
+    "title": "From {{server}}",
+    "subtitle": "Your persuader-server offers them. They are installed for all projects and do nothing until you allow them.",
+    "empty": "This server offers you no extensions.",
+    "signedOut": "You are not signed in. Sign in on the page “Server”.",
+    "unreachable": "The server gave no list",
+    "otherVersion": "Other version installed",
+    "fromElsewhere": "Installed from elsewhere",
+    "updateNamed": "Get the version of {{name}} from the server"
+  },
   "catalog": {
     "title": "Catalog",
     "subtitle": "They come with persuader and are installed for all projects.",

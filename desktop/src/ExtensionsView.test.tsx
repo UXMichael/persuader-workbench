@@ -49,6 +49,7 @@ const overview = (...installed: api.Extension[]): api.ExtensionOverview => ({
   installed,
   problems: [],
   catalog: [manifest],
+  sources: {},
 });
 
 beforeEach(() => {
@@ -61,6 +62,7 @@ beforeEach(() => {
     environment: [],
   });
   vi.mocked(api.listExtensions).mockResolvedValue(overview(kit));
+  vi.mocked(api.listOfferedExtensions).mockResolvedValue([]);
 });
 afterEach(cleanup);
 
@@ -174,4 +176,48 @@ test("a profile of an extension that is on can be the first one", async () => {
   await go("Settings");
   await go(/^Agent profiles/);
   await waitFor(() => expect(screen.queryByText(problem)).toBeNull());
+});
+
+test("extensions of a persuader-server are installed and updated from there", async () => {
+  const source = "persuader+https://config.example.com/#kit";
+  const offer = (name: string, fingerprint: string) => ({
+    name,
+    fingerprint,
+    contents: { version: "2.0.0", description: `The ${name}\u202e` },
+    source: `persuader+https://config.example.com/#${name}`,
+  });
+  vi.mocked(api.listOfferedExtensions).mockResolvedValue([
+    {
+      server: "https://config.example.com/",
+      extensions: [offer("kit", "f2"), offer("lint", "l1"), offer("review", "r2")],
+      error: null,
+      signed_in: true,
+    },
+    { server: "https://down.example.com/", extensions: [], error: "could not reach it", signed_in: true },
+    { server: "https://old.example.com/", extensions: [], error: null, signed_in: false },
+  ]);
+  const review: api.Extension = { ...kit, ...manifest, dir: "/user/review", fingerprint: "r1", state: "on" };
+  const before = { ...overview(kit, review), sources: { [kit.dir]: source } };
+  vi.mocked(api.listExtensions).mockResolvedValue(before);
+  render(<App />);
+  await go(/^Extensions/);
+  const list = within(await screen.findByRole("list", { name: "From config.example.com" }));
+  expect(list.getByText("The lint\\u202e")).toBeTruthy();
+  expect(screen.getByText("could not reach it")).toBeTruthy();
+  expect(screen.getByText(/You are not signed in/)).toBeTruthy();
+  // One of the same name from elsewhere is not replaced.
+  expect(list.getByText("Installed from elsewhere")).toBeTruthy();
+  expect(list.queryByRole("button", { name: /review/ })).toBeNull();
+
+  const lint: api.Extension = { ...kit, name: "lint", dir: "/user/lint", fingerprint: "l1" };
+  vi.mocked(api.installExtension).mockResolvedValue({ ...before, installed: [kit, review, lint] });
+  await user.click(list.getByRole("button", { name: "Install lint" }));
+  expect(api.installExtension).toHaveBeenCalledWith(null, offer("lint", "").source, "user");
+  expect(await list.findByText("Installed")).toBeTruthy();
+
+  const next = { ...kit, fingerprint: "f2", state: "changed" as const };
+  vi.mocked(api.updateExtension).mockResolvedValue({ ...before, installed: [next, review, lint] });
+  await user.click(list.getByRole("button", { name: "Get the version of kit from the server" }));
+  expect(api.updateExtension).toHaveBeenCalledWith(null, kit.dir, null);
+  await waitFor(() => expect(list.queryByText("Other version installed")).toBeNull());
 });

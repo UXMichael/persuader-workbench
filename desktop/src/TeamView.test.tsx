@@ -61,7 +61,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   startWith({ project: "/project" });
   vi.mocked(api.guardClose).mockResolvedValue(() => {});
-  vi.mocked(api.listExtensions).mockResolvedValue({ installed: [], problems: [], catalog: [] });
+  vi.mocked(api.listExtensions).mockResolvedValue({ installed: [], problems: [], catalog: [], sources: {} });
   vi.mocked(api.listWorktrees).mockResolvedValue({ worktrees: [], problem: null });
   vi.mocked(api.chatFiles).mockResolvedValue([]);
   vi.mocked(api.lastChange).mockResolvedValue(null);

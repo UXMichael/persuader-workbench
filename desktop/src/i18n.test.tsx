@@ -34,7 +34,7 @@ const catalog = import.meta.glob<{ description: string; requires?: string }>(
 
 beforeEach(() => {
   vi.mocked(api.guardClose).mockResolvedValue(() => {});
-  vi.mocked(api.listExtensions).mockResolvedValue({ installed: [], problems: [], catalog: [] });
+  vi.mocked(api.listExtensions).mockResolvedValue({ installed: [], problems: [], catalog: [], sources: {} });
   vi.mocked(api.loadConfig).mockResolvedValue({
     layers: [{ id: "user", path: "/user.json", exists: true, values: {}, error: null }],
     repository: null,

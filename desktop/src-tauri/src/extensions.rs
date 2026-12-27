@@ -5,8 +5,11 @@
 //! which it reads when it starts.
 
 use anyhow::{Context, Result};
-use persuader_extensions::{Choice, Extension, Extensions, Manifest, Scope};
+use persuader_client::{Server, Servers, extensions as remote};
+use persuader_extensions::{Choice, Extension, Extensions, Manifest, Scope, server_source};
 use serde::Serialize;
+use serde_json::Value;
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 #[derive(Debug, Serialize)]
@@ -15,6 +18,28 @@ pub struct Overview {
     /// Folders that cannot be used and why.
     problems: Vec<String>,
     catalog: Vec<Manifest>,
+    /// Where they came from, by their folder, if that is known.
+    sources: BTreeMap<PathBuf, String>,
+}
+
+/// What a persuader-server offers the user.
+#[derive(Debug, Serialize)]
+pub struct Offers {
+    server: String,
+    extensions: Vec<Offer>,
+    /// Why there is no answer. Null when the user is not signed in.
+    error: Option<String>,
+    signed_in: bool,
+}
+
+/// Its texts come from others.
+#[derive(Debug, Serialize)]
+pub struct Offer {
+    name: String,
+    contents: Value,
+    fingerprint: String,
+    /// For [`install_extension`].
+    source: String,
 }
 
 fn load(project: Option<&Path>) -> Extensions {
@@ -43,6 +68,10 @@ fn git_root(project: &Path) -> Option<&Path> {
 fn overview(project: Option<&Path>) -> Overview {
     let all = load(project);
     Overview {
+        sources: all
+            .iter()
+            .filter_map(|it| Some((it.dir.clone(), all.source_of(it)?)))
+            .collect(),
         installed: all.iter().cloned().collect(),
         problems: all.problems,
         catalog: persuader_extensions::catalog(),
@@ -75,6 +104,53 @@ pub async fn list_extensions(project: Option<PathBuf>) -> Result<Overview, Strin
     run(project, |_, _| Ok(())).await
 }
 
+/// The extensions of all known persuader-servers. One that does not answer hides no other.
+#[tauri::command]
+pub async fn list_offered_extensions() -> Result<Vec<Offers>, String> {
+    let read = || Servers::load(&crate::servers::servers_file()?);
+    let servers = tokio::task::spawn_blocking(read)
+        .await
+        .map_err(|error| error.to_string())?
+        .map_err(|error| format!("{error:#}"))?;
+    let requests: Vec<_> = servers
+        .servers
+        .into_iter()
+        .map(|server| tokio::spawn(offers(server)))
+        .collect();
+    let mut all = Vec::new();
+    for request in requests {
+        all.push(request.await.map_err(|error| error.to_string())?);
+    }
+    Ok(all)
+}
+
+async fn offers(server: Server) -> Offers {
+    let url = server.url.to_string();
+    let signed_in = server.token.is_some();
+    let answer = if signed_in { remote::offered(&server).await } else { Ok(Vec::new()) };
+    let (offered, error) = match answer {
+        Ok(offered) => (offered, None),
+        Err(error) => (Vec::new(), Some(format!("{error:#}"))),
+    };
+    let extensions = offered.into_iter().map(|it| Offer {
+        source: server_source(&url, &it.name),
+        name: it.name,
+        contents: it.contents,
+        fingerprint: it.fingerprint,
+    });
+    Offers { extensions: extensions.collect(), server: url, error, signed_in }
+}
+
+/// Loads an extension from a persuader-server; called where waiting is allowed.
+fn load_from_server(url: &str, name: &str, folder: &Path) -> Result<()> {
+    let url = persuader_client::server_url(url)?;
+    let server = crate::servers::known(&url).map_err(anyhow::Error::msg)?;
+    if server.token.is_none() {
+        anyhow::bail!("you are not signed in to {url}");
+    }
+    tokio::runtime::Handle::current().block_on(remote::download(&server, name))?.write(folder)
+}
+
 /// Copies the extension; it does nothing until the user allows it.
 #[tauri::command]
 pub async fn install_extension(
@@ -91,7 +167,7 @@ pub async fn install_extension(
             }
         };
         let base = project.unwrap_or(Path::new("."));
-        all.install(&source, base, &target, scope).map(|_| ())
+        all.install(&source, base, &target, scope, &load_from_server).map(|_| ())
     })
     .await
 }
@@ -106,7 +182,7 @@ pub async fn update_extension(
 ) -> Result<Overview, String> {
     run(project, move |all, project| {
         let base = project.unwrap_or(Path::new("."));
-        all.update(&find(&all, &dir)?, source.as_deref(), base).map(|_| ())
+        all.update(&find(&all, &dir)?, source.as_deref(), base, &load_from_server).map(|_| ())
     })
     .await
 }
@@ -154,6 +230,34 @@ pub async fn remove_extension(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn a_server_that_does_not_answer_is_named_with_the_reason() {
+        let url = || "http://127.0.0.1:1".parse::<tauri::Url>().unwrap();
+        let failed = offers(Server::new(url(), Some("t".into()), None)).await;
+        assert!(failed.error.unwrap().contains("could not reach"));
+        // Without a token nothing is sent.
+        let signed_out = offers(Server::new(url(), None, None)).await;
+        assert!(!signed_out.signed_in && signed_out.error.is_none());
+    }
+
+    #[tokio::test]
+    async fn offers_carry_the_source_to_install_them_from() {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url: tauri::Url = format!("http://{}", listener.local_addr().unwrap()).parse().unwrap();
+        tokio::spawn(async move {
+            let (mut stream, _) = listener.accept().await.unwrap();
+            let _ = stream.read(&mut [0; 4096]).await;
+            let body = r#"[{"name":"kit","contents":{"version":"2"},"fingerprint":"f","bytes":1}]"#;
+            let head = format!("HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close", body.len());
+            stream.write_all(format!("{head}\r\n\r\n{body}").as_bytes()).await.unwrap();
+        });
+        let offers = offers(Server::new(url.clone(), Some("t".into()), None)).await;
+        assert_eq!(offers.error, None);
+        assert_eq!(offers.extensions[0].source, format!("persuader+{url}#kit"));
+        assert_eq!(offers.extensions[0].contents["version"], "2");
+    }
 
     #[tokio::test]
     async fn a_project_extension_is_installed_with_the_git_root_and_found_from_below() {

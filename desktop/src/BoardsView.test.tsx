@@ -76,7 +76,7 @@ beforeEach(() => {
     waiting: [],
   };
   vi.mocked(api.guardClose).mockResolvedValue(() => {});
-  vi.mocked(api.listExtensions).mockResolvedValue({ installed: [], problems: [], catalog: [] });
+  vi.mocked(api.listExtensions).mockResolvedValue({ installed: [], problems: [], catalog: [], sources: {} });
   vi.mocked(api.listWorktrees).mockResolvedValue({ worktrees: [], problem: null });
   vi.mocked(api.listSessions).mockResolvedValue([]);
   vi.mocked(api.worktreeState).mockResolvedValue({

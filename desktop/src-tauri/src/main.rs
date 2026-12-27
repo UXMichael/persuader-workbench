@@ -75,6 +75,7 @@ fn main() {
             extensions::allow_extension,
             extensions::install_extension,
             extensions::list_extensions,
+            extensions::list_offered_extensions,
             extensions::remove_extension,
             extensions::turn_off_extension,
             extensions::update_extension,
