@@ -28,7 +28,7 @@ impl ServerState {
     }
 }
 
-fn servers_file() -> Result<PathBuf> {
+pub fn servers_file() -> Result<PathBuf> {
     let state = persuader_config::state_dir().context("could not find the home directory")?;
     Ok(state.join("servers.json"))
 }
@@ -96,7 +96,7 @@ pub async fn request_server(
         .map_err(text)
 }
 
-fn known(url: &Url) -> Result<Server, String> {
+pub fn known(url: &Url) -> Result<Server, String> {
     let servers = servers_file()
         .and_then(|path| Servers::load(&path))
         .map_err(text)?;

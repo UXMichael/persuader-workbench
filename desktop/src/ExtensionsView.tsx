@@ -21,6 +21,7 @@ import {
   confirmDelete,
   installExtension,
   listExtensions,
+  listOfferedExtensions,
   openLink,
   removeExtension,
   turnOffExtension,
@@ -28,6 +29,7 @@ import {
   type Extension,
   type ExtensionOverview,
   type ExtensionScope,
+  type ServerOffers,
 } from "./api";
 import { visible, visibleFile } from "./chat";
 import { fromSource, useTexts } from "./i18n";
@@ -101,6 +103,17 @@ export function ExtensionsView(props: {
   const [failure, setFailure] = useState<string | null>(null);
   const [upToDate, setUpToDate] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [offers, setOffers] = useState<ServerOffers[]>([]);
+  useEffect(() => {
+    let shown = true;
+    listOfferedExtensions().then(
+      (next) => shown && setOffers(next),
+      (reason) => shown && setFailure(String(reason)),
+    );
+    return () => {
+      shown = false;
+    };
+  }, []);
 
   /** `changed`: the extension whose effect on running agents changes. */
   const run = async (request: Promise<ExtensionOverview>, changed?: Extension) => {
@@ -194,6 +207,17 @@ export function ExtensionsView(props: {
           </EntryList>
         )}
       </Panel>
+      {offers.map((offer) => (
+        <Offered
+          key={offer.server}
+          offer={offer}
+          installed={installed}
+          sources={overview?.sources ?? {}}
+          disabled={busy || overview === null}
+          onInstall={(source) => void run(installExtension(project, source, "user"))}
+          onUpdate={(extension) => void update(extension, null)}
+        />
+      ))}
       <Panel small title={t("extensions:catalog.title")} subtitle={t("extensions:catalog.subtitle")}>
         <EntryList aria-label={t("extensions:catalog.title")}>
           {(overview?.catalog ?? []).map((entry) => (
@@ -232,6 +256,87 @@ export function ExtensionsView(props: {
         onInstall={async (source, scope) => (await run(installExtension(project, source, scope))) !== null}
       />
     </main>
+  );
+}
+
+/** What a persuader-server offers. Installing asks nothing, because it allows nothing. */
+function Offered(props: {
+  offer: ServerOffers;
+  installed: Extension[];
+  sources: Record<string, string>;
+  disabled: boolean;
+  onInstall: (source: string) => void;
+  onUpdate: (extension: Extension) => void;
+}) {
+  const t = useTexts();
+  const { offer, installed, sources, disabled } = props;
+  const title = t("extensions:offered.title", { server: new URL(offer.server).host });
+  return (
+    <Panel small title={title} subtitle={t("extensions:offered.subtitle")}>
+      {offer.error !== null && (
+        <Notice kind="warn" title={t("extensions:offered.unreachable")}>
+          {visible(offer.error)}
+        </Notice>
+      )}
+      {offer.error === null && offer.extensions.length === 0 && (
+        <p className="origin">{t(`extensions:offered.${offer.signed_in ? "empty" : "signedOut"}`)}</p>
+      )}
+      {offer.extensions.length > 0 && (
+        <EntryList aria-label={title}>
+          {offer.extensions.map(({ name, contents, fingerprint, source }) => {
+            const same = installed.filter((extension) => extension.name === name);
+            const older = same.find(({ dir }) => sources[dir] === source);
+            const current = same.some((extension) => extension.fingerprint === fingerprint);
+            const description = visible(contents.description ?? "");
+            return (
+              <Entry
+                key={name}
+                title={name}
+                meta={visible(contents.version ?? "")}
+                description={
+                  contents.requires
+                    ? t("extensions:catalog.needs", { description, requires: visible(contents.requires) })
+                    : description
+                }
+                badges={
+                  current ? (
+                    <Badge>{t("extensions:installed.title")}</Badge>
+                  ) : older ? (
+                    <Badge tone="warn">{t("extensions:offered.otherVersion")}</Badge>
+                  ) : (
+                    same.length > 0 && <Badge>{t("extensions:offered.fromElsewhere")}</Badge>
+                  )
+                }
+                actions={
+                  same.length === 0 ? (
+                    <Button
+                      small
+                      aria-label={t("extensions:action.installNamed", { name })}
+                      disabled={disabled}
+                      onClick={() => props.onInstall(source)}
+                    >
+                      {t("extensions:action.install")}
+                    </Button>
+                  ) : (
+                    older &&
+                    !current && (
+                      <Button
+                        small
+                        aria-label={t("extensions:offered.updateNamed", { name })}
+                        disabled={disabled}
+                        onClick={() => props.onUpdate(older)}
+                      >
+                        {t("extensions:action.update")}
+                      </Button>
+                    )
+                  )
+                }
+              />
+            );
+          })}
+        </EntryList>
+      )}
+    </Panel>
   );
 }
 

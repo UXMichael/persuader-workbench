@@ -864,12 +864,32 @@ export interface ExtensionOverview {
   /** Folders that cannot be used and why. */
   problems: string[];
   catalog: ExtensionManifest[];
+  /** Where they came from, by their folder, if that is known. */
+  sources: Record<string, string>;
+}
+
+/** What a persuader-server offers. The texts come from others. */
+export interface ServerOffers {
+  server: string;
+  extensions: {
+    name: string;
+    contents: { version?: string; description?: string; requires?: string };
+    fingerprint: string;
+    /** For `installExtension`. */
+    source: string;
+  }[];
+  /** Why there is no answer. */
+  error: string | null;
+  signed_in: boolean;
 }
 
 export const listExtensions = (project: string | null) =>
   invoke<ExtensionOverview>("list_extensions", { project });
 
-/** `source`: a name in the catalog, a folder or the address of a Git repository. */
+/** Asks all known persuader-servers. */
+export const listOfferedExtensions = () => invoke<ServerOffers[]>("list_offered_extensions");
+
+/** `source`: a name in the catalog, a folder, the address of a Git repository or the source of an offer. */
 export const installExtension = (project: string | null, source: string, scope: ExtensionScope) =>
   invoke<ExtensionOverview>("install_extension", { project, source, scope });
 

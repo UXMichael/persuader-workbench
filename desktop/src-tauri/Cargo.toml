@@ -1,6 +1,6 @@
 [package]
 name = "persuader-desktop"
-version = "0.13.0"
+version = "0.14.0"
 edition = "2024"
 description = "persuader workbench: the desktop app for persuader"
 license = "Apache-2.0"
@@ -16,7 +16,7 @@ chrono = { version = "0.4", default-features = false, features = ["clock"] }
 # The provider list and the model lists of the settings; same version as in core/Cargo.lock.
 liter-llm = "3"
 # The sign-in at persuader-servers and their requests. Pinned, so that an update is a decision.
-persuader-client = { git = "https://github.com/UXMichael/persuader-server", rev = "4750a2363a756db9af44cb462fa44a952e3eb50d" }
+persuader-client = { git = "https://github.com/UXMichael/persuader-server", rev = "09f0c4a425b3dd6e65eddc104a6326efab7d47a0" }
 persuader-boards = { path = "../../core/crates/persuader-boards" }
 persuader-config = { path = "../../core/crates/persuader-config" }
 persuader-extensions = { path = "../../core/crates/persuader-extensions" }

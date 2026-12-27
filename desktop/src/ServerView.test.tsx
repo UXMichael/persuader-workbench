@@ -24,7 +24,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   startWith({ server: SERVER });
   vi.mocked(api.guardClose).mockResolvedValue(() => {});
-  vi.mocked(api.listExtensions).mockResolvedValue({ installed: [], problems: [], catalog: [] });
+  vi.mocked(api.listExtensions).mockResolvedValue({ installed: [], problems: [], catalog: [], sources: {} });
   vi.mocked(api.loadConfig).mockResolvedValue({ layers: [], repository: null, environment: [] });
   vi.mocked(api.listServers).mockResolvedValue([[SERVER, true]]);
   routes = {

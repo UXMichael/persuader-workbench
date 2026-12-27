@@ -26,7 +26,7 @@ tools, prompts and command line, is developed in the repository
 - **Models**: provider profiles, own models and prices, favorites, and the model of each chat.
 - **Settings** for everything persuader can do, sorted by topic and checked before they are saved. Comments
   in your config files stay.
-- **Knowledge, extensions, usage**: memory notes and documents, packages from the catalog, a folder or Git,
+- **Knowledge, extensions, usage**: memory notes and documents, packages from the catalog, a folder, Git or a server,
   and tokens and costs by day, model and project.
 - English and German, light and dark.
 
