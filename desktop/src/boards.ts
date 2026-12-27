@@ -1,5 +1,5 @@
 // The Kanban boards of the open projects, and what makes a team start by itself. The
-// boards and their rules are in crates/persuader-boards; agents and the terminal
+// boards and their rules are in core/crates/persuader-boards; agents and the terminal
 // change them, too, so the app looks for changes all the time.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useAgent, type Agent } from "./agent";

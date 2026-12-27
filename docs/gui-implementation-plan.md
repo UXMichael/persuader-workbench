@@ -1,13 +1,17 @@
 # Desktop app plan (Tauri)
 
 Goal: everything persuader can do is possible in a graphical app, on Windows, macOS and Linux. The
-app is a separate program in `desktop/` (Tauri 2, React, TypeScript, Vite), not a mode of the CLI.
+app is a separate program in `desktop/` (Tauri 2, React, TypeScript, Vite), not a mode of the CLI. The
+CLI is in the repository [persuader](https://github.com/UXMichael/persuader), here the submodule `core/`.
 
 ## Decisions
 
 - **Separate process.** The app starts `persuader --acp` and talks JSON-RPC over stdio, like an
   editor. The CLI stays small and works without a display, a crash on one side does not take down
   the other, and every ACP extension helps other clients, too.
+- **Own repository.** This one holds only the app and its components. persuader is a submodule at a
+  fixed commit, so that its crates, the config schema, the agent in the installer and the texts that tests
+  compare come from one place and always match.
 - **Two interfaces only.** Config files go through the `persuader-config` crate, because settings
   must be editable before any model works. For the same reason the app asks liter-llm itself for the
   providers and their models, and edits the model library through `persuader-models`. Everything else
@@ -40,7 +44,7 @@ app is a separate program in `desktop/` (Tauri 2, React, TypeScript, Vite), not 
    undo (done: `_persuader/undo/*`), slash commands (done, with ACP's own
    `available_commands_update`), memory notes and documents (done: `_persuader/memory/*`,
    `_persuader/docs/*`), repo map, team members. Each gets methods named
-   `_persuader/...` in `src/acp/` with tests, and is announced in `agentCapabilities._meta.persuader`
+   `_persuader/...` in `src/acp/` of persuader with tests, and is announced in `agentCapabilities._meta.persuader`
    so the app can tell what an older CLI lacks.
 7. **Sessions**: listing, reopening and deleting old ones (done, with ACP's own `session/list`,
    `session/load`, `session/delete`); several at a time.
@@ -52,7 +56,7 @@ app is a separate program in `desktop/` (Tauri 2, React, TypeScript, Vite), not 
 10. **Extensions** (done, without own UI): page to install, allow, turn off and remove
    packages. Reading, installing and the choices are in `persuader-extensions`, which the CLI uses, too.
 11. **Packaging**: the matching CLI bundled as a Tauri sidecar and the Windows installer (done:
-   `pnpm bundle`); macOS and Linux packages, own release workflow (cargo-dist builds only the CLI),
+   `pnpm bundle`); macOS and Linux packages, own release workflow,
    signing.
 
 ## Agent process

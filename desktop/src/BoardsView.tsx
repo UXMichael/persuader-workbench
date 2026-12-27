@@ -1,5 +1,5 @@
 // The Kanban boards: the user collects work items for a team, and the team works off
-// what is ready. The rules are in crates/persuader-boards; what makes a team start is
+// what is ready. The rules are in core/crates/persuader-boards; what makes a team start is
 // in boards.ts.
 import {
   Badge,

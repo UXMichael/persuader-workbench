@@ -1,5 +1,5 @@
 import { describe as suite, expect, test } from "vitest";
-import lspSource from "../../src/lsp/config.rs?raw";
+import lspSource from "../../core/src/lsp/config.rs?raw";
 import { schema, type JsonObject } from "./config";
 import { BUILT_IN_LANGUAGE_SERVERS, isWithin, nameProblem, problemsOf, validate } from "./validation";
 

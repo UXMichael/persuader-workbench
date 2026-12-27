@@ -1,11 +1,11 @@
 import { act, cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import commands from "../../src/cli/commands.rs?raw";
-import acp from "../../src/acp/mod.rs?raw";
-import acpOptions from "../../src/acp/options.rs?raw";
-import boardComments from "../../src/boards.rs?raw";
-import extensionQuestions from "../../src/extensions.rs?raw";
+import commands from "../../core/src/cli/commands.rs?raw";
+import acp from "../../core/src/acp/mod.rs?raw";
+import acpOptions from "../../core/src/acp/options.rs?raw";
+import boardComments from "../../core/src/boards.rs?raw";
+import extensionQuestions from "../../core/src/extensions.rs?raw";
 import { agentTitle } from "./agent";
 import { App } from "./App";
 import * as api from "./api";
@@ -28,7 +28,7 @@ vi.mock("./api", async (original) => {
 });
 
 const catalog = import.meta.glob<{ description: string; requires?: string }>(
-  "../../crates/persuader-extensions/catalog/*/extension.json",
+  "../../core/crates/persuader-extensions/catalog/*/extension.json",
   { eager: true, import: "default" },
 );
 

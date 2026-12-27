@@ -1,5 +1,5 @@
 // The team at a glance: who leads, and which prompt, tools and documents each
-// agent has. persuader works that out (src/team/overview.rs), because only it knows
+// agent has. persuader works that out (core/src/team/overview.rs), because only it knows
 // which servers are connected.
 import {
   Badge,

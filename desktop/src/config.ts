@@ -1,6 +1,6 @@
 // Config logic without UI: the schema, where a value comes from and the
 // changes between two versions of a config file. Validation is in validation.ts.
-import rawSchema from "../../config/persuader.conf.schema.json";
+import rawSchema from "../../core/config/persuader.conf.schema.json";
 import { fromSource } from "./i18n";
 
 export type Json = null | boolean | number | string | Json[] | JsonObject;

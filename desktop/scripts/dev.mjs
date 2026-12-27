@@ -1,21 +1,19 @@
 // Runs before `pnpm tauri dev`: starts the development server and builds the
-// CLI, because the app runs `target/debug/persuader` as its agent. Without
-// this the app would keep using the CLI of the last `cargo build`, however old.
+// CLI in `core/`, because the app runs `target/debug/persuader` as its agent.
+// Without this the app would keep using the CLI of the last build, however old.
 //
 // Both run at the same time: Tauri gives up when the server takes too long.
 // The app still starts after the CLI is built, because its own build waits for
 // Cargo's lock.
 import { spawn } from "node:child_process";
 import { resolve } from "node:path";
-
-const desktop = resolve(import.meta.dirname, "..");
-const root = resolve(desktop, "..");
+import { buildAgent, core, desktop, targetDirectory } from "./core.mjs";
 
 const outdated = (reason) =>
   console.error(
     `\nThe persuader CLI was not built (${reason}). The app uses the last one that was, if any.\n`,
   );
-spawn("cargo", ["build", "--bin", "persuader"], { cwd: root, stdio: "inherit" })
+spawn("cargo", buildAgent(targetDirectory()), { cwd: core, stdio: "inherit" })
   .on("error", (error) => outdated(error.message))
   .on("exit", (code) => code !== 0 && outdated(`cargo ended with ${code}`));
 

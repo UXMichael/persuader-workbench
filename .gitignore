@@ -4,7 +4,7 @@
 /.persuader-desk/
 /.persuader.chat.history.md
 /.persuader.input.history
-/.persuader.donf.json
+/.persuader.conf.json
 /.aider-desk/
 /.agents/
 /.cargo/
@@ -14,5 +14,3 @@
 /.mcp.json
 *.iml
 .idea
-/.persuader.conf.json
-/.aider-desk/
