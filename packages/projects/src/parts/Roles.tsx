@@ -105,6 +105,7 @@ function RoleEntry(props: {
               <Button
                 small
                 variant="ghost"
+                purpose="remove"
                 aria-label={t("roles.removeNamed", { role: name, name: holder.name })}
                 onClick={() => onTake(holder.id)}
               >

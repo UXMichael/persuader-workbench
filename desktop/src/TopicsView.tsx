@@ -83,6 +83,7 @@ function Changes(props: {
         <Button
           small
           variant="ghost"
+          purpose="remove"
           disabled={disabled || names.length === 0}
           onClick={async () => {
             if (await confirmTheirs(names.length)) props.onChoose(all("theirs"));
@@ -193,6 +194,7 @@ function ConnectedArea(props: {
           <Button
             small
             variant="ghost"
+            purpose="remove"
             disabled={running}
             aria-label={t("knowledge:topics.disconnectNamed", { name })}
             onClick={props.onDisconnect}

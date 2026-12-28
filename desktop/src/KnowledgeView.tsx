@@ -13,6 +13,7 @@ import {
   ForgeSymbol,
   Input,
   Notice,
+  PlusIcon,
   Segment,
   Select,
   Textarea,
@@ -218,6 +219,7 @@ function NoteEntry(props: {
         <Button
           small
           variant="ghost"
+          purpose="remove"
           aria-label={t("deleteNamed", { name })}
           disabled={disabled}
           onClick={() => props.onDelete(note)}
@@ -280,7 +282,7 @@ function Notes({ task, active, busy }: ListProps) {
           }}
         />
       ) : (
-        <Button variant="primary" onClick={() => setForm("new")}>
+        <Button variant="primary" purpose="start" icon={<PlusIcon />} onClick={() => setForm("new")}>
           {t("knowledge:note.new")}
         </Button>
       )}
@@ -452,10 +454,10 @@ export function DocumentList({
       <>
         <div className="row documents-head">
           <Segment options={scopeOptions()} label={t("knowledge:document.scope")} value={scope} onChange={setScope} />
-          <Button small disabled={disabled || !mayAdd} onClick={() => void add(false)}>
+          <Button small purpose="start" icon={<PlusIcon />} disabled={disabled || !mayAdd} onClick={() => void add(false)}>
             {t("knowledge:document.addFiles")}
           </Button>
-          <Button small disabled={disabled || !mayAdd} onClick={() => void add(true)}>
+          <Button small purpose="start" icon={<PlusIcon />} disabled={disabled || !mayAdd} onClick={() => void add(true)}>
             {t("knowledge:document.addFolder")}
           </Button>
         </div>
@@ -481,6 +483,7 @@ export function DocumentList({
                   <Button
                     small
                     variant="ghost"
+                    purpose="remove"
                     aria-label={t("deleteNamed", { name })}
                     disabled={disabled}
                     onClick={async () => {

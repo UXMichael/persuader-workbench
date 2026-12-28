@@ -1,10 +1,11 @@
 // What connects the workspaces of this computer with the projects of a persuader-server: a workspace can belong to one
 // project, a project can have several workspaces. Only this computer knows that (`workspaceProjects` in gui.json).
-import { Badge, Button, Entry, EntryList, Field, Notice, Panel, Select, Typeahead } from "@uxmichael/glut";
+import { Badge, Button, Entry, EntryList, Field, Notice, Panel, Select, TextLink, Typeahead } from "@uxmichael/glut";
 import { createApi, createCall, useLoaded, type Loaded, type Project } from "@uxmichael/persuader-projects";
 import { useCallback, useState } from "react";
 import { chooseFolder, requestServer, type ServerProject } from "./api";
 import { useTexts } from "./i18n";
+import { LOOKS } from "./kinds";
 import { useSettings } from "./settings";
 import { folderName } from "./tasks";
 
@@ -53,14 +54,14 @@ export function WorkspaceProject({ workspace, projects, onServer }: WorkspacePro
       {!own ? (
         <span className="origin">{t("workspaces:project.none")}</span>
       ) : found ? (
-        <button
-          type="button"
-          className="text-link"
+        <TextLink
+          accent={LOOKS.project.accent}
+          icon={LOOKS.project.icon}
           aria-label={t("workspaces:project.open", { name: shown })}
           onClick={() => onServer(`/projects/${found.id}`)}
         >
           {found.parent ? t("workspaces:project.in", { project: shown, parent: found.parent.name }) : shown}
-        </button>
+        </TextLink>
       ) : (
         <strong>{shown}</strong>
       )}
@@ -139,7 +140,7 @@ function ChooseProject(props: WorkspaceProjectProps & { onDone: () => void }) {
           </Button>
         )}
         {own && (
-          <Button small onClick={() => void assign(null)}>
+          <Button small purpose="remove" onClick={() => void assign(null)}>
             {t("workspaces:project.release")}
           </Button>
         )}
@@ -178,6 +179,7 @@ export function LocalWorkspaces({ project, onOpenWorkspace, onAddWorkspace }: Wo
   return (
     <Panel
       small
+      kind={LOOKS.workspace}
       title={t("workspaces:local.title")}
       actions={
         <Select
@@ -208,16 +210,17 @@ export function LocalWorkspaces({ project, onOpenWorkspace, onAddWorkspace }: Wo
               meta={path}
               actions={
                 <>
+                  <Button small aria-label={t("openNamed", { name })} onClick={() => onOpenWorkspace(path)}>
+                    {t("open")}
+                  </Button>
                   <Button
                     small
                     variant="ghost"
+                    purpose="remove"
                     aria-label={t("workspaces:local.releaseNamed", { name })}
                     onClick={() => void assign(path, null)}
                   >
                     {t("workspaces:project.release")}
-                  </Button>
-                  <Button small aria-label={t("openNamed", { name })} onClick={() => onOpenWorkspace(path)}>
-                    {t("open")}
                   </Button>
                 </>
               }

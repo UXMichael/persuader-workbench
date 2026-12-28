@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { classes } from "../classes.ts";
+import { Emblem, type KindMark } from "./Emblem.tsx";
 
 /** Something an agent has, such as a server with the number of its tools. */
 export interface TeamChartTag {
@@ -23,6 +24,8 @@ export interface TeamChartFact {
 export interface TeamChartAgent {
   id: string;
   name: string;
+  /** What it is, shown by its emblem. */
+  kind?: KindMark;
   /** Its role, for example a `Badge`. */
   badge?: ReactNode;
   /** One line about how it works, such as its model. */
@@ -47,6 +50,7 @@ function Agent(props: { agent: TeamChartAgent; lead?: boolean; selected: boolean
   return (
     <div className={classes("g-team__agent", lead && "g-team__agent--lead", selected && "g-team__agent--selected")}>
       <div className="g-team__head">
+        {agent.kind && <Emblem {...agent.kind} small />}
         {/* The button covers the whole card. */}
         <button type="button" className="g-team__name" aria-pressed={selected} onClick={onSelect}>
           {agent.name}

@@ -162,6 +162,7 @@
     "doneOf": "{{done}} von {{all}} fertig",
     "kindLabel": "Art",
     "status": "Status",
+    "phaseOf": "{{phase}} · Phase {{number}} von {{all}}",
     "phaseLabel": "Phase",
     "priority": "Priorität",
     "back": "Alle Portfolios",

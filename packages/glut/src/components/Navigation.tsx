@@ -1,10 +1,17 @@
 import { useId, type ReactNode } from "react";
+import { accentClass } from "../accent.ts";
+import { classes } from "../classes.ts";
 import { useLabels } from "../labels.ts";
+import { Emblem, type KindMark } from "./Emblem.tsx";
 import type { Choice } from "./Segment.tsx";
 
 export interface NavBarItem<Value extends string | number> extends Choice<Value> {
   /** An area with an address of its own becomes a link. */
   href?: string;
+  /** The icon and color of what the area is about, above the label or in a `ContextBar` next to it. */
+  kind?: Partial<KindMark>;
+  /** Areas that belong together. A thin line separates neighbors of different groups. */
+  group?: string;
 }
 
 export interface NavBarProps<Value extends string | number> {
@@ -27,21 +34,36 @@ function Links<Value extends string | number>(props: Omit<NavBarProps<Value>, "b
   if (items.length === 0) return null;
   return (
     <nav className="g-nav__links" aria-label={label}>
-      {items.map((item) => {
+      {items.map((item, index) => {
         const current = item.value === value ? "page" : undefined;
+        const { kind } = item;
+        const isNewGroup = index > 0 && items[index - 1]!.group !== item.group;
+        const look = classes(
+          "g-nav__link",
+          kind?.icon !== undefined && "g-nav__link--icon",
+          accentClass(kind?.accent),
+          isNewGroup && "g-nav__link--group",
+        );
+        const content = (
+          <>
+            {isNewGroup && <span className="g-nav__divider" />}
+            {kind?.icon}
+            {item.label}
+          </>
+        );
         return item.href === undefined ? (
           <button
             type="button"
             key={item.value}
-            className="g-nav__link"
+            className={look}
             aria-current={current}
             onClick={() => onChange?.(item.value)}
           >
-            {item.label}
+            {content}
           </button>
         ) : (
-          <a key={item.value} href={item.href} aria-current={current}>
-            {item.label}
+          <a key={item.value} className={look} href={item.href} aria-current={current}>
+            {content}
           </a>
         );
       })}
@@ -63,16 +85,19 @@ export function NavBar<Value extends string | number>({ brand, children, ...link
 export interface ContextBarProps<Value extends string | number> extends Omit<NavBarProps<Value>, "brand"> {
   /** The thing in front, such as an open folder or a customer. */
   title: string;
+  /** What kind of thing it is, shown by its emblem. */
+  kind?: KindMark;
   /** What it belongs to, next to the title. */
   detail?: ReactNode;
 }
 
 /** A bar below the `NavBar` with the areas of the one thing that is in front. */
 export function ContextBar<Value extends string | number>(props: ContextBarProps<Value>) {
-  const { title, detail, children, ...links } = props;
+  const { title, kind, detail, children, ...links } = props;
   return (
     <div className="g-context">
       <div className="g-context__name">
+        {kind && <Emblem {...kind} small />}
         <strong className="g-context__title" title={title}>
           {title}
         </strong>

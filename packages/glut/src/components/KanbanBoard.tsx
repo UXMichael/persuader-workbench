@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type DragEvent, type KeyboardEvent, type ReactNode } from "react";
 import { classes } from "../classes.ts";
 import { useLabels } from "../labels.ts";
+import type { BadgeProps } from "./Badge.tsx";
 import type { TaskState } from "./TaskList.tsx";
 
 export interface KanbanCard {
@@ -21,6 +22,8 @@ export interface KanbanCard {
 export interface KanbanLane {
   id: string;
   title: string;
+  /** The color of its mark, the same as in a `ShareBar` of the board. */
+  tone?: BadgeProps["tone"];
   /** Who moves cards here, or what that causes. */
   hint?: string;
   cards: readonly KanbanCard[];
@@ -138,6 +141,7 @@ export function KanbanBoard(props: KanbanBoardProps) {
           onDrop={(event) => drop(event, lane)}
         >
           <header className="g-kanban__head">
+            <span className={classes("g-kanban__mark", lane.tone && `g-kanban__mark--${lane.tone}`)} aria-hidden="true" />
             <h3 className="g-kanban__title">{lane.title}</h3>
             <span className="g-kanban__count">{lane.cards.length}</span>
             {lane.action}

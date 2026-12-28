@@ -1048,28 +1048,6 @@ footer {
   margin-bottom: var(--space-3);
 }
 
-/* Leads to another page of the app. */
-.text-link {
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: none;
-  color: var(--brand-text);
-  font: 600 14px/20px var(--font-text);
-  text-align: left;
-  cursor: pointer;
-}
-
-.text-link:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-.text-link:focus-visible {
-  outline: 2px solid var(--brand-strong);
-  outline-offset: 2px;
-}
-
 /* Boards: the lanes fill the window and scroll on their own, the drawer lies over them. */
 
 .workspace-main > .boards {

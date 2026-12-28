@@ -1,6 +1,8 @@
 import {
   Badge,
   Button,
+  ChartIcon,
+  ChatIcon,
   ContextBar,
   ErrorSummary,
   Input,
@@ -8,11 +10,16 @@ import {
   NavBar,
   Notice,
   Panel,
+  PlusIcon,
   Segment,
   SideNav,
   SidePanel,
+  SlidersIcon,
   TaskList,
+  TextLink,
+  TilesIcon,
   TrashIcon,
+  type KindMark,
 } from "@uxmichael/glut";
 import { AREAS, areaOf, type Area } from "@uxmichael/persuader-projects";
 import logo from "../app-icon.svg";
@@ -53,6 +60,7 @@ import {
 import { Field, Form, Problems, Property, type FieldProblem } from "./fields";
 import { extensionProfiles, ExtensionsView, useExtensions, waitingCount } from "./ExtensionsView";
 import { componentLabels, useTexts } from "./i18n";
+import { LOOKS } from "./kinds";
 import { useLibrary, type LibraryState } from "./library";
 import { ModelsView } from "./ModelsView";
 import { nodeOf, pageOf, pages, splitKey, type Part } from "./sections";
@@ -83,6 +91,17 @@ type View = "dashboard" | "server" | "workspaces" | "chat" | "boards" | "knowled
 const GLOBAL: View[] = ["dashboard", "server", "workspaces", "models", "extensions", "usage"];
 /** They show the workspace in front. */
 const LOCAL = ["chat", "boards", "knowledge", "team"] as const;
+const LOCAL_LOOKS = {
+  chat: { accent: "olive", icon: <ChatIcon /> },
+  boards: LOOKS.board,
+  knowledge: LOOKS.knowledge,
+  team: LOOKS.aiTeam,
+} satisfies Record<(typeof LOCAL)[number], KindMark>;
+const AREA_LOOKS: Record<Area, KindMark> = {
+  portfolios: LOOKS.portfolio,
+  projects: LOOKS.project,
+  teams: LOOKS.team,
+};
 type Drafts = Partial<Record<LayerId, JsonObject>>;
 
 /** Where the config of a task is: a board belongs to the project, wherever its team works. */
@@ -598,6 +617,8 @@ function Window({ loaded }: { loaded: LoadedSettings }) {
               <Button
                 small
                 variant="ghost"
+                purpose="start"
+                icon={<PlusIcon />}
                 aria-label={t("tasks:list.newIn", { project: folderName(path) })}
                 onClick={() => setDescribing(path)}
               >
@@ -625,6 +646,7 @@ function Window({ loaded }: { loaded: LoadedSettings }) {
                   <Button
                     small
                     variant="ghost"
+                    purpose="remove"
                     aria-label={t("deleteNamed", { name: title })}
                     title={reportOf(task).busy ? t("tasks:stopFirst") : t("tasks:list.deleteHint")}
                     disabled={reportOf(task).busy}
@@ -666,18 +688,30 @@ function Window({ loaded }: { loaded: LoadedSettings }) {
         items={
           !settingUp
             ? [
-                { value: "dashboard" as const, label: t("app:nav.dashboard") },
-                ...AREAS.map((value) => ({ value, label: t(`app:nav.${value}`) })),
-                { value: "workspaces", label: t("app:nav.workspaces") },
-                { value: "models", label: t("app:nav.models") },
+                { value: "dashboard" as const, label: t("app:nav.dashboard"), kind: { icon: <TilesIcon /> }, group: "home" },
+                ...AREAS.map((value) => ({
+                  value,
+                  label: t(`app:nav.${value}`),
+                  kind: AREA_LOOKS[value],
+                  group: "server",
+                })),
+                { value: "workspaces", label: t("app:nav.workspaces"), kind: LOOKS.workspace, group: "computer" },
+                { value: "models", label: t("app:nav.models"), kind: LOOKS.model, group: "app" },
                 {
                   value: "extensions",
                   label: waitingCount(extensions) > 0
                       ? t("app:nav.extensionsNew", { count: waitingCount(extensions) })
                       : t("app:nav.extensions"),
+                  kind: LOOKS.extension,
+                  group: "app",
                 },
-                { value: "usage", label: t("app:nav.usage") },
-                { value: "settings", label: dirty ? t("app:nav.settingsUnsaved") : t("app:nav.settings") },
+                { value: "usage", label: t("app:nav.usage"), kind: { accent: "slate", icon: <ChartIcon /> }, group: "app" },
+                {
+                  value: "settings",
+                  label: dirty ? t("app:nav.settingsUnsaved") : t("app:nav.settings"),
+                  kind: { accent: "slate", icon: <SlidersIcon /> },
+                  group: "app",
+                },
               ]
             : []
         }
@@ -696,23 +730,24 @@ function Window({ loaded }: { loaded: LoadedSettings }) {
       <ContextBar
         label={t("app:nav.workspace", { name: project ? folderName(project) : "" })}
         title={project ? folderName(project) : t("app:workspace.none")}
+        kind={LOOKS.workspace}
         detail={
           ownProject &&
           (ownProject.server === settings.server ? (
-            <button
-              type="button"
-              className="text-link"
+            <TextLink
+              accent={LOOKS.project.accent}
+              icon={LOOKS.project.icon}
               aria-label={t("app:workspace.project", { name: ownProject.name })}
               title={t("app:workspace.project", { name: ownProject.name })}
               onClick={() => showServer(`/projects/${ownProject.project}`)}
             >
               {ownProject.name}
-            </button>
+            </TextLink>
           ) : (
             ownProject.name
           ))
         }
-        items={project && !settingUp ? LOCAL.map((value) => ({ value, label: t(`app:nav.${value}`) })) : []}
+        items={project && !settingUp ? LOCAL.map((value) => ({ value, label: t(`app:nav.${value}`), kind: LOCAL_LOOKS[value] })) : []}
         value={LOCAL.find((value) => value === area) ?? null}
         onChange={(next) => {
           setDescribing(null);
@@ -1158,6 +1193,7 @@ function Editor(props: {
             : t("settings:changes.count", { count: changeCount })}
         </span>
         <Button
+          purpose="remove"
           disabled={(changeCount === 0 && Object.keys(invalid).length === 0) || props.saving}
           onClick={props.onDiscard}
         >

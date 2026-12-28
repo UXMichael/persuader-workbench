@@ -1,6 +1,6 @@
 // The model library for all views: the sources of models with what their servers
 // offer, and the choice of a model for the open chat.
-import { Button, Notice, Typeahead, type TypeaheadOption, type TypeaheadProps } from "@uxmichael/glut";
+import { Button, Notice, TextLink, Typeahead, type TypeaheadOption, type TypeaheadProps } from "@uxmichael/glut";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   libraryModels,
@@ -238,9 +238,7 @@ export function LibraryModelInput(
                 </Button>
               ))}
               {onOpenLibrary && (
-                <Button small variant="ghost" onClick={onOpenLibrary}>
-                  {t("settings:model.openLibrary")}
-                </Button>
+                <TextLink onClick={onOpenLibrary}>{t("settings:model.openLibrary")}</TextLink>
               )}
             </span>
           </Notice>

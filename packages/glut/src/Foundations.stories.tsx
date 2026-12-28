@@ -1,4 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import type { ReactNode } from "react";
+import * as icons from "./components/Icon.tsx";
 
 const meta = { title: "Foundations", tags: ["!autodocs"] } satisfies Meta;
 export default meta;
@@ -7,6 +9,7 @@ type Story = StoryObj<typeof meta>;
 const COLORS = [
   "surface-page", "surface", "surface-sunken", "ink", "ink-muted", "line", "line-strong",
   "brand", "brand-strong", "on-brand", "brand-text", "brand-tint", "petrol", "petrol-tint",
+  "blue", "blue-tint", "violet", "violet-tint", "magenta", "magenta-tint", "olive", "olive-tint", "slate", "slate-tint",
   "success", "success-tint", "warning", "warning-tint", "danger", "danger-tint",
   "chart-1", "chart-2", "chart-3", "chart-4",
 ];
@@ -61,5 +64,35 @@ export const Spacing: Story = {
         </div>
       ))}
     </>
+  ),
+};
+
+/** The corners of buttons say what happens, see `Button`. */
+export const Corners: Story = {
+  render: () => (
+    <div style={{ display: "flex", flexWrap: "wrap", gap: 16 }}>
+      {["radius-xs", "radius-sm", "radius-md", "radius-lg", "radius-pill"].map((name) => (
+        <div key={name} className="caption">
+          <div style={{ width: 120, height: 40, borderRadius: `var(--${name})`, background: "var(--slate-tint)", border: "1px solid var(--slate)" }} />
+          <code>--{name}</code>
+        </div>
+      ))}
+    </div>
+  ),
+};
+
+/** Every icon that comes with Glut. */
+export const Icons: Story = {
+  render: () => (
+    <div style={{ display: "grid", gap: 16, gridTemplateColumns: "repeat(auto-fill, minmax(110px, 1fr))" }}>
+      {Object.entries(icons)
+        .filter(([name]) => name !== "Icon")
+        .map(([name, Picture]) => (
+          <div key={name} className="caption" style={{ display: "grid", justifyItems: "center", gap: 4 }}>
+            {(Picture as () => ReactNode)()}
+            {name}
+          </div>
+        ))}
+    </div>
   ),
 };

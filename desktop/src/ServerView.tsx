@@ -140,7 +140,7 @@ function Connect({ onConnected }: { onConnected: (url: string) => void }) {
             />
           )}
         </Field>
-        <Button type="submit" variant="primary">
+        <Button type="submit" variant="primary" purpose="start">
           {t("server:connect")}
         </Button>
       </form>
@@ -158,6 +158,7 @@ function Connect({ onConnected }: { onConnected: (url: string) => void }) {
                     <Button
                       small
                       variant="ghost"
+                      purpose="remove"
                       disabled={removing !== null}
                       aria-label={t("server:removeNamed", { name })}
                       onClick={() => void remove(address)}
@@ -306,7 +307,7 @@ function Session(props: ServerViewProps & { server: string; onLeave: () => void 
         <Button small variant="ghost" onClick={onLeave}>
           {t("server:other")}
         </Button>
-        <Button small variant="ghost" disabled={removing} onClick={() => void remove()}>
+        <Button small variant="ghost" purpose="remove" disabled={removing} onClick={() => void remove()}>
           {t("server:removeThis")}
         </Button>
         {me && (

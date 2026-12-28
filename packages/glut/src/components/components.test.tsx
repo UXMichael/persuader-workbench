@@ -34,7 +34,9 @@ import {
   TodoList,
   DataTable,
   IconToggle,
+  ShareBar,
   StarIcon,
+  TrashIcon,
   Typeahead,
   Workbench,
   WorkbenchIcon,
@@ -486,4 +488,22 @@ test("pixel art draws neighbors of one color as one shape", () => {
     ["1", "2"],
     ["3", "1"],
   ]);
+});
+
+test("the purpose of a button is visible in its class and does not change its name", () => {
+  render(
+    <Button purpose="remove" variant="ghost" icon={<TrashIcon />}>
+      Remove
+    </Button>,
+  );
+  expect(screen.getByRole("button", { name: "Remove" }).className).toContain("g-btn--remove");
+});
+
+test("a bar reads its parts aloud and leaves out empty ones", () => {
+  const { container, rerender } = render(
+    <ShareBar parts={[{ label: "Open", value: 2 }, { label: "Review", value: 0 }, { label: "Done", value: 3, tone: "ok" }]} />,
+  );
+  expect(screen.getByRole("img", { name: "Open 2, Done 3" })).toBeTruthy();
+  rerender(<ShareBar parts={[{ label: "Open", value: 0 }]} />);
+  expect(container.innerHTML).toBe("");
 });

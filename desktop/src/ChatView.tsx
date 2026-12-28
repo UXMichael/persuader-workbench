@@ -10,6 +10,7 @@ import {
   Message as MessageFrame,
   Notice,
   Panel,
+  PlayIcon,
   Select,
   Textarea,
   Thinking,
@@ -382,7 +383,7 @@ export function ChatView(props: {
             }
           >
             <p className="task-prompt">{visibleFile(prompt)}</p>
-            <Button variant="primary" disabled={busy || status.state === "starting"} onClick={props.onBegin}>
+            <Button variant="primary" purpose="start" icon={<PlayIcon />} disabled={busy || status.state === "starting"} onClick={props.onBegin}>
               {status.state === "starting" ? t("chat:task.starting") : t("chat:task.start")}
             </Button>
           </Panel>
@@ -530,7 +531,14 @@ export function ChatView(props: {
               {t("chat:composer.stop")}
             </Button>
           ) : (
-            <Button small type="submit" variant="primary" className="send" disabled={!ready || nothing || typesModel}>
+            <Button
+              small
+              type="submit"
+              variant="primary"
+              purpose="start"
+              className="send"
+              disabled={!ready || nothing || typesModel}
+            >
               {t("chat:composer.send")}
             </Button>
           )}

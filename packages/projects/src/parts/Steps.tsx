@@ -29,6 +29,7 @@ export function Steps({ unit, onChanged }: { unit: UnitDetails; onChanged: () =>
             <Button
               key={next.step}
               small
+              purpose={next === main ? "start" : STOPPING.includes(next.step) ? "remove" : undefined}
               variant={next === main ? "primary" : STOPPING.includes(next.step) ? "ghost" : undefined}
               onClick={() => setOpen(next)}
             >
