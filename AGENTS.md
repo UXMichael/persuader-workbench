@@ -36,6 +36,7 @@ desktop/              the app, see desktop/README.md
                       tasks.tsx (parallel tasks, worktrees), Setup.tsx (creates a project's config),
                       ModelsView.tsx + library.tsx, KnowledgeView.tsx, TeamView.tsx, ProjectsView.tsx,
                       boards.ts (starts a team when its board has work) + BoardsView.tsx, ExtensionsView.tsx,
+                      DashboardView.tsx (workbench with the user's work items and boards of the server),
                       ServerView.tsx (sign-in at a persuader-server; its pages are in packages/projects),
                       settings.tsx (the app's own settings), i18n.ts + locales/, testing.ts (stand-in for tests)
   src-tauri/src/      agent.rs (runs a `persuader --acp` per task, ACP client), config.rs (config files), llm.rs

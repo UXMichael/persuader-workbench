@@ -24,8 +24,12 @@ const api = createApi(
 </ProjectsProvider>;
 ```
 
-- `ProjectPages` shows the page at an address: `/portfolios`, `/projects`, `/teams`, `/boards/<id>` and the pages of
+- `ProjectPages` shows the page at an address: `/portfolios`, `/projects`, `/teams`, `/boards/<id>` (with `/items/<number>` also
+  a work item on it) and the pages of
   one portfolio, programme or project below them. `areaOf` says which entry of the navigation an address belongs to.
+- `TodoPage` and `MyTeamPage` show the work items of the signed-in user on all boards and the boards of their teams.
+  They have no address: an application that wants them renders them inside the provider, as the dashboard of
+  persuader-workbench does. `useOwnItems` and `useTeamBoards` give it the same data, for example to count.
 - `navigate` is called with such an address. An application without addresses keeps it in its state.
 - `live` lets a board show the changes of others at once: `createLive(connectBrowser("/api/v1/live"))` in a browser. An
   application that holds the token elsewhere gives `createLive` a `Connect` of its own. Without `live`, or while there

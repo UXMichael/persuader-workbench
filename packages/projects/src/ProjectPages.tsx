@@ -21,13 +21,16 @@ export function areaOf(path: string): Area | null {
 export const isWide = (path: string) => path.startsWith("/boards/");
 
 /**
- * The page at an address: `/portfolios`, `/projects`, `/teams`, `/boards/<id>`, and `/portfolios/<id>` or
- * `/projects/<id>` with `/documents`, `/documents/<artefact>`, `/roles` or `/history`. Null for any other.
+ * The page at an address: `/portfolios`, `/projects`, `/teams`, `/boards/<id>`, also with `/items/<number>`, and
+ * `/portfolios/<id>` or `/projects/<id>` with `/documents`, `/documents/<artefact>`, `/roles` or `/history`. Null for any other.
  */
 export function ProjectPages({ path }: { path: string }): ReactNode {
   const [, area, id, part, artefact] = path.split("/");
   if (area === "teams") return <TeamsPage />;
-  if (area === "boards" && id) return <BoardPage key={id} id={id} />;
+  if (area === "boards" && id) {
+    const item = part === "items" ? Number(artefact) : NaN;
+    return <BoardPage key={`${id} ${item}`} id={id} item={Number.isInteger(item) ? item : undefined} />;
+  }
   if (area !== "portfolios" && area !== "projects") return null;
   if (!id) return area === "projects" ? <ProjectsPage /> : <PortfoliosPage />;
   if (part === "documents" && artefact) {

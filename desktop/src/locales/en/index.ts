@@ -5,6 +5,7 @@ import boards from "./boards.json";
 import chat from "./chat.json";
 import common from "./common.json";
 import components from "./components.json";
+import dashboard from "./dashboard.json";
 import dialogs from "./dialogs.json";
 import extensions from "./extensions.json";
 import knowledge from "./knowledge.json";
@@ -27,6 +28,7 @@ export default {
   chat,
   common,
   components,
+  dashboard,
   dialogs,
   extensions,
   knowledge,

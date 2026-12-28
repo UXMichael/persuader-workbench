@@ -15,7 +15,7 @@ import {
   type Me,
   type ProjectsContext,
 } from "@uxmichael/persuader-projects";
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { cancelConnect, connectLive, connectServer, forgetServer, listServers, openLink, requestServer } from "./api";
 import { language, useTexts } from "./i18n";
 import { useSettings } from "./settings";
@@ -156,10 +156,8 @@ function Connect({ onConnected }: { onConnected: (url: string) => void }) {
 
 type Account = Me & { state: "pending" | "active" | "blocked" };
 
-/** The pages of a server for the user who is signed in there. */
-function Session(props: ServerViewProps & { server: string; onLeave: () => void }) {
-  const { server, path, onPath, onLeave } = props;
-  const t = useTexts();
+/** The user's session at a server, and with an active account what its pages need. */
+export function useServerSession(server: string, navigate: (path: string) => void) {
   const shown = language();
   const { call, api, live } = useMemo(() => {
     const call = createCall((method, path, body) => requestServer(server, method, path, body));
@@ -172,26 +170,86 @@ function Session(props: ServerViewProps & { server: string; onLeave: () => void 
     call<Account>("GET", "/api/v1/me").then(setMe, setFailure);
   }, [call]);
   useEffect(load, [load]);
+  // The pages load again when this changes, but the application may pass a new function each time.
+  const goTo = useRef(navigate);
+  goTo.current = navigate;
   const pages = useMemo<ProjectsContext | null>(
-    () => me && { api, me, live, language: shown, navigate: onPath, openLink: (url) => void openLink(url) },
-    [api, me, live, shown, onPath],
+    () =>
+      me?.state === "active"
+        ? {
+            api,
+            me,
+            live,
+            language: shown,
+            navigate: (path) => goTo.current(path),
+            openLink: (url) => void openLink(url),
+          }
+        : null,
+    [api, me, live, shown],
   );
+  /** False when the server refuses, which `failure` then explains. */
   const signOut = async () => {
     try {
       await call("DELETE", "/api/v1/session");
     } catch (reason) {
       // Then there is no session any more, which is what the user wants.
-      if ((reason as ApiFailure).code !== "sign_in_required") return setFailure(reason as ApiFailure);
+      if ((reason as ApiFailure).code !== "sign_in_required") {
+        setFailure(reason as ApiFailure);
+        return false;
+      }
     }
     await forgetServer(server);
-    onLeave();
+    return true;
   };
-  const host = new URL(server).host;
+  return { me, failure, pages, load, signOut, host: new URL(server).host };
+}
+export type ServerSession = ReturnType<typeof useServerSession>;
+
+/** Why the user cannot work at the server, and what helps. */
+export function SessionNotice({ session, onSignIn }: { session: ServerSession; onSignIn: () => void }) {
+  const { me, failure, load } = session;
+  const t = useTexts();
+  return (
+    <>
+      {failure && (
+        <Notice
+          kind="danger"
+          title={
+            failure.code === "sign_in_required"
+              ? t("server:ended")
+              : failure.code === "unreachable"
+                ? t("server:unreachable")
+                : t("failed")
+          }
+        >
+          {failure.code !== "sign_in_required" && <p>{failure.message}</p>}
+          <Button small onClick={failure.code === "sign_in_required" ? onSignIn : load}>
+            {failure.code === "sign_in_required" ? t("server:signInAgain") : t("server:retry")}
+          </Button>
+        </Notice>
+      )}
+      {me && me.state !== "active" && (
+        <Notice kind="info" title={t(me.state === "blocked" ? "server:blocked" : "server:pending")}>
+          <Button small onClick={load}>
+            {t("server:retry")}
+          </Button>
+        </Notice>
+      )}
+    </>
+  );
+}
+
+/** The pages of a server for the user who is signed in there. */
+function Session(props: ServerViewProps & { server: string; onLeave: () => void }) {
+  const { server, path, onPath, onLeave } = props;
+  const t = useTexts();
+  const session = useServerSession(server, onPath);
+  const { me, pages, host } = session;
 
   return (
     <>
       <div className="server-head">
-        {me?.state === "active" && (
+        {pages && (
           <Segment
             label={t("server:pages")}
             options={AREAS.map((value) => ({ value, label: t(`server:area.${value}`) }))}
@@ -206,36 +264,13 @@ function Session(props: ServerViewProps & { server: string; onLeave: () => void 
           {t("server:other")}
         </Button>
         {me && (
-          <Button small onClick={() => void signOut()}>
+          <Button small onClick={() => void session.signOut().then((done) => done && onLeave())}>
             {t("server:signOut")}
           </Button>
         )}
       </div>
-      {failure && (
-        <Notice
-          kind="danger"
-          title={
-            failure.code === "sign_in_required"
-              ? t("server:ended")
-              : failure.code === "unreachable"
-                ? t("server:unreachable")
-                : t("failed")
-          }
-        >
-          {failure.code !== "sign_in_required" && <p>{failure.message}</p>}
-          <Button small onClick={failure.code === "sign_in_required" ? onLeave : load}>
-            {failure.code === "sign_in_required" ? t("server:signInAgain") : t("server:retry")}
-          </Button>
-        </Notice>
-      )}
-      {me && me.state !== "active" && (
-        <Notice kind="info" title={t(me.state === "blocked" ? "server:blocked" : "server:pending")}>
-          <Button small onClick={load}>
-            {t("server:retry")}
-          </Button>
-        </Notice>
-      )}
-      {pages && me?.state === "active" && (
+      <SessionNotice session={session} onSignIn={onLeave} />
+      {pages && (
         <ProjectsProvider value={pages}>
           <ProjectPages path={path} />
         </ProjectsProvider>

@@ -383,5 +383,23 @@
       "return_document": "Zurückgegeben: {{document}}",
       "waive_document": "Erlassen: {{document}}"
     }
+  },
+  "loading": "Wird geladen …",
+  "todo": {
+    "title": "ToDo",
+    "subtitle": "Alle Workitems, die dir zugewiesen sind, auf allen Boards, die du siehst.",
+    "board": "Board",
+    "changed": "Letzte Änderung",
+    "showDone": "Auch erledigte zeigen",
+    "none": "Dir ist nichts zugewiesen.",
+    "noneHint": "Ein Workitem erscheint hier, sobald es dir jemand zuweist."
+  },
+  "myTeam": {
+    "subtitle": "Die Boards der Teams, in denen du Mitglied bist.",
+    "none": "Noch hat keines deiner Teams ein Board.",
+    "noneHint": "Ein Board erscheint hier, sobald ein Team daran arbeitet, zu dem du gehörst.",
+    "noTeam": "Ohne zuständiges Team",
+    "noTeamHint": "Du bist in einem Team des Projekts, und alle seine Teams können an diesen Boards arbeiten.",
+    "boardsOf": "Boards: {{name}}"
   }
 }

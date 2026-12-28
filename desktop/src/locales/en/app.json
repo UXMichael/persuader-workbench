@@ -1,6 +1,7 @@
 {
   "nav": {
     "label": "Main",
+    "dashboard": "Dashboard",
     "projects": "Projects",
     "chat": "Chat",
     "boards": "Boards",

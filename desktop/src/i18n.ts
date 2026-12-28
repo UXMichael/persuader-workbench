@@ -137,5 +137,6 @@ export function componentLabels(): TranslatedLabels {
       noMatch: t("components:typeahead.noMatch"),
       more: (more) => t("components:typeahead.more", { more }),
     },
+    workbenchWindow: { close: t("close") },
   };
 }
