@@ -27,6 +27,7 @@ import {
   turnOffExtension,
   updateExtension,
   type Extension,
+  type ExtensionHook,
   type ExtensionOverview,
   type ExtensionScope,
   type ServerOffers,
@@ -444,6 +445,11 @@ function Installed(props: {
   );
 }
 
+/** Hooks that can do everything the user can. */
+const programs = (hooks: ExtensionHook[]) => hooks.filter((hook) => hook.wasm === undefined);
+/** Hooks that see the tool calls and nothing else. */
+const components = (hooks: ExtensionHook[]) => hooks.filter((hook) => hook.wasm !== undefined);
+
 /** Everything the user agrees to, with hidden characters made visible. */
 function Contents({ extension }: { extension: Extension }) {
   const t = useTexts();
@@ -460,15 +466,17 @@ function Contents({ extension }: { extension: Extension }) {
       {Object.keys(servers).length > 0 && (
         <Part name={t("extensions:contents.servers")}>{definitions(servers)}</Part>
       )}
-      {hooks.before_tool.length > 0 && (
-        <Part name={t("extensions:contents.beforeTool")}>
-          {definitions(hooks.before_tool)}
-        </Part>
+      {programs(hooks.before_tool).length > 0 && (
+        <Part name={t("extensions:contents.beforeTool")}>{definitions(programs(hooks.before_tool))}</Part>
       )}
-      {hooks.after_tool.length > 0 && (
-        <Part name={t("extensions:contents.afterTool")}>
-          {definitions(hooks.after_tool)}
-        </Part>
+      {components(hooks.before_tool).length > 0 && (
+        <Part name={t("extensions:contents.beforeToolWasm")}>{definitions(components(hooks.before_tool))}</Part>
+      )}
+      {programs(hooks.after_tool).length > 0 && (
+        <Part name={t("extensions:contents.afterTool")}>{definitions(programs(hooks.after_tool))}</Part>
+      )}
+      {components(hooks.after_tool).length > 0 && (
+        <Part name={t("extensions:contents.afterToolWasm")}>{definitions(components(hooks.after_tool))}</Part>
       )}
       {extension.commands.length > 0 && (
         <Part name={t("extensions:contents.commands")}>{list(extension.commands.map((command) => `/${command}`))}</Part>
