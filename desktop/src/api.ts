@@ -834,11 +834,14 @@ export interface ExtensionManifest {
   hooks: { before_tool: ExtensionHook[]; after_tool: ExtensionHook[] };
 }
 
-/** A program that checks tool calls. */
+/** A program or a WebAssembly component that checks tool calls. */
 export interface ExtensionHook {
   /** Names of tools; `*` stands for any characters. */
   tools: string[];
-  command: string;
+  /** Missing with `wasm`. */
+  command?: string;
+  /** Instead of `command`: a file of the extension, which runs without access to files or the network. */
+  wasm?: string;
   args: string[];
   env: Record<string, string>;
   /** Seconds. */

@@ -21,6 +21,7 @@
   "This project brings an extension.": "Dieses Projekt bringt eine Erweiterung mit.",
   "An extension is installed that you have not allowed yet.": "Eine Erweiterung ist installiert, die Sie noch nicht erlaubt haben.",
   "It can instruct the agent.": "Sie kann dem Agenten Anweisungen geben.",
+  "It can instruct the agent and see, change or stop its tool calls. Its hooks have no access to your files or the network.": "Sie kann dem Agenten Anweisungen geben und seine Werkzeugaufrufe sehen, ändern oder stoppen. Ihre Hooks haben keinen Zugriff auf Ihre Dateien oder das Netzwerk.",
   "It can instruct the agent, run programs on your computer and send data to the addresses it names.": "Sie kann dem Agenten Anweisungen geben, Programme auf Ihrem Computer ausführen und Daten an die von ihr genannten Adressen senden.",
   "Add files to the chat": "Dateien zum Chat hinzufügen",
   "Add files the model may not edit": "Dateien hinzufügen, die das Modell nicht bearbeiten darf",
