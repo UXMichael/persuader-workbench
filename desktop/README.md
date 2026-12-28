@@ -119,6 +119,9 @@ missing is in [the plan](../docs/gui-implementation-plan.md).
 - "Server" shows portfolios, programmes, projects, teams and boards of a persuader-server after PM². You sign in in
   your browser; the token stays in `~/.persuader/servers.json`, which only the Rust side reads and which other
   persuader tools share. These boards are separate from those on the page "Boards": agents do not work on them yet.
+- "Dashboard" looks like an early desktop. Its icon "ToDo" opens all work items of the persuader-server that are assigned
+  to you, "My Team" the boards on which your teams work; a click leads to the board on the page "Server". The server's
+  own interface has no dashboard.
 - "Usage" sums up tokens and costs of app and terminal by day or month, by model and by project. The
   numbers come from the log in `~/.persuader/usage/`.
 
