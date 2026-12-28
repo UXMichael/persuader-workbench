@@ -1,5 +1,5 @@
 import { composeStories } from "@storybook/react-vite";
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
 import { PHASES, ROLES, type Me, type WorkItem } from "./api.ts";
@@ -341,7 +341,9 @@ test("a board shows the changes of others at once", async () => {
   let tell: (revision: number | null) => void = () => {};
   const stop = vi.fn();
   const live: Live = {
+    watchOverview: () => () => {},
     isConnected: () => true,
+    tellsOverview: () => false,
     watch: (_, onChange) => {
       tell = onChange;
       return stop;
@@ -371,4 +373,60 @@ test("a board shows the changes of others at once", async () => {
   await waitFor(() => expect(loads()).toBe(3));
   cleanup();
   expect(stop).toHaveBeenCalledOnce();
+});
+
+/** A server that tells about the overview. */
+function liveOverview() {
+  const watchers = new Set<() => void>();
+  const live: Live = {
+    watch: () => () => {},
+    watchOverview: (onChange) => {
+      watchers.add(onChange);
+      return () => void watchers.delete(onChange);
+    },
+    isConnected: () => true,
+    tellsOverview: () => true,
+  };
+  return { live, watchers, tell: () => act(() => watchers.forEach((watcher) => watcher())) };
+}
+
+test("portfolios show the changes of others at once", async () => {
+  const { live, watchers, tell } = liveOverview();
+  let answer = OVERVIEW;
+  const { calls } = open("/portfolios", { "GET /api/v1/units": () => ({ body: answer }) }, ADA, live);
+  const portfolio = OVERVIEW.units.find(({ kind }) => kind === "portfolio")!;
+  await screen.findByRole("button", { name: portfolio.name });
+  const units = OVERVIEW.units.map((unit) => (unit === portfolio ? { ...unit, name: "Renamed by somebody" } : unit));
+  answer = { ...OVERVIEW, units };
+  // Many changes in a row are loaded together.
+  for (let count = 0; count < 5; count++) tell();
+  await screen.findByRole("button", { name: "Renamed by somebody" }, { timeout: 3000 });
+  expect(calls.filter(([key]) => key === "GET /api/v1/units")).toHaveLength(2);
+  cleanup();
+  expect(watchers.size).toBe(0);
+});
+
+test("a change of others neither touches a text that is being written nor is it overwritten", async () => {
+  const { live, tell } = liveOverview();
+  const path = "/api/v1/units/x1/documents/project_handbook";
+  const version = HANDBOOK.document!.version;
+  let answer = HANDBOOK;
+  const { calls, changes } = open(
+    "/projects/x1/documents/project_handbook",
+    { [`GET ${path}`]: () => ({ body: answer }), [`PUT ${path}`]: () => ({ status: 409, body: { error: "outdated" } }) },
+    ADA,
+    live,
+  );
+  await user.click(await screen.findByRole("button", { name: "Edit" }));
+  await user.clear(screen.getByLabelText("Text (Markdown)"));
+  await user.type(screen.getByLabelText("Text (Markdown)"), "Mine");
+  answer = { ...HANDBOOK, content: "Theirs", document: { ...HANDBOOK.document!, version: version + 1 } };
+  tell();
+  await waitFor(() => expect(calls.filter(([key]) => key === `GET ${path}`)).toHaveLength(2), { timeout: 3000 });
+  expect(await screen.findByText(new RegExp(`Version ${version + 1}`))).toBeTruthy();
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  // The server refuses it, because it names the version that the user has seen.
+  expect(changes()).toEqual([[`PUT ${path}`, { content: "Mine", version }]]);
+  expect(await screen.findByText(/Somebody else changed the entry/)).toBeTruthy();
+  expect(screen.getByLabelText("Text (Markdown)")).toHaveProperty("value", "Mine");
 });

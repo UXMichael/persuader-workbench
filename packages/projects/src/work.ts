@@ -4,6 +4,7 @@ import { ApiFailure, LANES, type Named, type OpenBoard, type Project, type Proje
 import { useProjects } from "./context.tsx";
 import { useLoaded, type Loaded } from "./hooks.ts";
 import type { Live } from "./live.ts";
+import { useNews } from "./news.ts";
 
 export interface BoardOfProject {
   project: Named;
@@ -21,7 +22,7 @@ export interface TeamBoards {
   boards: BoardOfProject[];
 }
 
-/** How often the lists ask for changes that no connection tells them, such as a new board. */
+/** How often the lists ask when the server tells only the changes of boards, but not of new ones. */
 const REFRESH = 60_000;
 /** The server takes up to 100 boards from one connection. */
 const WATCHED = 50;
@@ -77,8 +78,11 @@ async function inTurns<Entry, Result>(entries: Entry[], load: (entry: Entry) => 
   return results;
 }
 
-/** Loads again when a board has changed, and from time to time. Nothing happens while the window is hidden. */
-function useNews(boards: BoardOfProject[] | undefined, live: Live | undefined, reload: () => void) {
+/**
+ * Loads again when a board has changed, for servers that do not tell about the overview, which counts such a change,
+ * too. Nothing happens while the window is hidden.
+ */
+function useBoardNews(boards: BoardOfProject[] | undefined, live: Live | undefined, reload: () => void) {
   const known = useRef(new Map<string, number | undefined>());
   known.current = new Map(boards?.map(({ board }) => [board.id, board.revision]));
   const watched = [...known.current.keys()].slice(0, WATCHED).join(" ");
@@ -90,18 +94,15 @@ function useNews(boards: BoardOfProject[] | undefined, live: Live | undefined, r
   }, [reload]);
   useEffect(() => {
     const show = () => missed.current && load();
-    const timer = setInterval(load, REFRESH);
     document.addEventListener("visibilitychange", show);
-    return () => {
-      clearInterval(timer);
-      document.removeEventListener("visibilitychange", show);
-    };
+    return () => document.removeEventListener("visibilitychange", show);
   }, [load]);
   useEffect(() => {
     if (!live || watched === "") return;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const stops = watched.split(" ").map((id) =>
       live.watch(id, (revision) => {
+        if (live.tellsOverview()) return;
         const shown = known.current.get(id);
         if (revision !== null && shown !== undefined && revision <= shown) return;
         // Several boards can change at once.
@@ -120,7 +121,8 @@ function useNews(boards: BoardOfProject[] | undefined, live: Live | undefined, r
 export function useTeamBoards(): Loaded<TeamBoards[]> {
   const { api, me, live } = useProjects();
   const loaded = useLoaded(useCallback(async () => teamBoards(await api.listProjects(), me.id), [api, me.id]));
-  useNews(useMemo(() => loaded.value?.flatMap(({ boards }) => boards), [loaded.value]), live, loaded.reload);
+  useNews(loaded.reload, REFRESH);
+  useBoardNews(useMemo(() => loaded.value?.flatMap(({ boards }) => boards), [loaded.value]), live, loaded.reload);
   return loaded;
 }
 
@@ -151,6 +153,7 @@ export function useOwnItems(done = false): Loaded<{ items: OwnItem[]; boards: Bo
     return { items: found.flat().sort(byUrgency), boards };
   }, [api, me.id, done]);
   const loaded = useLoaded(load);
-  useNews(loaded.value?.boards, live, loaded.reload);
+  useNews(loaded.reload, REFRESH);
+  useBoardNews(loaded.value?.boards, live, loaded.reload);
   return loaded;
 }

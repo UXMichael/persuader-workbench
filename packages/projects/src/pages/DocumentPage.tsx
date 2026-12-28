@@ -4,6 +4,7 @@ import type { DocumentDecision, DocumentPage as Page } from "../api.ts";
 import { template, useArtefacts } from "../artefacts.ts";
 import { useProjects } from "../context.tsx";
 import { useAction, useFailureText, useLoaded } from "../hooks.ts";
+import { useNews } from "../news.ts";
 import { DocumentBadges } from "../parts/Documents.tsx";
 import { Markdown } from "../parts/Markdown.tsx";
 import { Question } from "../parts/Question.tsx";
@@ -19,6 +20,7 @@ export function DocumentPage({ unit, artefact, back }: { unit: string; artefact:
   const { value: page, error, reload } = useLoaded(
     useCallback(() => api.getDocument(unit, artefact), [api, unit, artefact]),
   );
+  useNews(reload);
   const [editing, setEditing] = useState(false);
   const [deciding, setDeciding] = useState<DocumentDecision | null>(null);
   const [shownText, setShownText] = useState<"current" | "approved">("current");
@@ -151,7 +153,9 @@ export function DocumentPage({ unit, artefact, back }: { unit: string; artefact:
 }
 
 function Editor(props: { unit: string; page: Page; start: string; onClose: () => void; onSaved: () => void }) {
-  const { unit, page, start, onClose, onSaved } = props;
+  const { unit, onClose, onSaved } = props;
+  // The page goes on with the changes of others. Saving over them must fail instead of undoing them.
+  const [{ page, start }] = useState(props);
   const { api } = useProjects();
   const t = useTexts();
   const word = useFailureText();
@@ -223,7 +227,9 @@ function DecisionForm(props: {
   onClose: () => void;
   onDone: () => void;
 }) {
-  const { unit, page, decision, onClose, onDone } = props;
+  const { unit, decision, onClose, onDone } = props;
+  // What the user decides about is the version they have seen, not one that came in the meantime.
+  const [page] = useState(props.page);
   const { api } = useProjects();
   const t = useTexts();
   const word = useFailureText();

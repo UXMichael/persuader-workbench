@@ -15,7 +15,9 @@ export function BoardForm(props: {
   board: Board | null;
   onDone: (id: string) => void;
 }) {
-  const { project, teams, board, onDone } = props;
+  const { project, teams, onDone } = props;
+  // The page goes on with the changes of others. Saving over them must fail instead of undoing them.
+  const [board] = useState(props.board);
   const { api } = useProjects();
   const t = useTexts();
   const word = useFailureText();

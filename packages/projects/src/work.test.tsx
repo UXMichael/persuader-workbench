@@ -92,7 +92,9 @@ test("a change of another client loads only the board that has changed", async (
       watchers.set(board, onChange);
       return () => void watchers.delete(board);
     },
+    watchOverview: () => () => {},
     isConnected: () => true,
+    tellsOverview: () => false,
   };
   render(
     <ProjectsProvider value={{ api, me: ADA, live, language: "en", navigate: () => {}, openLink: () => {} }}>

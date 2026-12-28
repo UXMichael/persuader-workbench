@@ -68,6 +68,28 @@ test("it connects again, more and more slowly, and asks for the boards anew", ()
   expect(opened[2]!.sent).toEqual([list("1")]);
 });
 
+test("the overview uses the same connection and is told to all pages that watch it", () => {
+  const { live, opened } = setup();
+  const [one, other] = [vi.fn(), vi.fn()];
+  const stopOne = live.watchOverview(one);
+  const [connection] = opened;
+  connection!.tell(alive);
+  const overview = JSON.stringify({ type: "watch", boards: [], overview: true });
+  // Older servers do not answer to it.
+  expect([connection!.sent, live.tellsOverview()]).toEqual([[overview], false]);
+  connection!.tell({ type: "overview" });
+  expect(live.tellsOverview()).toBe(true);
+  const stopOther = live.watchOverview(other);
+  connection!.tell({ type: "overview" });
+  expect([one.mock.calls.length, other.mock.calls.length, connection!.sent.length]).toEqual([2, 1, 1]);
+  const stopBoard = live.watch("1", vi.fn());
+  stopOne();
+  stopOther();
+  expect([connection!.sent.at(-1), live.tellsOverview(), connection!.closed]).toEqual([list("1"), false, false]);
+  stopBoard();
+  expect([connection!.closed, opened.length]).toEqual([true, 1]);
+});
+
 test("a connection on which the server is silent is given up", () => {
   const { live, opened } = setup();
   live.watch("1", vi.fn());
