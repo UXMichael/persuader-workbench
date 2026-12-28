@@ -1,5 +1,5 @@
 // A made-up persuader-server for the stories and tests. It answers from the values below and keeps no changes.
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import {
   createApi,
   createCall,
@@ -251,6 +251,19 @@ export const BOARD: OpenBoard = {
   work: true,
 };
 
+/** Nobody is responsible for it; it belongs to all teams of the project. */
+export const OPERATIONS: OpenBoard = {
+  ...BOARD,
+  id: "b2",
+  name: "Operations",
+  team_id: null,
+  items: [
+    item(1, "Renew the certificate", { lane: "review", assignee_id: ADA.id, assignee: ADA.name }),
+    item(2, "Restore a backup", { lane: "in_progress", assignee_id: ADA.id, assignee: ADA.name }),
+    item(3, "Move the mail server", { lane: "ready", assignee_id: BOB.id, assignee: BOB.name }),
+  ],
+};
+
 const DIRECTORY: Directory = {
   people: [ADA, BOB, EVE].map(({ id, name }) => ({ id, name, email: null })),
   teams: [{ id: TEAM.id, name: TEAM.name }],
@@ -297,6 +310,7 @@ const ROUTES: Routes = {
   }),
   [`GET ${v1}/projects/x1`]: () => ({ body: PROJECT_ANSWER }),
   [`GET ${v1}/boards/b1`]: () => ({ body: BOARD }),
+  [`GET ${v1}/boards/b2`]: () => ({ body: OPERATIONS }),
   [`GET ${v1}/boards/b1/items/1/comments`]: () => ({
     body: [{ id: "1", author_id: BOB.id, author: BOB.name, text: "For how long do we keep it?", created_at: DATE }],
   }),
@@ -327,10 +341,12 @@ export interface DemoProps extends Partial<Omit<ProjectsContext, "navigate">> {
   path: string;
   routes?: Routes;
   onNavigate?: (path: string) => void;
+  /** Shown instead of the page at `path` until a link leads elsewhere. */
+  children?: ReactNode;
 }
 
 /** The pages with a made-up server; links between them work. */
-export function Demo({ path, routes, onNavigate, ...context }: DemoProps) {
+export function Demo({ path, routes, onNavigate, children, ...context }: DemoProps) {
   const [address, setAddress] = useState(path);
   const [{ api }] = useState(() => fakeServer(routes));
   return (
@@ -347,7 +363,7 @@ export function Demo({ path, routes, onNavigate, ...context }: DemoProps) {
         },
       }}
     >
-      <ProjectPages path={address} />
+      {(address === path && children) || <ProjectPages path={address} />}
     </ProjectsProvider>
   );
 }
