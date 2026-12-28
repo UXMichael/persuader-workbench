@@ -1,6 +1,7 @@
 import { LabelsProvider } from "@uxmichael/glut";
 import { createContext, useContext, useMemo, type ReactNode } from "react";
 import type { Api, Me, Project } from "./api.ts";
+import type { Live } from "./live.ts";
 import { LanguageContext, useTexts, type Language } from "./texts.ts";
 
 /** What the application gives the pages. */
@@ -8,6 +9,8 @@ export interface ProjectsContext {
   api: Api;
   me: Me;
   language: Language;
+  /** Hears of the changes of others at once. Without it the pages ask from time to time. */
+  live?: Live;
   /** Shows the page at an address such as `/projects/<id>`, see `ProjectPages`. */
   navigate: (path: string) => void;
   /** Opens a link in a document, `https:` or `http:`, outside of the application. */

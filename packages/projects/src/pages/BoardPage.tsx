@@ -28,8 +28,10 @@ const TONES: Record<Kind, BadgeProps["tone"]> = {
   bug: "danger",
   task: undefined,
 };
-/** How often the page asks for the changes of others. */
+/** How often the page asks for the changes of others when the server does not tell them. */
 const REFRESH = 10_000;
+/** With a connection it still asks once a minute, for what does not count as a change, such as a renamed team. */
+const REFRESH_LIVE = 60_000;
 
 type Open = { kind: "item"; number: number } | { kind: "new"; lane: Lane } | { kind: "settings" };
 
@@ -44,7 +46,7 @@ export function moved(items: WorkItem[], number: number, lane: Lane, before: num
 }
 
 export function BoardPage({ id }: { id: string }) {
-  const { api, me, navigate } = useProjects();
+  const { api, me, live, navigate } = useProjects();
   const t = useTexts();
   const word = useFailureText();
   const { value: board, error, reload, show } = useLoaded(useCallback(() => api.getBoard(id), [api, id]));
@@ -56,10 +58,39 @@ export function BoardPage({ id }: { id: string }) {
   const [deleting, setDeleting] = useState(false);
   const { failure, run } = useAction();
 
+  // What the page shows, and moves that the server has not confirmed yet.
+  const revision = useRef<number | undefined>(undefined);
+  revision.current = board?.revision;
+  const moving = useRef(0);
+
   useEffect(() => {
-    const timer = setInterval(() => document.visibilityState === "visible" && reload(), REFRESH);
-    return () => clearInterval(timer);
-  }, [reload]);
+    let asked = Date.now();
+    // Something has changed that the page could not show yet.
+    let missed = false;
+    const load = () => {
+      asked = Date.now();
+      missed = false;
+      reload();
+    };
+    const isVisible = () => document.visibilityState === "visible";
+    const timer = setInterval(() => {
+      const pause = live?.isConnected() ? REFRESH_LIVE : REFRESH;
+      if (isVisible() && Date.now() - asked >= pause) load();
+    }, REFRESH);
+    const stop = live?.watch(id, (next) => {
+      if (next !== null && revision.current !== undefined && next <= revision.current) return;
+      if (!isVisible()) missed = true;
+      // The answer might not know the move yet. The page loads the board after it anyway.
+      else if (moving.current === 0) load();
+    });
+    const show = () => isVisible() && missed && load();
+    document.addEventListener("visibilitychange", show);
+    return () => {
+      clearInterval(timer);
+      stop?.();
+      document.removeEventListener("visibilitychange", show);
+    };
+  }, [id, live, reload]);
 
   const go = (to: Open | null) => {
     unsaved.current = false;
@@ -74,7 +105,9 @@ export function BoardPage({ id }: { id: string }) {
 
   const move = async (number: number, lane: Lane, before: number | null) => {
     show({ ...board, items: moved(board.items, number, lane, before) });
+    moving.current++;
     await run(() => api.moveItem(id, number, lane, before));
+    moving.current--;
     reload();
   };
   const cardOf = (item: WorkItem): KanbanCard => ({
