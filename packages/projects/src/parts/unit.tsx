@@ -1,7 +1,8 @@
 // How a portfolio, programme or project is shown: its state as a badge, its way as steps, and tables of them.
-import { Badge, DataTable, Stepper, type BadgeProps, type Column } from "@uxmichael/glut";
+import { Badge, DataTable, StepBar, Stepper, TextLink, type BadgeProps, type Column } from "@uxmichael/glut";
 import { CANDIDATE, PHASES, type Status, type Unit, type UnitKind, type UnitSummary } from "../api.ts";
 import { useProjects } from "../context.tsx";
+import { MARKS } from "../kinds.tsx";
 import { useTexts } from "../texts.ts";
 
 export const isCandidate = (status: Status) => (CANDIDATE as readonly Status[]).includes(status);
@@ -43,6 +44,28 @@ export function Progress({ unit }: { unit: Pick<Unit, "status" | "phase"> }) {
   return <Stepper steps={steps} current={current} onSelect={() => {}} disabled />;
 }
 
+/** In which phase it is, for a card; nothing for a candidate and what was stopped. */
+export function PhaseBar({ unit }: { unit: Pick<Unit, "status" | "phase"> }) {
+  const t = useTexts();
+  const { status, phase } = unit;
+  if (!["running", "suspended", "ended"].includes(status)) return null;
+  const current = PHASES.indexOf(phase);
+  return (
+    <StepBar
+      label={
+        status === "ended"
+          ? t("units.state.ended")
+          : t("units.phaseOf", { phase: t(`units.phase.${phase}`), number: current + 1, all: PHASES.length })
+      }
+      steps={PHASES.length}
+      current={status === "ended" ? PHASES.length : current}
+    />
+  );
+}
+
+/** How a link to a unit looks. */
+export const linkOf = (kind: UnitKind) => ({ accent: MARKS[kind].accent, icon: MARKS[kind].icon });
+
 /** Programmes with their projects below them, the most important first. */
 export function inOrder(units: UnitSummary[]): { unit: UnitSummary; inside: boolean }[] {
   const rank = ({ status, priority }: UnitSummary) => (isOver(status) ? 2000 : (priority ?? 1000));
@@ -67,9 +90,9 @@ export function UnitTable({ label, units }: { label: string; units: UnitSummary[
       header: t("name"),
       cell: ({ unit, inside }) => (
         <span className={inside ? "p-inside" : undefined}>
-          <button type="button" className="p-link" onClick={() => navigate(pathOf(unit))}>
+          <TextLink {...linkOf(unit.kind)} onClick={() => navigate(pathOf(unit))}>
             {unit.name}
-          </button>
+          </TextLink>
         </span>
       ),
     },

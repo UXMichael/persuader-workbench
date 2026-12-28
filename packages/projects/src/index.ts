@@ -2,12 +2,14 @@
 // @uxmichael/glut and of this package (styles.css), and a `ProjectsProvider` around them.
 export * from "./api.ts";
 export { ProjectsProvider, type ProjectsContext } from "./context.tsx";
+export { ITEM_MARKS, MARKS } from "./kinds.tsx";
 export { useNews } from "./news.ts";
 export { asFailure, useAction, useLoaded, type Loaded } from "./hooks.ts";
 export { connectBrowser, createLive, type Connect, type Connection, type Live } from "./live.ts";
 export { MyTeamPage } from "./pages/MyTeamPage.tsx";
 export { TodoPage } from "./pages/TodoPage.tsx";
 export { moved } from "./pages/BoardPage.tsx";
+export { LANE_TONES } from "./parts/tones.ts";
 export { AREAS, areaOf, isWide, ProjectPages, type Area } from "./ProjectPages.tsx";
 export type { Language } from "./texts.ts";
 export { teamBoards, useOwnItems, useTeamBoards, type BoardOfProject, type OwnItem, type TeamBoards } from "./work.ts";

@@ -1,9 +1,10 @@
-import { Button, Notice, Panel, SummaryCard, SummaryGrid } from "@uxmichael/glut";
+import { Button, Notice, Panel, PlusIcon, SummaryCard, SummaryGrid } from "@uxmichael/glut";
 import { useState } from "react";
 import { useProjects } from "../context.tsx";
 import { useFailureText, useLoaded } from "../hooks.ts";
+import { MARKS } from "../kinds.tsx";
 import { useNews } from "../news.ts";
-import { StatusBadge } from "../parts/unit.tsx";
+import { PhaseBar, StatusBadge } from "../parts/unit.tsx";
 import { UnitForm } from "../parts/UnitForm.tsx";
 import { useTexts } from "../texts.ts";
 
@@ -23,11 +24,12 @@ export function ProjectsPage() {
 
   return (
     <Panel
+      kind={MARKS.project}
       title={t("projects.title")}
       subtitle={t("projects.subtitle")}
       actions={
         canCreate && (
-          <Button variant="primary" onClick={() => setCreating(true)}>
+          <Button variant="primary" purpose="start" icon={<PlusIcon />} onClick={() => setCreating(true)}>
             {t("projects.new")}
           </Button>
         )
@@ -44,6 +46,7 @@ export function ProjectsPage() {
           {projects.map((project) => (
             <SummaryCard
               key={project.id}
+              kind={MARKS.project}
               title={project.name}
               badge={<StatusBadge status={project.status} />}
               detail={[
@@ -56,7 +59,9 @@ export function ProjectsPage() {
                 { label: t("projects.done"), value: sum(project.boards.map(({ done }) => done)) },
               ]}
               onOpen={() => navigate(`/projects/${project.id}`)}
-            />
+            >
+              <PhaseBar unit={project} />
+            </SummaryCard>
           ))}
         </SummaryGrid>
       )}

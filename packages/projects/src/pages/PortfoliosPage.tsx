@@ -1,11 +1,12 @@
-import { Badge, Button, Disclosure, Notice, Panel, Stat, StatGroup } from "@uxmichael/glut";
+import { Badge, Button, Disclosure, Notice, Panel, PlusIcon, Stat, StatGroup, TextLink } from "@uxmichael/glut";
 import { useState } from "react";
 import { ORGANISATION, type UnitKind, type UnitSummary } from "../api.ts";
 import { useProjects } from "../context.tsx";
 import { useFailureText, useLoaded } from "../hooks.ts";
+import { MARKS } from "../kinds.tsx";
 import { useNews } from "../news.ts";
 import { Roles } from "../parts/Roles.tsx";
-import { isCandidate, pathOf, UnitTable } from "../parts/unit.tsx";
+import { isCandidate, linkOf, pathOf, UnitTable } from "../parts/unit.tsx";
 import { UnitForm } from "../parts/UnitForm.tsx";
 import { useTexts } from "../texts.ts";
 
@@ -37,15 +38,16 @@ export function PortfoliosPage() {
   return (
     <div className="p-page">
       <Panel
+        kind={MARKS.portfolio}
         title={t("units.title")}
         subtitle={t("units.subtitle")}
         actions={
           <div className="p-row">
             {(overview.create_programme || overview.create_programme_in.length > 0) && (
-              <Button onClick={() => setCreating("programme")}>{t("units.newProgramme")}</Button>
+              <Button purpose="start" icon={<PlusIcon />} onClick={() => setCreating("programme")}>{t("units.newProgramme")}</Button>
             )}
             {overview.create_portfolio && (
-              <Button variant="primary" onClick={() => setCreating("portfolio")}>
+              <Button variant="primary" purpose="start" icon={<PlusIcon />} onClick={() => setCreating("portfolio")}>
                 {t("units.newPortfolio")}
               </Button>
             )}
@@ -75,10 +77,11 @@ export function PortfoliosPage() {
           <Panel
             key={portfolio.id}
             small
+            kind={MARKS.portfolio}
             title={
-              <button type="button" className="p-link" onClick={() => navigate(pathOf(portfolio))}>
+              <TextLink className="p-heading" accent={linkOf("portfolio").accent} onClick={() => navigate(pathOf(portfolio))}>
                 {portfolio.name}
-              </button>
+              </TextLink>
             }
             subtitle={portfolio.description}
             actions={<Badge>{inside.length}</Badge>}

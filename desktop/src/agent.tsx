@@ -31,7 +31,7 @@ import {
   type ContextFill,
 } from "./api";
 import { applyEvents, visible, type Item } from "./chat";
-import { Badge, Button, CodeBlock, Disclosure } from "@uxmichael/glut";
+import { Badge, Button, CodeBlock, Disclosure, PlayIcon } from "@uxmichael/glut";
 import { fromSource, t, useTexts } from "./i18n";
 
 export type AgentStatus =
@@ -482,13 +482,15 @@ export function AgentBar(props: {
         )}
         {tools}
         {running ? (
-          <Button small onClick={stop}>
+          <Button small purpose="remove" onClick={stop}>
             {t("agent:stop")}
           </Button>
         ) : (
           <Button
             small
             variant="primary"
+            purpose="start"
+            icon={<PlayIcon />}
             title={t("agent:startHint")}
             onClick={() => start(project)}
           >

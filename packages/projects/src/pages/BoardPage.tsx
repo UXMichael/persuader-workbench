@@ -1,16 +1,20 @@
 import {
+  ArrowLeftIcon,
   Badge,
   Button,
   Checkbox,
   Comment,
   CommentList,
   Drawer,
+  Emblem,
   Field,
   Input,
   KanbanBoard,
   Notice,
+  PlusIcon,
   Select,
   Textarea,
+  TextLink,
   type KanbanCard,
 } from "@uxmichael/glut";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
@@ -20,7 +24,8 @@ import { useAction, useFailureText, useLoaded } from "../hooks.ts";
 import { useDates, useTexts } from "../texts.ts";
 import { Question } from "../parts/Question.tsx";
 import { BoardForm } from "../parts/BoardForm.tsx";
-import { KIND_TONES } from "../parts/tones.ts";
+import { ITEM_MARKS, MARKS } from "../kinds.tsx";
+import { LANE_TONES } from "../parts/tones.ts";
 
 /** How often the page asks for the changes of others when the server does not tell them. */
 const REFRESH = 10_000;
@@ -108,7 +113,7 @@ export function BoardPage({ id, item: first }: { id: string; item?: number }) {
   const cardOf = (item: WorkItem): KanbanCard => ({
     id: String(item.number),
     number: `#${item.number}`,
-    kind: <Badge tone={KIND_TONES[item.kind]}>{t(`boards.kind.${item.kind}`)}</Badge>,
+    kind: <Badge kind={ITEM_MARKS[item.kind]}>{t(`boards.kind.${item.kind}`)}</Badge>,
     title: item.title,
     detail: item.assignee ?? undefined,
     facts: item.comments > 0 ? [t("items.comments", { count: item.comments })] : [],
@@ -116,12 +121,15 @@ export function BoardPage({ id, item: first }: { id: string; item?: number }) {
   const lanes = LANES.map((lane) => ({
     id: lane,
     title: t(`boards.lane.${lane}`),
+    tone: LANE_TONES[lane],
     hint: t(`boards.hint.${lane}`),
     cards: board.items.filter((item) => item.lane === lane && (!mine || item.assignee_id === me.id)).map(cardOf),
     action: board.work && (lane === "backlog" || lane === "ready") && (
       <Button
         small
         variant="ghost"
+        purpose="start"
+        icon={<PlusIcon />}
         aria-label={t("items.newIn", { lane: t(`boards.lane.${lane}`) })}
         onClick={() => ask({ kind: "new", lane })}
       >
@@ -145,13 +153,18 @@ export function BoardPage({ id, item: first }: { id: string; item?: number }) {
   return (
     <div className="p-page">
       <header className="p-board-head">
+        <Emblem {...MARKS.board} />
         <div>
-          <Button small variant="ghost" onClick={() => navigate(`/projects/${board.project.id}`)}>
-            ← {board.project.name}
-          </Button>
+          <TextLink
+            accent={MARKS.project.accent}
+            icon={<ArrowLeftIcon />}
+            onClick={() => navigate(`/projects/${board.project.id}`)}
+          >
+            {board.project.name}
+          </TextLink>
           <h2 className="p-board-title">{board.name}</h2>
         </div>
-        <Badge>{team?.name ?? t("boards.noTeam")}</Badge>
+        {team ? <Badge kind={MARKS.team}>{team.name}</Badge> : <Badge>{t("boards.noTeam")}</Badge>}
         <div className="p-row p-board-actions">
           <Checkbox checked={mine} onChange={({ target }) => setMine(target.checked)}>
             {t("boards.mine")}
@@ -241,7 +254,7 @@ export function BoardPage({ id, item: first }: { id: string; item?: number }) {
             item && (
               <>
                 #{item.number}
-                <Badge tone={KIND_TONES[item.kind]}>{t(`boards.kind.${item.kind}`)}</Badge>
+                <Badge kind={ITEM_MARKS[item.kind]}>{t(`boards.kind.${item.kind}`)}</Badge>
               </>
             )
           }
@@ -497,7 +510,7 @@ function ItemDetails(props: {
               )}
             </Field>
             <div className="p-row p-row--end">
-              <Button type="submit" small disabled={sending || text.trim() === ""}>
+              <Button type="submit" purpose="start" small disabled={sending || text.trim() === ""}>
                 {t("items.send")}
               </Button>
             </div>
@@ -518,7 +531,7 @@ function ItemDetails(props: {
             {t("items.created", { name: item.author ?? t("items.formerUser"), date: formatDate(item.created_at) })}
           </p>
           {board.work && (
-            <Button small variant="ghost" onClick={() => setDeleting(true)}>
+            <Button small variant="ghost" purpose="remove" onClick={() => setDeleting(true)}>
               {t("items.delete")}
             </Button>
           )}

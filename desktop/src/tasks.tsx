@@ -388,6 +388,7 @@ function WorktreeBar(props: {
         <Button
           small
           variant="ghost"
+          purpose="remove"
           disabled={busy || running}
           title={busy ? t("tasks:stopFirst") : t("tasks:worktree.deleteHint")}
           onClick={() => void remove()}
@@ -519,6 +520,7 @@ export function NewTask(props: {
             <Button
               type="submit"
               variant="primary"
+              purpose="start"
               disabled={creating || (separate && description.trim() === "")}
               title={t("agent:startHint")}
             >

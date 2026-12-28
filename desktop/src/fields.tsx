@@ -16,6 +16,7 @@ import {
   type Schema,
 } from "./config";
 import { t, useTexts } from "./i18n";
+import { lookOfEntries } from "./kinds";
 import { LibraryModelInput, type LibraryState } from "./library";
 import { ModelFields } from "./model";
 import { isWithin, nameProblem, type Problem } from "./validation";
@@ -830,6 +831,7 @@ function ObjectMap({ path, node, value, lower, upper, onChange }: ControlProps) 
       {Object.entries(entries).map(([name, item]) => (
         <Disclosure
           bare
+          kind={lookOfEntries(path)}
           key={keyOf(name)}
           open={keyOf(name) === added || undefined}
           summary={
@@ -892,6 +894,7 @@ function ObjectList({ path, node, value, lower, onChange }: ControlProps) {
         // The entries have no identity but their position.
         <Disclosure
           bare
+          kind={lookOfEntries(path)}
           key={index}
           open
           summary={

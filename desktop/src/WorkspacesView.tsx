@@ -1,12 +1,14 @@
 // The workspaces: the folders on this computer that the app knows, with the project on the persuader-server that each
 // belongs to and its Kanban boards. A board belongs to one workspace: its AI Team works in it, with its config.
 // The code and `gui.json` call a workspace `project`, as persuader does.
-import { Badge, Button, Entry, EntryList, Panel, SummaryCard, SummaryGrid } from "@uxmichael/glut";
+import { Badge, Button, Entry, EntryList, Panel, PlusIcon, ShareBar, SummaryCard, SummaryGrid } from "@uxmichael/glut";
+import { LANE_TONES } from "@uxmichael/persuader-projects";
 import { useEffect, useState } from "react";
 import { chooseFolder, LANES, listBoards, type Board } from "./api";
 import { statusOf, teamName } from "./BoardsView";
 import type { Boards, ProjectBoards } from "./boards";
 import { useTexts } from "./i18n";
+import { LOOKS } from "./kinds";
 import { useServerProjects, WorkspaceProject } from "./serverProjects";
 import { useSettings } from "./settings";
 import { folderName, type Report } from "./tasks";
@@ -40,13 +42,18 @@ export function WorkspacesView(props: {
     return (
       <SummaryCard
         key={board.id}
+        kind={LOOKS.board}
         title={board.name}
         // Nobody works in a closed project.
         badge={isOpen && <Badge tone={status.tone}>{status.label}</Badge>}
         detail={board.team === null ? t("boards:team.none") : `${t("boards:team.label")}: ${teamName(board.team)}`}
         figures={LANES.map((lane) => ({ label: t(`boards:lane.${lane}`), value: count(lane) }))}
         onOpen={() => onBoard(path, board.id)}
-      />
+      >
+        <ShareBar
+          parts={LANES.map((lane) => ({ label: t(`boards:lane.${lane}`), value: count(lane), tone: LANE_TONES[lane] }))}
+        />
+      </SummaryCard>
     );
   };
 
@@ -56,6 +63,7 @@ export function WorkspacesView(props: {
     return (
       <Entry
         key={path}
+        kind={LOOKS.workspace}
         title={name}
         meta={path}
         badges={
@@ -74,7 +82,7 @@ export function WorkspacesView(props: {
         }
         actions={
           <>
-            <Button small aria-label={t("workspaces:newBoardNamed", { name })} onClick={() => onNewBoard(path)}>
+            <Button small purpose="start" icon={<PlusIcon />} aria-label={t("workspaces:newBoardNamed", { name })} onClick={() => onNewBoard(path)}>
               {t("workspaces:newBoard")}
             </Button>
             <Button
@@ -92,6 +100,7 @@ export function WorkspacesView(props: {
             <Button
               small
               variant="ghost"
+              purpose="remove"
               title={t("workspaces:removeHint")}
               aria-label={t("removeNamed", { name })}
               onClick={() => onRemove(path)}
@@ -114,11 +123,14 @@ export function WorkspacesView(props: {
   return (
     <main className="workspaces">
       <Panel
+        kind={LOOKS.workspace}
         title={t("workspaces:title")}
         subtitle={t("workspaces:subtitle")}
         actions={
           <Button
             variant="primary"
+            purpose="start"
+            icon={<PlusIcon />}
             onClick={async () => {
               const chosen = await chooseFolder();
               if (chosen) onAdd(chosen);
@@ -131,7 +143,7 @@ export function WorkspacesView(props: {
         {projects.length + closed.length === 0 ? (
           <p className="origin">{t("workspaces:empty")}</p>
         ) : (
-          <EntryList>
+          <EntryList cards>
             {projects.map((path) => entryOf(path, true))}
             {closed.map((path) => entryOf(path, false))}
           </EntryList>

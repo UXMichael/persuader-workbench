@@ -29,7 +29,8 @@ desktop/              the app, see desktop/README.md
   scripts/            core.mjs (how the agent is built), dev.mjs (`pnpm tauri dev`), bundle.mjs (`pnpm bundle`)
   src/                config.ts (schema, diff), validation.ts (Zod schema built from the JSON Schema, rules across
                       keys), fields.tsx (form generated from the schema), model.tsx + providers.ts (provider and
-                      model of an `llm` object), sections.ts (settings pages by topic), App.tsx, api.ts (all calls
+                      model of an `llm` object), sections.ts (settings pages by topic), kinds.tsx (color and icon of
+                      each kind of thing; those of the server are in packages/projects/src/kinds.tsx), App.tsx, api.ts (all calls
                       of the Rust side), agent.tsx (agent state), chat.ts (events -> conversation), ChatView.tsx,
                       markdown.tsx (untrusted Markdown), review.tsx (comments on changes), usage.tsx and
                       UsageView.tsx (tokens, costs), TerminalPanel.tsx, SidePanel.tsx (files, undo, chats),
@@ -101,6 +102,8 @@ pnpm storybook                      # all components; pnpm build-storybook for a
 - The design system is Glut. Building blocks that are useful without persuader go into `packages/glut`, with
   stories and an export in `src/index.ts`; the app only composes them. Use the components, not `g-` classes.
   `packages/glut` must not depend on persuader or the app.
+- Each kind of thing (project, board, workspace, AI Team, ...) has its own color and icon, from `kinds.tsx` only. Red,
+  amber and green are for states. The shape of a button is its `purpose`, see `packages/glut/README.md`.
 - Controls have two heights: 40 px (`--control-md`) and 32 px (`--control-sm`). Use tokens, no fixed values.
 - Texts are never in the code, but in `desktop/src/locales/en/` and `de/`. English texts that come from persuader
   have their translation in `locales/de/sources/`; `src/i18n.test.tsx` fails when one is missing, for example

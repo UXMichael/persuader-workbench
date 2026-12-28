@@ -155,6 +155,7 @@ function Entry({ file, agent }: { file: ChatFile; agent: Agent }) {
         <Button
           small
           variant="ghost"
+          purpose="remove"
           aria-label={t("removeNamed", { name: shown })}
           disabled={agent.busy}
           onClick={() => void agent.dropFiles([path])}
@@ -283,6 +284,7 @@ function Chats(props: { agent: Agent; project: string; openElsewhere: ShowChat }
                 <Button
                   small
                   variant="ghost"
+                  purpose="remove"
                   aria-label={t("sidebar:chats.delete", { name })}
                   disabled={busy}
                   onClick={async () => {

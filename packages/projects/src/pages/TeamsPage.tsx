@@ -1,8 +1,21 @@
-import { Badge, Button, Drawer, Entry, EntryList, Field, Notice, Panel, Select, Typeahead } from "@uxmichael/glut";
+import {
+  Badge,
+  Button,
+  Drawer,
+  Entry,
+  EntryList,
+  Field,
+  Notice,
+  Panel,
+  PlusIcon,
+  Select,
+  Typeahead,
+} from "@uxmichael/glut";
 import { useCallback, useState, type FormEvent } from "react";
 import type { Directory, Team, TeamRole } from "../api.ts";
 import { useProjects } from "../context.tsx";
 import { useAction, useFailureText, useLoaded } from "../hooks.ts";
+import { MARKS } from "../kinds.tsx";
 import { useNews } from "../news.ts";
 import { useTexts } from "../texts.ts";
 import { Question } from "../parts/Question.tsx";
@@ -30,37 +43,40 @@ export function TeamsPage() {
   return (
     <div className="p-stack">
       <Panel
+        kind={MARKS.team}
         title={t("teams.title")}
         subtitle={t("teams.subtitle")}
         actions={
           isAdmin && (
-            <Button variant="primary" onClick={() => setEditing("new")}>
+            <Button variant="primary" purpose="start" icon={<PlusIcon />} onClick={() => setEditing("new")}>
               {t("teams.new")}
             </Button>
           )
         }
       >
-        <div className="p-stack">
-          {shown && <Notice kind="danger" title={word(shown)} />}
-          {deleting && (
-            <Question
-              key={deleting.id}
-              title={t("teams.deleteQuestion", { name: deleting.name })}
-              note={t("teams.deleteNote")}
-              yes={t("teams.delete")}
-              onYes={() => {
-                void change(() => api.deleteTeam(deleting.id));
-                setDeleting(null);
-              }}
-              onNo={() => setDeleting(null)}
-            />
-          )}
-          {teams?.length === 0 && (
-            <Notice kind="info" title={isAdmin ? t("teams.none") : t("teams.noneMember")}>
-              <p>{isAdmin ? t("teams.noneHint") : t("teams.noneMemberHint")}</p>
-            </Notice>
-          )}
-        </div>
+        {(shown || deleting || teams?.length === 0) && (
+          <div className="p-stack">
+            {shown && <Notice kind="danger" title={word(shown)} />}
+            {deleting && (
+              <Question
+                key={deleting.id}
+                title={t("teams.deleteQuestion", { name: deleting.name })}
+                note={t("teams.deleteNote")}
+                yes={t("teams.delete")}
+                onYes={() => {
+                  void change(() => api.deleteTeam(deleting.id));
+                  setDeleting(null);
+                }}
+                onNo={() => setDeleting(null)}
+              />
+            )}
+            {teams?.length === 0 && (
+              <Notice kind="info" title={isAdmin ? t("teams.none") : t("teams.noneMember")}>
+                <p>{isAdmin ? t("teams.noneHint") : t("teams.noneMemberHint")}</p>
+              </Notice>
+            )}
+          </div>
+        )}
       </Panel>
       {teams?.map((team) => (
         <TeamPanel
@@ -107,18 +123,25 @@ function TeamPanel(props: {
   return (
     <Panel
       small
+      kind={MARKS.team}
       title={team.name}
       subtitle={team.description}
       actions={
         <div className="p-row">
-          {onDelete && (
-            <Button small variant="ghost" aria-label={`${t("teams.delete")}: ${team.name}`} onClick={onDelete}>
-              {t("teams.delete")}
-            </Button>
-          )}
           {team.manage && (
             <Button small aria-label={`${t("teams.edit")}: ${team.name}`} onClick={onEdit}>
               {t("teams.edit")}
+            </Button>
+          )}
+          {onDelete && (
+            <Button
+              small
+              variant="ghost"
+              purpose="remove"
+              aria-label={`${t("teams.delete")}: ${team.name}`}
+              onClick={onDelete}
+            >
+              {t("teams.delete")}
             </Button>
           )}
         </div>
@@ -168,6 +191,7 @@ function TeamPanel(props: {
                       <Button
                         small
                         variant="ghost"
+                        purpose="remove"
                         aria-label={t("teams.removeNamed", { name: member.name, team: team.name })}
                         onClick={() => act(member.id, () => api.removeMember(team.id, member.id))}
                       >

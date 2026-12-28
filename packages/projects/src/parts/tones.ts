@@ -1,12 +1,5 @@
 import type { BadgeProps } from "@uxmichael/glut";
-import type { Kind, Lane } from "../api.ts";
-
-export const KIND_TONES: Record<Kind, BadgeProps["tone"]> = {
-  epic: "brand",
-  user_story: "info",
-  bug: "danger",
-  task: undefined,
-};
+import type { Lane } from "../api.ts";
 
 export const LANE_TONES: Record<Lane, BadgeProps["tone"]> = {
   backlog: undefined,
