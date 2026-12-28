@@ -8,17 +8,14 @@ import {
   environmentVariable,
   equal,
   isObject,
-  merge,
   resolve,
-  schema,
   type Json,
   type JsonObject,
   type Schema,
 } from "./config";
 import { t, useTexts } from "./i18n";
 import { lookOfEntries } from "./kinds";
-import { LibraryModelInput, type LibraryState } from "./library";
-import { ModelFields } from "./model";
+import { LibraryModelInput, NO_LIBRARY, type LibraryState } from "./library";
 import { isWithin, nameProblem, type Problem } from "./validation";
 
 /** A problem as the form shows it. */
@@ -41,20 +38,12 @@ export interface FormContext {
   problems: FieldProblem[];
   /** Reports text that is no valid value yet (null: resolved). */
   reportInvalid: (path: string, message: string | null) => void;
-  /** The models to choose from; without them their names are typed. */
-  library?: LibraryState;
-  /** What outside of the `llm` object decides about its model; for forms that show it. */
-  llm?: LlmContext;
-}
-
-export interface LlmContext {
-  /** `api-key` and `api-base`, which win over `api_key` and `base_url`. */
-  apiKey?: Json;
-  apiBase?: Json;
+  /** The models to choose from. */
+  library: LibraryState;
+  /** Shows the page with the library. */
+  onOpenLibrary?: () => void;
   /** Whether the option `model` or its variable wins over `llm.model`. */
-  overridden: boolean;
-  /** Addresses of LLM servers that the saved user config names. */
-  addresses: string[];
+  llmModelOverridden?: boolean;
 }
 
 export const Form = createContext<FormContext>({
@@ -62,6 +51,7 @@ export const Form = createContext<FormContext>({
   shared: false,
   problems: [],
   reportInvalid: () => {},
+  library: NO_LIBRARY,
 });
 
 /** The attributes that connect a control to the frame around it. */
@@ -131,6 +121,15 @@ function kindOf(node: Schema): Kind {
 /** The keys of `approvals`, of the config or of an agent profile. */
 const RULE_KEY = /^(?:profiles\.[^.]+\.)?approvals\.(.+)$/;
 const inProfile = (path: string) => path.startsWith("profiles.");
+
+/** What a key that names a model of the library is for; null for all other keys. */
+function modelUse(name: string, path: string): "main" | "editor" | "llm" | "agent" | "profile" | null {
+  if (path === "editor-model") return "editor";
+  if (name !== "model") return null;
+  if (path === "model") return "main";
+  if (inProfile(path)) return "profile";
+  return path.endsWith("llm.model") ? "llm" : "agent";
+}
 
 const NESTED: Kind[] = ["object", "map", "items", "strings"];
 /** Their entries show their own problems. */
@@ -286,7 +285,8 @@ export function Field(props: FieldProps) {
   const node = resolve(props.node);
   const kind = kindOf(node);
   const id = useId();
-  const { shared } = useContext(Form);
+  const { shared, llmModelOverridden } = useContext(Form);
+  const use = kind === "string" ? modelUse(name, props.path) : null;
   const ruleKey = RULE_KEY.exec(props.path)?.[1];
   const fallback = firstSet(lower)?.value ?? node.default;
   const secret = isSecret(name);
@@ -299,6 +299,9 @@ export function Field(props: FieldProps) {
       id={id}
       node={node}
       kind={kind}
+      // The schema tells how to write a model, here it is chosen.
+      description={use ? t(`settings:model.hint.${use}`) : undefined}
+      overriding={props.path === "llm.model" && llmModelOverridden ? t("settings:model.option") : undefined}
       onReset={() => onChange(undefined)}
     >
       <Control
@@ -333,7 +336,7 @@ interface ControlProps extends FieldProps {
 function Control(props: ControlProps) {
   const t = useTexts();
   const { id, kind, name, node, path, value, fallback, onChange, secret } = props;
-  const { library } = useContext(Form);
+  const { library, onOpenLibrary } = useContext(Form);
   const attributes = useAttributes();
   const example = node.examples?.[0];
   const hint =
@@ -371,13 +374,20 @@ function Control(props: ControlProps) {
     case "number":
       return <NumberInput id={id} value={value} hint={hint} onChange={onChange} />;
     case "string":
-      if (library && name === "model" && inProfile(path)) {
+      if (modelUse(name, path)) {
         return (
           <LibraryModelInput
             id={id}
             library={library}
+            onOpenLibrary={onOpenLibrary}
             value={show(value)}
-            placeholder={hint || t("settings:field.asInChat")}
+            placeholder={
+              fallback !== undefined
+                ? show(fallback)
+                : inProfile(path)
+                  ? t("settings:field.asInChat")
+                  : t("settings:model.search")
+            }
             describedBy={attributes["aria-describedby"]}
             invalid={attributes["aria-invalid"]}
             onChange={(model) => onChange(model || undefined)}
@@ -621,10 +631,6 @@ export function Property(props: FieldProps & { nested?: boolean }) {
     upper: child(upper, name),
     onChange: (next) => onChange(orUnset(setKey(value, name, next))),
   };
-  // The provider and the model share one key: `<provider>/<model>`.
-  if (name === "model" && node.properties === schema.$defs?.llm?.properties) {
-    return <ModelFields {...own} llm={effective(value, lower)} main={path === "llm"} />;
-  }
   const resolved = resolve(property);
   // The rules about tools are a list, which needs no fold of its own.
   return nested && kindOf(resolved) === "object" && !resolved.additionalProperties ? (
@@ -642,13 +648,6 @@ function Properties({ path, node, value, lower, upper, onChange }: ControlProps)
       ))}
     </div>
   );
-}
-
-/** An object with the keys it inherits from the files below. */
-function effective(value: Json | undefined, lower: Source[]): JsonObject {
-  const all = [value, ...lower.map((source) => source.value)].reverse();
-  const merged = all.reduce<Json | undefined>((below, own) => merge(below, own), undefined);
-  return isObject(merged) ? merged : {};
 }
 
 /** Asks for a new, unused name. */

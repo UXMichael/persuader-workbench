@@ -20,7 +20,6 @@
   "quoted": "„{{text}}“",
   "enter": "Geben Sie {{keys}} an.",
   "json": "Dies ist noch kein gültiges JSON.",
-  "chooseModel": "Wählen Sie ein Modell.",
   "team": {
     "lead": "Der Team-Modus braucht eine Teamleitung.",
     "member": "Der Team-Modus braucht mindestens ein Mitglied.",

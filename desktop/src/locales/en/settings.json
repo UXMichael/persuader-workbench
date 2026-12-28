@@ -86,26 +86,21 @@
     "other": "Other tool, e.g. server/*"
   },
   "model": {
-    "provider": "provider",
-    "providerHint": "Who runs the model: your own entries in providers below, or a provider built into liter-llm.",
-    "modelHint": "The model of this provider. Without a provider: a full id (provider/model) or one of persuader's aliases, such as sonnet.",
+    "hint": {
+      "main": "The main model, chosen from your models. It takes precedence over llm.model.",
+      "editor": "The model that applies the plan in the mode Architect. Not set: it fits the main model.",
+      "llm": "The model of this connection, chosen from your models. A profile brings its own address and API key.",
+      "agent": "The model of this agent, chosen from your models. Not set: the main model.",
+      "profile": "The model of this profile, chosen from your models. Not set: the model of the chat."
+    },
     "option": "the model option",
-    "custom": "custom",
-    "needsPrefixes": "needs model_prefixes",
-    "searchProviders": "Search providers",
-    "searchModels": "Search models",
-    "default": "Default model",
-    "name": "Model name",
-    "providersFailed": "The built-in providers could not be read: {{reason}}",
-    "askFirst": "This workspace names the server {{server}}. Asking it for its models sends it your API key, if you have one.",
-    "loading": "Loading the models…",
-    "failed": "The models could not be loaded, type the name. {{reason}}",
-    "noList": "This provider has no list of models, type the name.",
-    "missing": "{{name}} is not among the {{total}} models.",
-    "missingFrom": "{{name}} is not among the {{total}} models from {{server}}.",
-    "listed": "{{total}} models",
-    "listedFrom": "{{total}} models from {{server}}",
-    "load": "Load models",
-    "reload": "Reload models"
+    "search": "Search models",
+    "unlisted": "{{model}} is not among your models. It stays until you choose another one.",
+    "noAnswer": "{{source}} does not list its models right now: {{reason}}",
+    "elsewhere": "{{source}} does not list its models right now, but another source has this one. {{reason}}",
+    "unreadable": "Your models could not be loaded: {{reason}}",
+    "empty": "There is no model yet. Add a profile for your provider on the page “Models”.",
+    "use": "Use {{model}}",
+    "openLibrary": "Open “Models”"
   }
 }

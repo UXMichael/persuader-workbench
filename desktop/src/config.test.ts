@@ -61,7 +61,7 @@ test("every schema key is on exactly one page", () => {
 
 test("a path leads to the page with its field", () => {
   expect(pageOf("llm.max_retries")?.id).toBe("requests");
-  expect(pageOf("llm.provider")?.id).toBe("provider");
+  expect(pageOf("llm.model")?.id).toBe("provider");
   expect(pageOf("llm.providers[1].name")?.id).toBe("provider");
   expect(pageOf("team.agents.a.llm.model")?.id).toBe("members");
   // The object as a whole is wrong.

@@ -5,6 +5,7 @@ import {
   CodeBlock,
   Diff,
   Disclosure,
+  FieldError,
   ForgeSymbol,
   Message as MessageFrame,
   Notice,
@@ -281,7 +282,10 @@ export function ChatView(props: {
   const ready = status.state === "ready";
   // Offered only when the config has agent profiles.
   const profiles = ready ? status.options.find(({ id }) => id === "profile") : undefined;
-  const matches = marked < 0 ? [] : completions(commands, text);
+  // The list below the message changes the model, also without a name that is typed.
+  const matches = marked < 0 ? [] : completions(commands.filter(({ name }) => name !== "model"), text);
+  /** `/model` with a name would set one that is not in the library. */
+  const typesModel = /^\s*\/model\s+\S/.test(text);
 
   useLayoutEffect(() => {
     if (following.current && log.current) log.current.scrollTop = log.current.scrollHeight;
@@ -293,7 +297,7 @@ export function ChatView(props: {
   const nothing = text.trim() === "" && comments.length === 0;
 
   const submit = async () => {
-    if (!ready || busy || nothing || composing.current) return;
+    if (!ready || busy || nothing || typesModel || composing.current) return;
     following.current = true;
     if (comments.length === 0) {
       void send(text);
@@ -460,6 +464,7 @@ export function ChatView(props: {
           </ul>
         )}
         <ReviewSummary review={review} />
+        {typesModel && <FieldError id={`${list}-model`}>{t("chat:composer.chooseModel")}</FieldError>}
         <Textarea
           ref={field}
           aria-autocomplete="list"
@@ -526,7 +531,14 @@ export function ChatView(props: {
               {t("chat:composer.stop")}
             </Button>
           ) : (
-            <Button small type="submit" variant="primary" purpose="start" className="send" disabled={!ready || nothing}>
+            <Button
+              small
+              type="submit"
+              variant="primary"
+              purpose="start"
+              className="send"
+              disabled={!ready || nothing || typesModel}
+            >
               {t("chat:composer.send")}
             </Button>
           )}

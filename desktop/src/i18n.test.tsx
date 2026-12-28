@@ -133,6 +133,7 @@ test("numbers, messages and texts of persuader follow the language", () => {
 
 test("the user changes the language in the settings of the app", async () => {
   startWith();
+  vi.mocked(api.loadLibrary).mockResolvedValue({ path: "", sources: [], error: null });
   const user = userEvent.setup();
   render(<App />);
   await user.click(await screen.findByRole("button", { name: "This app" }));

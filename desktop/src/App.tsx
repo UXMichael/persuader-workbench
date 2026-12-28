@@ -63,7 +63,6 @@ import { componentLabels, useTexts } from "./i18n";
 import { LOOKS } from "./kinds";
 import { useLibrary, type LibraryState } from "./library";
 import { ModelsView } from "./ModelsView";
-import { addressesOf } from "./providers";
 import { nodeOf, pageOf, pages, splitKey, type Part } from "./sections";
 import { SERVER_START, ServerView } from "./ServerView";
 import { AppSettings, DEFAULTS, SettingsError, SettingsProvider, useSettingsState } from "./settings";
@@ -469,6 +468,7 @@ function Window({ loaded }: { loaded: LoadedSettings }) {
 
   const configChanged = (id: LayerId) => {
     const key = id === "user" ? "" : (project ?? "");
+    if (id === "user") library.refresh();
     setRevisions((current) => ({ ...current, [key]: (current[key] ?? 0) + 1 }));
   };
 
@@ -841,6 +841,7 @@ function Window({ loaded }: { loaded: LoadedSettings }) {
           key={`setup ${project}`}
           project={project}
           snapshot={snapshot}
+          library={library}
           draft={setupDraft}
           saving={saving}
           onChange={setSetupDraft}
@@ -881,6 +882,7 @@ function Window({ loaded }: { loaded: LoadedSettings }) {
           key={`${layer.id}-${revision}`}
           snapshot={snapshot}
           library={library}
+          onOpenLibrary={() => setView("models")}
           extensionProfiles={extensionProfiles(extensions)}
           index={index}
           drafts={drafts}
@@ -980,6 +982,7 @@ const changesOf = (layer: Layer, drafts: Drafts) => diff(layer.values, draftOf(l
 function Editor(props: {
   snapshot: Snapshot;
   library: LibraryState;
+  onOpenLibrary: () => void;
   extensionProfiles: string[];
   index: number;
   drafts: Drafts;
@@ -1048,12 +1051,8 @@ function Editor(props: {
     problems,
     reportInvalid,
     library: props.library,
-    llm: {
-      apiKey: llm["api-key"],
-      apiBase: llm["api-base"],
-      overridden: llm.model !== undefined || snapshot.environment.includes("PERSUADER_MODEL"),
-      addresses: addressesOf(snapshot.layers.find(({ id }) => id === "user")?.values ?? {}),
-    },
+    onOpenLibrary: props.onOpenLibrary,
+    llmModelOverridden: llm.model !== undefined || snapshot.environment.includes("PERSUADER_MODEL"),
   };
 
   const change = (key: string, value: Json | undefined) => {

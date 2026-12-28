@@ -6,6 +6,7 @@ import type { Layer, LayerId, Snapshot } from "./api";
 import { isObject, schema, type JsonObject } from "./config";
 import { Field, Form } from "./fields";
 import { Trans, useTexts } from "./i18n";
+import type { LibraryState } from "./library";
 import { problemsOf, sameProblem } from "./validation";
 
 /**
@@ -59,6 +60,7 @@ const IN_LLM: Record<string, string> = { model: "model", "api-base": "base_url" 
 export function Setup(props: {
   project: string;
   snapshot: Snapshot;
+  library: LibraryState;
   draft: JsonObject;
   saving: boolean;
   onChange: (draft: JsonObject) => void;
@@ -66,7 +68,7 @@ export function Setup(props: {
   onSkip: () => void;
 }) {
   const t = useTexts();
-  const { project, snapshot, draft, saving, onChange, onCreate, onSkip } = props;
+  const { project, snapshot, library, draft, saving, onChange, onCreate, onSkip } = props;
   const [index, setIndex] = useState(0);
   // Below the Git root there are two places for the file, the root comes first.
   const places = snapshot.layers.filter((layer) => layer.id !== "user");
@@ -88,7 +90,7 @@ export function Setup(props: {
   const problems = problemsOf(user, draft, environment)
     .filter((problem) => !inherited.some((other) => sameProblem(problem, other)))
     .map((problem) => ({ ...problem, quiet: false }));
-  const context = { environment, shared: true, problems, reportInvalid: () => {} };
+  const context = { environment, shared: true, problems, reportInvalid: () => {}, library };
 
   const next = () => {
     if (problems.length > 0 || saving) return;

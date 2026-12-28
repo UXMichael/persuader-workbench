@@ -87,7 +87,6 @@ fn main() {
             library::load_library,
             library::save_model,
             library::save_profile,
-            llm::list_models,
             llm::list_providers,
             review::review_message,
             servers::cancel_connect,

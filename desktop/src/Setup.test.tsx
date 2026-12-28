@@ -33,6 +33,15 @@ beforeEach(() => {
   startWith({ project: "/project" });
   vi.mocked(api.guardClose).mockResolvedValue(() => {});
   vi.mocked(api.stopAgent).mockResolvedValue();
+  vi.mocked(api.loadLibrary).mockResolvedValue({
+    path: "",
+    sources: [{ id: "work", kind: "profile", name: "Work" } as api.ModelSource],
+    error: null,
+  });
+  vi.mocked(api.libraryModels).mockResolvedValue({
+    models: [{ id: "work/x", name: "x", own: null, values: {} }],
+    problem: null,
+  });
 });
 afterEach(cleanup);
 
@@ -54,16 +63,17 @@ test("the setup writes only what was chosen, and only at the end", async () => {
   await screen.findByRole("heading", { name: "Set up this repository" });
   expect(screen.queryByRole("button", { name: "Chat" })).toBeNull();
   await go("Next");
-  const model = screen.getByRole<HTMLInputElement>("textbox", { name: "model" });
+  const model = screen.getByRole<HTMLInputElement>("combobox", { name: "model" });
   expect(model.placeholder).toBe("openai/base");
-  await user.type(model, "ollama/x{Enter}");
+  await user.type(model, "work{Enter}");
+  await go("Next");
   await user.selectOptions(screen.getByRole("combobox", { name: "auto-commits" }), "Off");
   await go("Back");
-  expect(screen.getByRole<HTMLInputElement>("textbox", { name: "model" }).value).toBe("ollama/x");
+  expect(screen.getByRole<HTMLInputElement>("combobox", { name: "model" }).value).toBe("work/x");
   for (let step = 0; step < 3; step++) await go("Next");
   expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Review and create" }));
   const rows = within(screen.getByRole("table"));
-  expect(rows.getByText('"ollama/x"')).toBeTruthy();
+  expect(rows.getByText('"work/x"')).toBeTruthy();
   expect(rows.getByText("false")).toBeTruthy();
   expect(api.saveConfig).not.toHaveBeenCalled();
 
@@ -75,7 +85,7 @@ test("the setup writes only what was chosen, and only at the end", async () => {
       "project",
       [
         { kind: "set", path: ["$schema"], value: schema.$id },
-        { kind: "set", path: ["model"], value: "ollama/x" },
+        { kind: "set", path: ["model"], value: "work/x" },
         { kind: "set", path: ["auto-commits"], value: false },
       ],
     ],

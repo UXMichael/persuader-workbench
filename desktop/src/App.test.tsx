@@ -21,7 +21,6 @@ vi.mock("./api", () => ({
   setProfile: vi.fn(),
   saveConfig: vi.fn(),
   listProviders: vi.fn(() => Promise.resolve([{ name: "openai", label: "OpenAI" }])),
-  listModels: vi.fn(() => Promise.resolve(["gpt-a", "gpt-b"])),
   startAgent: vi.fn(),
   stopAgent: vi.fn(() => Promise.resolve()),
   stopAgents: vi.fn(() => Promise.resolve()),
@@ -82,8 +81,20 @@ beforeEach(() => {
   vi.mocked(api.lastChange).mockResolvedValue(null);
   vi.mocked(api.listSessions).mockResolvedValue([]);
   vi.mocked(api.listWorktrees).mockResolvedValue({ problem: null, worktrees: [] });
+  vi.mocked(api.loadLibrary).mockResolvedValue({ path: "", sources: [work], error: null });
+  vi.mocked(api.libraryModels).mockResolvedValue({
+    models: ["work/a", "work/b"].map((id) => ({ id, name: id.slice(5), own: null, values: {} })),
+    problem: null,
+  });
 });
 afterEach(cleanup);
+
+const work = { id: "work", kind: "profile", name: "Work" } as api.ModelSource;
+/** Sets the model in the field at `path`. */
+async function choose(path: string, model: string) {
+  await user.click(field(path).getByRole("combobox"));
+  await user.click(await field(path).findByRole("option", { name: new RegExp(model) }));
+}
 
 /** Renders the app with these files; saving returns them unchanged. */
 async function open(layers: api.Layer[], environment: string[] = [], more: Partial<api.Settings> = {}) {
@@ -253,26 +264,76 @@ test("the side panel offers only what the agent supports", async () => {
   expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["Files"]);
 });
 
-test("a provider without a model cannot be saved", async () => {
-  await open([layer("user", { model: "top" })]);
-  await go("Provider");
-  await user.type(field("llm.provider").getByRole("combobox"), "open{Enter}");
-  expect(field("llm.model").getByText("Choose a model.")).toBeTruthy();
+test("a model is only chosen from the library, typed text is dropped", async () => {
+  const agents = { a: { prompt: "x", model: "work/a" } };
+  await open([layer("user", { model: "work/a", llm: { model: "work/a" }, team: { agents } })]);
+  for (const [page, path] of [
+    [/^Model/, "model"],
+    [/^Model/, "editor-model"],
+    [/^Provider/, "llm.model"],
+    [/^AI Team members/, "team.agents.a.model"],
+  ] as const) {
+    await user.click(within(screen.getByRole("navigation", { name: "Settings" })).getByRole("button", { name: page }));
+    const input = field(path).getByRole<HTMLInputElement>("combobox");
+    const before = input.value;
+    await user.clear(input);
+    await user.type(input, "lemonade/a{Enter}");
+    await user.tab();
+    expect(input.value).toBe(before);
+    expect(screen.getByText("No unsaved changes")).toBeTruthy();
+    await choose(path, "work/b");
+    expect(input.value).toBe("work/b");
+    await user.click(screen.getByRole("button", { name: "Discard" }));
+  }
+});
+
+test("a model that is not in the library stays, is marked and can be replaced", async () => {
+  await open([layer("user", { model: "lemonade/a", stream: true })]);
+  const model = field("model");
+  expect(await model.findByText(/lemonade\/a is not among your models/)).toBeTruthy();
+  // It does not keep the user from saving something else.
+  await go("Conversation");
+  await user.click(field("stream").getByRole("button", { name: "Reset stream" }));
   await go("Save");
-  expect(api.saveConfig).not.toHaveBeenCalled();
-  // The option `model` wins, so the choice here would have no effect.
-  expect(field("llm.model").getByText("overridden by the model option")).toBeTruthy();
-  await user.type(await field("llm.model").findByRole("combobox"), "b{Enter}");
+  expect(api.saveConfig).toHaveBeenCalledWith(null, "user", [{ kind: "remove", path: ["stream"] }]);
+  await go("Model");
+  await user.click(field("model").getByRole("button", { name: "Use work/a" }));
+  expect(field("model").queryByText(/is not among your models/)).toBeNull();
   await go("Save");
-  expect(api.saveConfig).toHaveBeenCalledWith(null, "user", [
-    { kind: "set", path: ["llm"], value: { model: "openai/gpt-b" } },
+  expect(api.saveConfig).toHaveBeenLastCalledWith(null, "user", [
+    { kind: "set", path: ["model"], value: "work/a" },
   ]);
 });
 
-test("the model falls back to llm.model", async () => {
+test("a provider that is only named by a wrong prefix leads to the same model elsewhere", async () => {
+  const lemonade = { id: "lemonade", kind: "config", name: "Lemonade" } as api.ModelSource;
+  vi.mocked(api.loadLibrary).mockResolvedValue({ path: "", sources: [lemonade, work], error: null });
+  vi.mocked(api.libraryModels).mockImplementation(async (source) =>
+    source === "work"
+      ? { models: [{ id: "work/a", name: "a", own: null, values: {} }], problem: null }
+      : { models: [], problem: "refused" },
+  );
+  await open([layer("user", { model: "lemonade/a" })]);
+  expect(await field("model").findByText(/another source has this one. refused/)).toBeTruthy();
+  await user.click(field("model").getByRole("button", { name: "Use work/a" }));
+  expect(field("model").getByRole<HTMLInputElement>("combobox").value).toBe("work/a");
+});
+
+test("without any model the field leads to the library", async () => {
+  vi.mocked(api.loadLibrary).mockResolvedValue({ path: "", sources: [], error: null });
+  await open([layer("user", {})]);
+  expect(await field("model").findByText(/There is no model yet/)).toBeTruthy();
+  await user.click(field("model").getByRole("button", { name: "Open “Models”" }));
+  expect(await screen.findByRole("heading", { name: "All models" })).toBeTruthy();
+});
+
+test("the option model wins over llm.model, which it falls back to", async () => {
   await open([layer("user", { llm: { model: "openai/x" } })]);
   expect(field("model").getByText("from llm.model")).toBeTruthy();
-  expect(field("model").getByRole<HTMLInputElement>("textbox").placeholder).toBe("openai/x");
+  expect(field("model").getByRole<HTMLInputElement>("combobox").placeholder).toBe("openai/x");
+  await choose("model", "work/b");
+  await go("Provider");
+  expect(field("llm.model").getByText("overridden by the model option")).toBeTruthy();
 });
 
 test("a value can be reset to the inherited one", async () => {
@@ -412,7 +473,7 @@ test("shows what overrides a value and warns about secrets in project files", as
 test("a failed save keeps the changes and shows the reason", async () => {
   await open([layer("user", {})]);
   vi.mocked(api.saveConfig).mockRejectedValue("disk full");
-  await user.type(field("model").getByRole("textbox"), "x");
+  await choose("model", "work/b");
   await go("Save");
   await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("disk full"));
   expect(screen.getByText("1 unsaved change")).toBeTruthy();
@@ -435,7 +496,7 @@ test("the agent starts on request and offers a restart after a config change", a
   vi.mocked(api.startAgent).mockResolvedValue(info);
   await go("Start agent");
   expect(await screen.findByText("persuader 0.8.1")).toBeTruthy();
-  await user.type(field("model").getByRole("textbox"), "x");
+  await choose("model", "work/b");
   await go("Save");
   await go("Restart agent");
   expect(api.startAgent).toHaveBeenCalledTimes(2);
@@ -1040,7 +1101,6 @@ test("a chat that cannot be opened does not block the next start", async () => {
 });
 
 test("the model is changed for the open chat, also by a command", async () => {
-  vi.mocked(api.loadLibrary).mockResolvedValue({ path: "", sources: [], error: null });
   const report = await chat({ favoriteModels: ["work/b"] });
   const picker = screen.getByRole<HTMLInputElement>("combobox", { name: "Model" });
   expect(picker.value).toBe("openai/gpt-a");
@@ -1052,6 +1112,16 @@ test("the model is changed for the open chat, also by a command", async () => {
   const configOptions = [{ id: "model", currentValue: "work/c" }];
   report({ type: "update", update: { sessionUpdate: "config_option_update", configOptions } });
   expect(picker.value).toBe("work/c");
+
+  // With a name, the command would set any model.
+  vi.mocked(api.sendPrompt).mockClear();
+  const message = screen.getByRole("textbox", { name: "Message" });
+  await user.type(message, "/model lemonade/x{Enter}");
+  expect(screen.getByText("Choose the model in the list below.")).toBeTruthy();
+  expect(api.sendPrompt).not.toHaveBeenCalled();
+  await user.clear(message);
+  await user.type(message, "/model{Enter}");
+  expect(api.sendPrompt).toHaveBeenCalled();
 });
 
 test("the agent profile is chosen for the open chat and brings its mode and model", async () => {
@@ -1083,19 +1153,10 @@ test("the agent profile is chosen for the open chat and brings its mode and mode
 });
 
 test("a profile gets rules and a model, and the chat can start with it", async () => {
-  const source = { id: "work", name: "Work" } as api.ModelSource;
-  vi.mocked(api.loadLibrary).mockResolvedValue({ path: "", sources: [source], error: null });
-  vi.mocked(api.libraryModels).mockResolvedValue({
-    models: [{ id: "work/b" } as api.LibraryModel],
-    problem: null,
-  });
   await open([layer("user", {}), layer("project", {})]);
   await go("Agent profiles");
   await user.type(field("profiles").getByLabelText("New name"), "reviewer{Enter}");
-  // A list instead of free text, once the servers have answered.
-  await user.click(field("profiles.reviewer.model").getByRole("textbox"));
-  await user.click(await field("profiles.reviewer.model").findByRole("combobox"));
-  await user.click(await screen.findByRole("option", { name: /work\/b/ }));
+  await choose("profiles.reviewer.model", "work/b");
   await user.click(field("profiles.reviewer.approvals").getByText("approvals"));
   const rule = field("profiles.reviewer.approvals.tools").getByLabelText<HTMLSelectElement>("edit_file");
   expect(rule.options[0]!.text).toBe("As without the profile");
