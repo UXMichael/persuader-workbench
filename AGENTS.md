@@ -98,6 +98,11 @@ pnpm storybook                      # all components; pnpm build-storybook for a
 - Texts are never in the code, but in `desktop/src/locales/en/` and `de/`. English texts that come from persuader
   have their translation in `locales/de/sources/`; `src/i18n.test.tsx` fails when one is missing, for example
   after `core/` moved.
+- The skill `modern-web-guidance` (`.claude/skills/`, by Google Chrome) helps with HTML, CSS and browser APIs. Glut and
+  the rules here come first: what it suggests becomes part of a Glut component with its tokens, without new
+  dependencies or polyfills, and within the CSP. The pages run in WebView2, WKWebView and WebKitGTK, so
+  use what is not "Baseline Widely available" only with a fallback. Never edit its files; `npx skills update -p` updates
+  them. `.mwgrc` keeps its telemetry off, which would send the search words to Google.
 - New config options appear by themselves on the page "Other"; `src/sections.ts` puts them on a better one. Rules
   across keys that persuader checks at startup go into `rules` in `src/validation.ts`.
 
