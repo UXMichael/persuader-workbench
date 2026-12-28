@@ -100,6 +100,10 @@ missing is in [the plan](../docs/gui-implementation-plan.md).
   knowledge areas: choosing one limits the list and the search, and added files go there. Agent profiles and
   agents of a team are limited to areas with `knowledge` in the settings.
 
+  The tab "From the server" connects areas with topics of a persuader-server, also without a running agent. It
+  loads what is new when it opens. Changes of the user go to the server only when they upload them there, document by
+  document, and what was changed on both sides is for them to settle. Notes and all other documents stay local.
+
 - Offers the slash commands of the terminal when a message starts with `/`, except `/run`, `/test`,
   `/git`, `/brave` and `/exit`. Enter or Tab completes the name, Enter then sends it.
 

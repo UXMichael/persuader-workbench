@@ -216,7 +216,12 @@ export function TaskView(props: {
           onClose={() => setTerminal("closed")}
         />
       )}
-      <KnowledgeView agent={agent} hidden={!active || area !== "knowledge"} />
+      <KnowledgeView
+        agent={agent}
+        workspace={task.project}
+        folder={folder}
+        hidden={!active || area !== "knowledge"}
+      />
       <TeamView agent={agent} hidden={!active || area !== "team"} onSettings={props.onTeamSettings} />
     </div>
   );

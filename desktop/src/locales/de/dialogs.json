@@ -22,5 +22,11 @@
     "text_other": "{{count}} Agenten arbeiten noch. Sie stoppen mitten in ihren Antworten.",
     "confirm": "Stoppen",
     "cancel": "Weiterarbeiten"
+  },
+  "theirs": {
+    "title": "Durch die Fassung des Servers ersetzen?",
+    "text_one": "Ihre Fassung von 1 Dokument geht verloren.",
+    "text_other": "Ihre Fassung von {{count}} Dokumenten geht verloren.",
+    "confirm": "Ersetzen"
   }
 }

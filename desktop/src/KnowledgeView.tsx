@@ -1,5 +1,6 @@
 // What the model knows beyond the code: memory notes and documents. Both are
 // read again when the view opens and after each answer, which may add notes.
+// TopicsView.tsx has the documents of persuader-servers.
 import {
   Badge,
   Button,
@@ -42,6 +43,8 @@ import {
 import { visible } from "./chat";
 import { isArea } from "./config";
 import { formatNumber, t, useTexts } from "./i18n";
+import { useSettings } from "./settings";
+import { TopicsView } from "./TopicsView";
 
 const scopeOptions = () =>
   (["project", "user"] as const).map((value) => ({ value, label: t(`scope.${value}`) }));
@@ -544,24 +547,20 @@ export function DocumentList({
 }
 
 /** Stays mounted while hidden, so that a half-written note is not lost. */
-export function KnowledgeView({ agent, hidden }: { agent: Agent; hidden: boolean }) {
+export function KnowledgeView(props: {
+  agent: Agent;
+  workspace: string;
+  /** Where the task works: the workspace or a worktree of it. */
+  folder: string;
+  hidden: boolean;
+}) {
+  const { agent, workspace, folder, hidden } = props;
   const t = useTexts();
+  const { settings } = useSettings();
   const { task, status, busy } = agent;
-  const [tab, setTab] = useState<"notes" | "documents">("notes");
-  if (status.state !== "ready") {
-    return (
-      <main hidden={hidden}>
-        <p>{t("knowledge:needsAgent")}</p>
-      </main>
-    );
-  }
-  if (!status.memory || !status.docs) {
-    return (
-      <main hidden={hidden}>
-        <p>{t("knowledge:tooOld", { version: status.version })}</p>
-      </main>
-    );
-  }
+  const [tab, setTab] = useState<"notes" | "documents" | "topics">("notes");
+  const ready = status.state === "ready";
+  const usable = ready && status.memory && status.docs;
   return (
     <main className="knowledge" hidden={hidden}>
       <Segment
@@ -569,16 +568,30 @@ export function KnowledgeView({ agent, hidden }: { agent: Agent; hidden: boolean
         options={[
           { value: "notes", label: t("knowledge:notes") },
           { value: "documents", label: t("knowledge:documents") },
+          { value: "topics", label: t("knowledge:topics.title") },
         ]}
         value={tab}
         onChange={setTab}
       />
-      {busy && <p className="origin">{t("knowledge:busy")}</p>}
-      <section aria-label={t("knowledge:notes")} hidden={tab !== "notes"}>
-        <Notes task={task} active={!hidden && tab === "notes"} busy={busy} />
-      </section>
-      <section aria-label={t("knowledge:documents")} hidden={tab !== "documents"}>
-        <DocumentList task={task} active={!hidden && tab === "documents"} busy={busy} />
+      {tab !== "topics" && !ready && <p>{t("knowledge:needsAgent")}</p>}
+      {tab !== "topics" && ready && !usable && <p>{t("knowledge:tooOld", { version: status.version })}</p>}
+      {usable && (
+        <>
+          {busy && tab !== "topics" && <p className="origin">{t("knowledge:busy")}</p>}
+          <section aria-label={t("knowledge:notes")} hidden={tab !== "notes"}>
+            <Notes task={task} active={!hidden && tab === "notes"} busy={busy} />
+          </section>
+          <section aria-label={t("knowledge:documents")} hidden={tab !== "documents"}>
+            <DocumentList task={task} active={!hidden && tab === "documents"} busy={busy} />
+          </section>
+        </>
+      )}
+      <section aria-label={t("knowledge:topics.title")} hidden={tab !== "topics"}>
+        <TopicsView
+          project={folder}
+          assigned={settings.workspaceProjects[workspace]}
+          active={!hidden && tab === "topics"}
+        />
       </section>
     </main>
   );

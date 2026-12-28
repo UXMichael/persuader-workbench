@@ -34,7 +34,7 @@ desktop/              the app, see desktop/README.md
                       markdown.tsx (untrusted Markdown), review.tsx (comments on changes), usage.tsx and
                       UsageView.tsx (tokens, costs), TerminalPanel.tsx, SidePanel.tsx (files, undo, chats),
                       tasks.tsx (parallel tasks, worktrees), Setup.tsx (creates a project's config),
-                      ModelsView.tsx + library.tsx, KnowledgeView.tsx, TeamView.tsx, WorkspacesView.tsx,
+                      ModelsView.tsx + library.tsx, KnowledgeView.tsx, TopicsView.tsx (areas synced with a server), TeamView.tsx, WorkspacesView.tsx,
                       serverProjects.tsx (which project on the server a workspace belongs to),
                       boards.ts (starts a team when its board has work) + BoardsView.tsx, ExtensionsView.tsx,
                       DashboardView.tsx (workbench with the user's work items and boards of the server),
@@ -43,7 +43,7 @@ desktop/              the app, see desktop/README.md
   src-tauri/src/      agent.rs (runs a `persuader --acp` per task, ACP client), config.rs (config files), llm.rs
                       (providers and model lists of liter-llm), library.rs (`models.json`), settings.rs
                       (`gui.json`), worktrees.rs, terminal.rs (a shell per task), review.rs (words the comments),
-                      boards.rs, extensions.rs, usage.rs, servers.rs (sign-in and requests to persuader-servers)
+                      boards.rs, extensions.rs, usage.rs, servers.rs (sign-in and requests to persuader-servers), topics.rs (syncs knowledge with them)
 packages/glut/        `@uxmichael/glut`: React components of the design system Glut with Storybook, also for other
                       applications, see packages/glut/README.md
 packages/projects/    `@uxmichael/persuader-projects`: the pages of a persuader-server for portfolios, programmes,
@@ -116,6 +116,7 @@ pnpm storybook                      # all components; pnpm build-storybook for a
 - Model output is untrusted: no raw HTML, no images, links only in the browser. Do not loosen the CSP.
 - Removing a worktree (`worktrees.rs`) must never lose uncommitted work without the user's confirmation: it
   needs the token of the state the user has seen.
+- Documents go to a persuader-server only by a click of the user that names them (`TopicsView.tsx`).
 - Only the user moves a work item to Done.
 - `models.json` and config files never hold an API key, only the name of its environment variable. Never commit
   secrets.

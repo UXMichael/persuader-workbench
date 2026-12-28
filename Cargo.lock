@@ -3171,13 +3171,13 @@ dependencies = [
  "persuader-config",
  "serde",
  "serde_json",
- "sha2 0.10.9",
+ "sha2 0.11.3",
 ]
 
 [[package]]
 name = "persuader-client"
-version = "0.4.0"
-source = "git+https://github.com/UXMichael/persuader-server?rev=84db16b8c19f9b9986461974c53cda254d777509#84db16b8c19f9b9986461974c53cda254d777509"
+version = "0.5.0"
+source = "git+https://github.com/UXMichael/persuader-server?rev=18fcf5cf2b2c27234a0f7336d19cb06bee8c7184#18fcf5cf2b2c27234a0f7336d19cb06bee8c7184"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
@@ -3209,7 +3209,7 @@ dependencies = [
 
 [[package]]
 name = "persuader-desktop"
-version = "0.20.0"
+version = "0.21.0"
 dependencies = [
  "anyhow",
  "chrono",
@@ -3239,7 +3239,7 @@ dependencies = [
  "persuader-config",
  "serde",
  "serde_json",
- "sha2 0.10.9",
+ "sha2 0.11.3",
 ]
 
 [[package]]
@@ -3258,7 +3258,7 @@ dependencies = [
 [[package]]
 name = "persuader-package"
 version = "0.1.0"
-source = "git+https://github.com/UXMichael/persuader-server?rev=84db16b8c19f9b9986461974c53cda254d777509#84db16b8c19f9b9986461974c53cda254d777509"
+source = "git+https://github.com/UXMichael/persuader-server?rev=18fcf5cf2b2c27234a0f7336d19cb06bee8c7184#18fcf5cf2b2c27234a0f7336d19cb06bee8c7184"
 dependencies = [
  "anyhow",
  "base64 0.22.1",

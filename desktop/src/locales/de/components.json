@@ -1,4 +1,10 @@
 {
+  "changeList": {
+    "added": "Neu",
+    "changed": "Geändert",
+    "deleted": "Gelöscht",
+    "all": "{{selected}} von {{total}} ausgewählt"
+  },
   "diff": {
     "newFile": "neue Datei",
     "tooLarge": "Zu viele Änderungen für einen Vergleich.",

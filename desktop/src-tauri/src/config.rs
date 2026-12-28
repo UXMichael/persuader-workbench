@@ -104,7 +104,7 @@ pub fn ensure_project(project: &Path) -> Result<()> {
     Ok(())
 }
 
-fn git_root(project: &Path) -> Option<&Path> {
+pub fn git_root(project: &Path) -> Option<&Path> {
     // A file in worktrees and submodules, else a folder.
     project.ancestors().find(|path| path.join(".git").exists())
 }
