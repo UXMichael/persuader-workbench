@@ -60,6 +60,7 @@ const config = {
 beforeEach(() => {
   vi.clearAllMocks();
   startWith({ project: "/project" });
+  vi.mocked(api.loadLibrary).mockResolvedValue({ path: "", sources: [], error: null });
   vi.mocked(api.guardClose).mockResolvedValue(() => {});
   vi.mocked(api.listExtensions).mockResolvedValue({ installed: [], problems: [], catalog: [], sources: {} });
   vi.mocked(api.listWorktrees).mockResolvedValue({ worktrees: [], problem: null });

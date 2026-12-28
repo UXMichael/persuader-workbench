@@ -17,6 +17,10 @@ export function startWith(start: Partial<api.Settings> = {}) {
     ...start,
   };
   vi.mocked(api.listBoards).mockResolvedValue({ boards: [], problems: [] });
+  // The settings ask for it; a test with models has set its own.
+  if (vi.isMockFunction(api.loadLibrary) && !vi.mocked(api.loadLibrary).getMockImplementation()) {
+    vi.mocked(api.loadLibrary).mockResolvedValue({ path: "", sources: [], error: null });
+  }
   vi.mocked(api.loadSettings).mockImplementation(async () => ({
     path: "/gui.json",
     settings,

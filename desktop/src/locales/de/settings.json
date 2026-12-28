@@ -86,26 +86,21 @@
     "other": "Anderes Werkzeug, z. B. server/*"
   },
   "model": {
-    "provider": "Anbieter",
-    "providerHint": "Wer das Modell ausführt: Ihre eigenen Einträge unter providers weiter unten oder ein Anbieter, den liter-llm mitbringt.",
-    "modelHint": "Das Modell dieses Anbieters. Ohne Anbieter: eine vollständige ID (Anbieter/Modell) oder ein Alias von persuader, etwa sonnet.",
+    "hint": {
+      "main": "Das Hauptmodell, ausgewählt aus Ihren Modellen. Es hat Vorrang vor llm.model.",
+      "editor": "Das Modell, das im Modus Architekt den Plan umsetzt. Nicht gesetzt: passend zum Hauptmodell.",
+      "llm": "Das Modell dieser Verbindung, ausgewählt aus Ihren Modellen. Ein Profil bringt Adresse und API-Schlüssel selbst mit.",
+      "agent": "Das Modell dieses Agenten, ausgewählt aus Ihren Modellen. Nicht gesetzt: das Hauptmodell.",
+      "profile": "Das Modell dieses Profils, ausgewählt aus Ihren Modellen. Nicht gesetzt: das Modell des Chats."
+    },
     "option": "die Option model",
-    "custom": "eigener",
-    "needsPrefixes": "braucht model_prefixes",
-    "searchProviders": "Anbieter suchen",
-    "searchModels": "Modelle suchen",
-    "default": "Standardmodell",
-    "name": "Modellname",
-    "providersFailed": "Die mitgelieferten Anbieter konnten nicht gelesen werden: {{reason}}",
-    "askFirst": "Dieser Arbeitsbereich nennt den Server {{server}}. Beim Abfragen seiner Modelle wird ihm Ihr API-Schlüssel gesendet, falls vorhanden.",
-    "loading": "Modelle werden geladen…",
-    "failed": "Die Modelle konnten nicht geladen werden, geben Sie den Namen ein. {{reason}}",
-    "noList": "Dieser Anbieter hat keine Modellliste, geben Sie den Namen ein.",
-    "missing": "{{name}} ist nicht unter den {{total}} Modellen.",
-    "missingFrom": "{{name}} ist nicht unter den {{total}} Modellen von {{server}}.",
-    "listed": "{{total}} Modelle",
-    "listedFrom": "{{total}} Modelle von {{server}}",
-    "load": "Modelle laden",
-    "reload": "Modelle neu laden"
+    "search": "Modelle suchen",
+    "unlisted": "{{model}} gehört nicht zu Ihren Modellen. Der Eintrag bleibt, bis Sie ein anderes wählen.",
+    "noAnswer": "{{source}} nennt seine Modelle gerade nicht: {{reason}}",
+    "elsewhere": "{{source}} nennt seine Modelle gerade nicht, eine andere Quelle hat dieses Modell. {{reason}}",
+    "unreadable": "Ihre Modelle konnten nicht geladen werden: {{reason}}",
+    "empty": "Es gibt noch kein Modell. Legen Sie auf der Seite „Modelle“ ein Profil für Ihren Anbieter an.",
+    "use": "{{model}} verwenden",
+    "openLibrary": "„Modelle“ öffnen"
   }
 }

@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import * as api from "./api";
 import { App } from "./App";
-import { choices, type Row } from "./library";
+import { choices, listingOf, NO_LIBRARY, replacements, rowsOf, type LibraryState, type Row } from "./library";
 import { sorted } from "./ModelsView";
 import { DEFAULTS } from "./settings";
 import { startWith } from "./testing";
@@ -156,13 +156,35 @@ test("models without a value come last in both orders", () => {
   expect(order(true)).toEqual(["1", "3", "2"]);
 });
 
+const state = (lists: Record<string, api.SourceModels>, sources = [local, work]): LibraryState => ({
+  ...NO_LIBRARY,
+  library: { ...library, sources },
+  models: lists,
+});
+const listed = (...ids: string[]): api.SourceModels => ({ models: ids.map((id) => model(id)), problem: null });
+const silent: api.SourceModels = { models: [], problem: "no answer" };
+
 test("the chat offers favorites first, no hidden models and always the one in use", () => {
-  const row = (id: string, state: Partial<Row> = {}) =>
-    ({ ...model(id), source: work, favorite: false, hidden: false, ...state }) as Row;
-  const rows = [row("work/a"), row("work/b", { favorite: true }), row("work/c", { hidden: true })];
-  const settings = { ...DEFAULTS, favoriteModels: ["work/b"], hiddenModels: ["work/c"] };
-  const offered = choices(rows, settings, "other/x").map(({ value }) => value);
-  expect(offered).toEqual(["other/x", "work/b", "work/a"]);
+  const models = state({ work: listed("work/a", "work/b", "work/c"), lemonade: silent });
+  // A favorite of a server that does not answer stays, one that no source has is no choice.
+  const favoriteModels = ["work/b", "lemonade/x", "gone/x", "work/gone"];
+  const settings = { ...DEFAULTS, favoriteModels, hiddenModels: ["work/c"] };
+  const offered = choices(models, settings, "other/x").map(({ value }) => value);
+  expect(offered).toEqual(["other/x", "work/b", "lemonade/x", "work/a"]);
+});
+
+test("a model with the wrong prefix is found in the other sources", () => {
+  const find = (id: string, models: LibraryState) => {
+    const listing = listingOf(id, models);
+    return [listing.state, replacements(id, listing, rowsOf(models, DEFAULTS))];
+  };
+  const lists = { work: listed("work/Qwen"), lemonade: silent };
+  expect(find("lemonade/qwen", state(lists))).toEqual(["unknown", ["work/Qwen"]]);
+  expect(find("lemonade/qwen", state(lists, [work]))).toEqual(["unlisted", ["work/Qwen"]]);
+  expect(find("work/Qwen", state(lists))).toEqual(["listed", []]);
+  // A profile that is only offline is right, whatever others offer.
+  expect(find("work/y", state({ work: silent, lemonade: listed("lemonade/y") }))).toEqual(["unknown", []]);
+  expect(find("work/y", state({ lemonade: listed("lemonade/y") }))).toEqual(["loading", []]);
 });
 
 test("the theme is a setting of the app", async () => {

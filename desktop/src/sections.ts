@@ -261,10 +261,8 @@ export const pages: Page[] = [
 
 /** The page with the field at `path`; for a whole object the first one that shows a part of it. */
 export function pageOf(path: string): Page | undefined {
-  // The provider and the model share the key `llm.model`.
-  const at = path === "llm.provider" ? "llm.model" : path;
   return (
-    pages.find((page) => keysOf(page).some((key) => isWithin(at, key))) ??
-    pages.find((page) => keysOf(page).some((key) => isWithin(key, at)))
+    pages.find((page) => keysOf(page).some((key) => isWithin(path, key))) ??
+    pages.find((page) => keysOf(page).some((key) => isWithin(key, path)))
   );
 }

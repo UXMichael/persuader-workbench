@@ -1,5 +1,5 @@
-//! Commands behind the provider and model fields of the settings: which
-//! providers liter-llm knows and which models one of them offers.
+//! Which providers liter-llm knows and which models one of them offers, for the
+//! model library.
 //!
 //! This asks liter-llm directly instead of the agent, because a model has to be
 //! chosen before the agent can start. The CLI is built from the same lock file,
@@ -44,19 +44,7 @@ pub fn list_providers() -> Result<Vec<Provider>, String> {
     Ok(providers)
 }
 
-/// The models the provider of `config` offers, `None` if it has no list of
-/// them. `main` says that `config` is the top-level `llm` object, to which the
-/// environment variables of the CLI apply.
-#[tauri::command]
-pub async fn list_models(mut config: LlmConfig, main: bool) -> Result<Option<Vec<String>>, String> {
-    if main {
-        let set = |name| std::env::var(name).ok().filter(|value| !value.is_empty());
-        config.api_key = set("PERSUADER_API_KEY").or(config.api_key);
-        config.base_url = set("PERSUADER_API_BASE").or(config.base_url);
-    }
-    models(config).await
-}
-
+/// The models the provider of `config` offers, `None` if it has no list of them.
 pub async fn models(mut config: LlmConfig) -> Result<Option<Vec<String>>, String> {
     config.max_retries = Some(0);
     config.connect_timeout_secs = Some(CONNECT_TIMEOUT_SECS);

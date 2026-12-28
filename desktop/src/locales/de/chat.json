@@ -62,7 +62,8 @@
     "mode": "Modus",
     "model": "Modell",
     "stop": "Stopp",
-    "send": "Senden"
+    "send": "Senden",
+    "chooseModel": "Wählen Sie das Modell unten in der Liste."
   },
   "model": {
     "inUse": "In Verwendung",

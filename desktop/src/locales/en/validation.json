@@ -20,7 +20,6 @@
   "quoted": "“{{text}}”",
   "enter": "Enter {{keys}}.",
   "json": "This is not valid JSON yet.",
-  "chooseModel": "Choose a model.",
   "team": {
     "lead": "Team mode needs a team lead.",
     "member": "Team mode needs at least one member.",

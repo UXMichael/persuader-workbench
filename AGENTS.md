@@ -28,8 +28,7 @@ core/                 submodule UXMichael/persuader at a fixed commit. Used from
 desktop/              the app, see desktop/README.md
   scripts/            core.mjs (how the agent is built), dev.mjs (`pnpm tauri dev`), bundle.mjs (`pnpm bundle`)
   src/                config.ts (schema, diff), validation.ts (Zod schema built from the JSON Schema, rules across
-                      keys), fields.tsx (form generated from the schema), model.tsx + providers.ts (provider and
-                      model of an `llm` object), sections.ts (settings pages by topic), App.tsx, api.ts (all calls
+                      keys), fields.tsx (form generated from the schema), sections.ts (settings pages by topic), App.tsx, api.ts (all calls
                       of the Rust side), agent.tsx (agent state), chat.ts (events -> conversation), ChatView.tsx,
                       markdown.tsx (untrusted Markdown), review.tsx (comments on changes), usage.tsx and
                       UsageView.tsx (tokens, costs), TerminalPanel.tsx, SidePanel.tsx (files, undo, chats),
@@ -110,6 +109,8 @@ pnpm storybook                      # all components; pnpm build-storybook for a
   dependencies or polyfills, and within the CSP. The pages run in WebView2, WKWebView and WebKitGTK, so
   use what is not "Baseline Widely available" only with a fallback. Never edit its files; `npx skills update -p` updates
   them. `.mwgrc` keeps its telemetry off, which would send the search words to Google.
+- Models are only chosen from the library (`LibraryModelInput`, `ModelPicker` in `src/library.tsx`), never typed. A
+  config key that names a model belongs into `modelUse` in `src/fields.tsx`.
 - New config options appear by themselves on the page "Other"; `src/sections.ts` puts them on a better one. Rules
   across keys that persuader checks at startup go into `rules` in `src/validation.ts`.
 

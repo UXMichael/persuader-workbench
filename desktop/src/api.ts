@@ -40,13 +40,6 @@ export interface Provider {
 
 export const listProviders = () => invoke<Provider[]>("list_providers");
 
-/**
- * The models the provider of an `llm` object offers, null if it has no list.
- * `main`: the top-level object, which the CLI's variables apply to.
- */
-export const listModels = (config: JsonObject, main: boolean) =>
-  invoke<string[] | null>("list_models", { config, main });
-
 /** The app's own settings, `gui.json`; see src-tauri/src/settings.rs. */
 /** A project on a persuader-server. */
 export interface ServerProject {

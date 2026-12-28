@@ -756,9 +756,16 @@ fieldset:disabled {
 }
 
 .model-status {
-  justify-content: space-between;
-  min-height: 32px;
   overflow-wrap: anywhere;
+}
+
+.model-status > .g-notice {
+  margin-top: var(--space-2);
+}
+
+.model-status .row:not(:empty) {
+  flex-wrap: wrap;
+  margin-top: var(--space-2);
 }
 
 .field .g-input.number {

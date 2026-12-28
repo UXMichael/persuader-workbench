@@ -117,7 +117,7 @@ pub fn load_library() -> Result<View, String> {
         Ok(library) => (library, None),
         Err(error) => (Library::default(), Some(message(error))),
     };
-    let config = config_source(&user_config()?, &library);
+    let config = config_sources(&user_config()?, &library);
     let mut sources: Vec<Source> = config.into_iter().map(|(source, _)| source).collect();
     if which::which("claude").is_ok() {
         sources.push(claude_cli());
@@ -182,8 +182,8 @@ pub async fn library_models(
 pub fn save_profile(id: String, profile: Profile, create: bool) -> Result<View, Refused> {
     if create {
         let library = Library::load_user().map_err(message)?;
-        let config = config_source(&user_config()?, &library);
-        if library.profiles.contains_key(&id) || config.is_some_and(|(source, _)| source.id == id) {
+        let config = config_sources(&user_config()?, &library);
+        if library.profiles.contains_key(&id) || config.iter().any(|(source, _)| source.id == id) {
             return Err(Refused {
                 field: Some("id"),
                 message: format!("`{id}` is in use, choose another id."),
@@ -241,9 +241,10 @@ fn claude_cli() -> Source {
     }
 }
 
-/// The provider of the user config and how to reach it. `None` if the config
-/// names no provider of its own.
-fn config_source(config: &Value, library: &Library) -> Option<(Source, LlmConfig)> {
+/// The providers of the user config and how to reach them: the one its model
+/// names, then the user's own entries in `llm.providers`. Those are offered
+/// before a model names them, because models are only chosen from a source.
+fn config_sources(config: &Value, library: &Library) -> Vec<(Source, LlmConfig)> {
     let text = |value: &Value| {
         let text = value.as_str()?.trim();
         (!text.is_empty()).then(|| text.to_string())
@@ -257,10 +258,9 @@ fn config_source(config: &Value, library: &Library) -> Option<(Source, LlmConfig
         .or_else(|| text(&config["api-base"]))
         .or(llm.base_url);
 
-    let own = llm.providers.iter().flatten().map(|own| own.name.clone());
-    let own: Vec<String> = own.collect();
+    let usable = |id: &str| id != CLAUDE_CLI && !library.profiles.contains_key(id);
     let named = [text(&config["model"]), Some(llm.model.clone())];
-    let provider = named.into_iter().flatten().find_map(|model| {
+    let named = named.into_iter().flatten().find_map(|model| {
         let model = resolve_model(&model);
         let provider = match model.split_once('/') {
             Some((provider, _)) => provider.to_string(),
@@ -268,25 +268,48 @@ fn config_source(config: &Value, library: &Library) -> Option<(Source, LlmConfig
             None if model.starts_with("gpt-") || model.starts_with('o') => "openai".to_string(),
             None => return None,
         };
-        (provider != CLAUDE_CLI && !library.profiles.contains_key(&provider)).then_some(provider)
-    })?;
-    let built_in = liter_llm::provider::all_providers().ok()?;
-    let label = built_in
-        .iter()
-        .find(|known| known.name == provider)
-        .map(|known| known.display_name.clone().unwrap_or(known.name.clone()));
-    let name = label.or_else(|| own.contains(&provider).then(|| provider.clone()))?;
-    llm.model = format!("{provider}/");
-    let source = Source {
-        id: provider.clone(),
-        kind: Kind::Config,
-        name,
-        provider,
-        base_url: llm.base_url.clone(),
-        api_key_env: None,
-        key_missing: false,
+        usable(&provider).then_some(provider)
+    });
+    let own = llm.providers.iter().flatten();
+    // The id of a source is the prefix of its models.
+    let prefixed = own.clone().filter(|own| {
+        let prefix = format!("{}/", own.name);
+        own.model_prefixes.contains(&prefix) && usable(&own.name)
+    });
+    let mut ids: Vec<String> = named.into_iter().collect();
+    for own in prefixed {
+        if !ids.contains(&own.name) {
+            ids.push(own.name.clone());
+        }
+    }
+
+    let built_in = liter_llm::provider::all_providers().unwrap_or_default();
+    let name_of = |id: &str| {
+        let known = built_in.iter().find(|known| known.name == id);
+        known
+            .map(|known| known.display_name.clone().unwrap_or(known.name.clone()))
+            .or_else(|| {
+                own.clone()
+                    .any(|own| own.name == id)
+                    .then(|| id.to_string())
+            })
     };
-    Some((source, llm))
+    ids.iter()
+        .filter_map(|id| {
+            let source = Source {
+                id: id.clone(),
+                kind: Kind::Config,
+                name: name_of(id)?,
+                provider: id.clone(),
+                base_url: llm.base_url.clone(),
+                api_key_env: None,
+                key_missing: false,
+            };
+            let mut llm = llm.clone();
+            llm.model = format!("{id}/");
+            Some((source, llm))
+        })
+        .collect()
 }
 
 /// The source with this id and the configuration to ask it for its models.
@@ -311,8 +334,9 @@ fn connection(
             .map_err(message);
         return Ok((source, config));
     }
-    config_source(config, library)
-        .filter(|(source, _)| source.id == id)
+    config_sources(config, library)
+        .into_iter()
+        .find(|(source, _)| source.id == id)
         .map(|(source, config)| (source, Ok(config)))
         .ok_or_else(|| format!("there is no source `{id}`"))
 }
@@ -368,7 +392,11 @@ mod tests {
     #[test]
     fn the_config_names_a_source_unless_a_profile_or_the_cli_does() {
         let library = library(json!({"profiles": {"work": {"provider": "openai"}}}));
-        let id = |config: Value| config_source(&config, &library).map(|(source, _)| source.id);
+        let ids = |config: Value| {
+            let sources = config_sources(&config, &library).into_iter();
+            sources.map(|(source, _)| source.id).collect::<Vec<_>>()
+        };
+        let id = |config: Value| ids(config).into_iter().next();
         assert_eq!(id(json!({"model": "sonnet"})).as_deref(), Some("anthropic"));
         assert_eq!(id(json!({"model": "gpt-4o"})).as_deref(), Some("openai"));
         let local =
@@ -377,6 +405,12 @@ mod tests {
         let custom = json!({"llm": {"model": "mine/x", "providers": [
             {"name": "mine", "base_url": "http://a/v1", "model_prefixes": ["mine/"]}]}});
         assert_eq!(id(custom).as_deref(), Some("mine"));
+        // The user's own providers are there before a model names them.
+        let unused = json!({"llm": {"model": "openai/x", "providers": [
+            {"name": "mine", "base_url": "http://a/v1", "model_prefixes": ["mine/"]},
+            {"name": "gate", "base_url": "http://b/v1", "model_prefixes": ["beta-"]},
+            {"name": "work", "base_url": "http://c/v1", "model_prefixes": ["work/"]}]}});
+        assert_eq!(ids(unused), ["openai", "mine"]);
         for model in ["work/x", "claude-cli/opus", "nobody/x", ""] {
             assert_eq!(id(json!({"model": model})), None, "{model}");
         }
@@ -425,7 +459,7 @@ mod tests {
             "models": {"ai/qwen": {"input_price": 0.4, "output_price": 0.4}},
         }));
         let config = json!({"llm": {"model": "lemonade/qwen", "base_url": "http://lab/v1"}});
-        let (source, _) = config_source(&config, &library).unwrap();
+        let (source, _) = config_sources(&config, &library).remove(0);
         let rows = entries(
             &library,
             &source,

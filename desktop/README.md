@@ -6,12 +6,10 @@ missing is in [the plan](../docs/gui-implementation-plan.md).
 
 - Edits the user config and, with a project open, the configs of the project folder and its Git
   root. Each setting shows where its value comes from and what overrides it.
-- The settings are spread over pages by topic; the search covers all of them. The page "Provider" has
-  a provider field with all chat providers of liter-llm and the custom ones from
-  `providers`, and a model field with the models the provider lists. Both take only entries of the
-  list; without one the model is typed. Both are stored in `llm.model` as `<provider>/<model>`. A
-  server that only a project config names is asked when you press "Load models", because the request
-  carries the API key.
+- The settings are spread over pages by topic; the search covers all of them. Models are
+  chosen from the library on the page "Models" and never typed, everywhere in the app. A model that a config
+  already names but the library does not have stays and is marked; if another source has a model of the same
+  name, a button puts that in its place. In the chat, `/model` with a name is refused for the same reason.
 - Writes only the values you changed; comments and layout of the file stay.
 - The form is generated from `core/config/persuader.conf.schema.json`, so new options appear by themselves
   (on the page "Other" until `src/sections.ts` puts them on another one).
@@ -107,11 +105,11 @@ missing is in [the plan](../docs/gui-implementation-plan.md).
 - Offers the slash commands of the terminal when a message starts with `/`, except `/run`, `/test`,
   `/git`, `/brave` and `/exit`. Enter or Tab completes the name, Enter then sends it.
 
-- "Models" lists the models of the configured provider, of the Claude Code CLI and of your provider
+- "Models" lists the models of the configured provider and the custom ones from `llm.providers`, of the Claude Code CLI and of your provider
   profiles with context window and prices. Profiles, own models and prices are stored in `models.json`
   and work in the terminal, too (see the [README](https://github.com/UXMichael/persuader#model-library-provider-profiles-own-models-and-prices)).
   A profile names the environment variable with its API key, never the key. Stars mark favorites, and
-  hidden models are not offered in the chat.
+  hidden models are not offered as a choice. A model that no server lists is added with "Add model" at its source.
 
 - "Extensions" installs packages of MCP servers, skills, commands, agent profiles and prompts from the
   catalog, a folder, a Git repository or the [persuader-servers](https://github.com/UXMichael/persuader-server) you are
