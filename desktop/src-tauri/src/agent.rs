@@ -22,9 +22,12 @@ use tokio::time::timeout;
 
 /// The ACP version the app speaks.
 const PROTOCOL_VERSION: u64 = 1;
-/// The oldest CLI the app works with; an older one leaves out extensions whose hooks are
-/// WebAssembly components, although the app shows them as allowed.
-const MIN_VERSION: (u64, u64, u64) = (0, 17, 0);
+/// The oldest CLI the app works with; an older one does not know [`EDIT_FORMAT`] and applies
+/// edits in a reply without asking.
+const MIN_VERSION: (u64, u64, u64) = (0, 19, 0);
+/// The edit format where the user has chosen none: the agent changes files only with its tools,
+/// so that the user's rules cover every edit.
+const EDIT_FORMAT: (&str, &str) = ("PERSUADER_DEFAULT_EDIT_FORMAT", "tools");
 /// Startup may ask the LLM server and download model metadata.
 const INITIALIZE_TIMEOUT: Duration = Duration::from_secs(60);
 /// Time to shut down MCP servers before the agent is killed.
@@ -617,6 +620,7 @@ fn command(program: &Path, project: &Path, board: Option<&str>) -> Command {
     let mut command = Command::new(program);
     // The project folder decides which project config the agent reads.
     command.arg("--acp").current_dir(project);
+    command.env(EDIT_FORMAT.0, EDIT_FORMAT.1);
     if let Some(board) = board {
         // One argument, so that no name can be an option.
         command.arg(format!("--board={board}"));
@@ -1170,6 +1174,17 @@ mod tests {
                 assert!(!matches!(event, AgentEvent::Exited(_)), "{event:?}");
             }
         }
+    }
+
+    #[test]
+    fn the_agent_edits_with_tools_unless_the_user_chose_a_format() {
+        let command = command(Path::new("persuader"), Path::new("."), None);
+        let envs: Vec<_> = command.as_std().get_envs().collect();
+        let format = Some("tools".as_ref());
+        assert_eq!(envs, [("PERSUADER_DEFAULT_EDIT_FORMAT".as_ref(), format)]);
+        // Only a default: `PERSUADER_EDIT_FORMAT` would win over the project's config.
+        let args = include_str!("../../../core/src/cli/args.rs");
+        assert!(args.contains("env = \"PERSUADER_DEFAULT_EDIT_FORMAT\""));
     }
 
     #[tokio::test]
