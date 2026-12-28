@@ -3,6 +3,7 @@ import { useCallback, useState, type FormEvent } from "react";
 import type { Directory, Team, TeamRole } from "../api.ts";
 import { useProjects } from "../context.tsx";
 import { useAction, useFailureText, useLoaded } from "../hooks.ts";
+import { useNews } from "../news.ts";
 import { useTexts } from "../texts.ts";
 import { Question } from "../parts/Question.tsx";
 import { isAtField, NameFields } from "../parts/NameFields.tsx";
@@ -12,6 +13,7 @@ export function TeamsPage() {
   const t = useTexts();
   const word = useFailureText();
   const { value: teams, error, reload } = useLoaded(api.listTeams);
+  useNews(reload);
   const isAdmin = me.role === "admin";
   const managesAny = teams?.some(({ manage }) => manage) ?? false;
   const loadDirectory = useCallback(async () => (managesAny ? api.getDirectory() : null), [api, managesAny]);

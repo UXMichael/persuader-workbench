@@ -15,6 +15,7 @@ import { useCallback, useState } from "react";
 import type { Project, ProjectTeam, UnitDetails, UnitKind } from "../api.ts";
 import { useProjects } from "../context.tsx";
 import { useAction, useFailureText, useLoaded } from "../hooks.ts";
+import { useNews } from "../news.ts";
 import { BoardForm } from "../parts/BoardForm.tsx";
 import { Documents } from "../parts/Documents.tsx";
 import { History } from "../parts/History.tsx";
@@ -40,6 +41,7 @@ export function UnitPage({ id, tab }: { id: string; tab: Tab }) {
       return { unit, project: unit.kind === "project" ? await api.getProject(id) : null };
     }, [api, id]),
   );
+  useNews(reload);
   const [open, setOpen] = useState<"edit" | "delete" | null>(null);
   const { failure, run } = useAction();
   const shown = failure ?? error;
@@ -150,7 +152,8 @@ function Contents({ unit }: { unit: UnitDetails }) {
   const { api, navigate } = useProjects();
   const t = useTexts();
   const word = useFailureText();
-  const { value: overview, error } = useLoaded(api.getOverview);
+  const { value: overview, error, reload } = useLoaded(api.getOverview);
+  useNews(reload);
   const [creating, setCreating] = useState<UnitKind | null>(null);
   const units = overview ? within(overview.units, unit.id) : null;
   return (

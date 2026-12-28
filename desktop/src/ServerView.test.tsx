@@ -27,6 +27,7 @@ beforeEach(() => {
   vi.mocked(api.listExtensions).mockResolvedValue({ installed: [], problems: [], catalog: [], sources: {} });
   vi.mocked(api.loadConfig).mockResolvedValue({ layers: [], repository: null, environment: [] });
   vi.mocked(api.listServers).mockResolvedValue([[SERVER, true]]);
+  vi.mocked(api.connectLive).mockReturnValue(() => ({ send: () => {}, close: () => {} }));
   routes = {
     "GET /api/v1/me": { body: { id: "1", name: "Ada", role: "user", state: "active" } },
     "GET /api/v1/units": {

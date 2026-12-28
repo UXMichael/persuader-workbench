@@ -2,6 +2,7 @@
 // @uxmichael/glut and of this package (styles.css), and a `ProjectsProvider` around them.
 export * from "./api.ts";
 export { ProjectsProvider, type ProjectsContext } from "./context.tsx";
+export { useNews } from "./news.ts";
 export { asFailure, useAction, useLoaded, type Loaded } from "./hooks.ts";
 export { connectBrowser, createLive, type Connect, type Connection, type Live } from "./live.ts";
 export { MyTeamPage } from "./pages/MyTeamPage.tsx";

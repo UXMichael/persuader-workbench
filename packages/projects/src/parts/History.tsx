@@ -1,5 +1,5 @@
 import { Comment, CommentList, Notice } from "@uxmichael/glut";
-import { useCallback } from "react";
+import { useCallback, useEffect } from "react";
 import type { UnitDetails } from "../api.ts";
 import { useArtefacts } from "../artefacts.ts";
 import { useProjects } from "../context.tsx";
@@ -13,8 +13,13 @@ export function History({ unit }: { unit: UnitDetails }) {
   const word = useFailureText();
   const date = useDates();
   const artefact = useArtefacts();
-  // Read again after every change of the unit.
-  const { value: decisions, error } = useLoaded(useCallback(() => api.listDecisions(unit.id), [api, unit]));
+  const {
+    value: decisions,
+    error,
+    reload,
+  } = useLoaded(useCallback(() => api.listDecisions(unit.id), [api, unit.id]));
+  // `unit` is another object after every change.
+  useEffect(reload, [reload, unit]);
   return (
     <div className="p-stack">
       {error && <Notice kind="danger" title={word(error)} />}

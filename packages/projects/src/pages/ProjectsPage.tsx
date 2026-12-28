@@ -2,6 +2,7 @@ import { Button, Notice, Panel, SummaryCard, SummaryGrid } from "@uxmichael/glut
 import { useState } from "react";
 import { useProjects } from "../context.tsx";
 import { useFailureText, useLoaded } from "../hooks.ts";
+import { useNews } from "../news.ts";
 import { StatusBadge } from "../parts/unit.tsx";
 import { UnitForm } from "../parts/UnitForm.tsx";
 import { useTexts } from "../texts.ts";
@@ -12,8 +13,10 @@ export function ProjectsPage() {
   const { api, me, navigate } = useProjects();
   const t = useTexts();
   const word = useFailureText();
-  const { value: projects, error } = useLoaded(api.listProjects);
-  const { value: teams } = useLoaded(api.listTeams);
+  const { value: projects, error, reload } = useLoaded(api.listProjects);
+  const { value: teams, reload: reloadTeams } = useLoaded(api.listTeams);
+  useNews(reload);
+  useNews(reloadTeams);
   const [creating, setCreating] = useState(false);
   const own = teams?.filter(({ manage }) => manage).map(({ id }) => id) ?? [];
   const canCreate = me.role === "admin" || own.length > 0;
