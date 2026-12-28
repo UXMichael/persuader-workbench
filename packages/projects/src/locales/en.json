@@ -17,7 +17,9 @@
     "invalid": "Some values are wrong.",
     "unreachable": "The server cannot be reached.",
     "internal": "The server could not answer. Its log has the details.",
-    "bad_request": "This is not possible at the moment."
+    "bad_request": "This is not possible at the moment.",
+    "refused": "A rule of this server does not allow this: {{reason}}",
+    "plugin_failed": "A plugin of this server failed, so nothing was changed. An administrator can turn it off."
   },
   "teams": {
     "title": "Teams",
