@@ -63,7 +63,9 @@ function StepForm(props: {
   onClose: () => void;
   onDone: () => void;
 }) {
-  const { unit, next, title, onClose, onDone } = props;
+  const { next, title, onClose, onDone } = props;
+  // Where the unit was when the user decided. The page may know a newer state by now.
+  const [unit] = useState(props.unit);
   const { step, missing } = next;
   const { api, navigate } = useProjects();
   const t = useTexts();

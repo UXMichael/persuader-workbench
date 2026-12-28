@@ -1,5 +1,5 @@
-// Hears from a persuader-server at once when a board changes. All boards share one WebSocket, which is open only
-// while a page watches something. A message only says that a board has changed; the page then loads it.
+// Hears from a persuader-server at once when something changes. All pages share one WebSocket, which is open only
+// while one of them watches something. A message only says what has changed; the page then loads it.
 
 /** A connection that carries texts in both directions. */
 export interface Connection {
@@ -17,8 +17,16 @@ export interface Live {
    * Returns how to stop.
    */
   watch: (board: string, onChange: (revision: number | null) => void) => () => void;
+  /**
+   * Calls `onChange` when something has changed around the boards: teams, portfolios, programmes, projects, their
+   * people, documents or boards. Also after connecting, because something may have changed before.
+   * Returns how to stop.
+   */
+  watchOverview: (onChange: () => void) => () => void;
   /** Without a connection the page has to ask by itself. */
   isConnected: () => boolean;
+  /** Whether the server tells about the overview. Those before version 0.15 do not. */
+  tellsOverview: () => boolean;
 }
 
 /** The server says something every 25 seconds. */
@@ -29,8 +37,10 @@ const LAST_RETRY = 60_000;
 /** Connects when needed and again after a failure, for as long as something is watched. */
 export function createLive(connect: Connect): Live {
   const watchers = new Map<string, Set<(revision: number | null) => void>>();
+  const overview = new Set<() => void>();
   let connection: Connection | null = null;
   let connected = false;
+  let tellsOverview = false;
   let failures = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
 
@@ -39,13 +49,28 @@ export function createLive(connect: Connect): Live {
     timer = setTimeout(then, milliseconds);
   };
   const sendList = () =>
-    connection?.send(JSON.stringify({ type: "watch", boards: [...watchers.keys()] }));
+    connection?.send(
+      JSON.stringify({
+        type: "watch",
+        boards: [...watchers.keys()],
+        ...(overview.size > 0 && { overview: true }),
+      }),
+    );
+  /** `wasIdle` tells whether nothing was watched before. */
+  const start = (wasIdle: boolean) => {
+    if (wasIdle) {
+      failures = 0;
+      open();
+    } else if (connected) sendList();
+  };
+  const isIdle = () => watchers.size === 0 && overview.size === 0;
 
   const stop = () => {
     clearTimeout(timer);
     const old = connection;
     connection = null;
     connected = false;
+    tellsOverview = false;
     old?.close();
   };
   const fail = () => {
@@ -79,6 +104,11 @@ export function createLive(connect: Connect): Live {
     } catch {
       return;
     }
+    if (news.type === "overview") {
+      tellsOverview = true;
+      for (const tell of [...overview]) tell();
+      return;
+    }
     // Newer servers may have more types.
     if (news.type !== "board" && news.type !== "gone") return;
     const revision = news.type === "board" ? (news.revision ?? 0) : null;
@@ -87,25 +117,36 @@ export function createLive(connect: Connect): Live {
 
   return {
     watch(board, onChange) {
+      const wasIdle = isIdle();
       const own = watchers.get(board) ?? new Set();
-      const isNew = own.size === 0;
       own.add(onChange);
       watchers.set(board, own);
-      if (watchers.size === 1 && isNew) {
-        failures = 0;
-        open();
-      } else if (connected) {
-        // Also for a board that is watched already: the answer tells the new page the revision.
-        sendList();
-      }
+      // Also for a board that is watched already: the answer tells the new page the revision.
+      start(wasIdle);
       return () => {
         if (!own.delete(onChange) || own.size > 0) return;
         watchers.delete(board);
-        if (watchers.size === 0) stop();
+        if (isIdle()) stop();
+        else if (connected) sendList();
+      };
+    },
+    watchOverview(onChange) {
+      const wasIdle = isIdle();
+      const isFirst = overview.size === 0;
+      // The same function may come from two pages.
+      const own = () => onChange();
+      overview.add(own);
+      // For a further page nothing changes: it hears of everything from now on.
+      if (isFirst) start(wasIdle);
+      return () => {
+        if (!overview.delete(own) || overview.size > 0) return;
+        tellsOverview = false;
+        if (isIdle()) stop();
         else if (connected) sendList();
       };
     },
     isConnected: () => connected,
+    tellsOverview: () => tellsOverview,
   };
 }
 

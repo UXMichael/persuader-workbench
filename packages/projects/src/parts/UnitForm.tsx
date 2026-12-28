@@ -25,7 +25,9 @@ export interface UnitFormProps {
 }
 
 /** Name, description and place of a portfolio, programme or project, and the teams of a project. */
-export function UnitForm({ kind, unit, onClose, onDone, ...start }: UnitFormProps) {
+export function UnitForm({ kind, onClose, onDone, ...start }: UnitFormProps) {
+  // The page goes on with the changes of others. Saving over them must fail instead of undoing them.
+  const [unit] = useState(start.unit);
   const { api } = useProjects();
   const t = useTexts();
   const word = useFailureText();

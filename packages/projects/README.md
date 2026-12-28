@@ -31,9 +31,9 @@ const api = createApi(
   They have no address: an application that wants them renders them inside the provider, as the dashboard of
   persuader-workbench does. `useOwnItems` and `useTeamBoards` give it the same data, for example to count.
 - `navigate` is called with such an address. An application without addresses keeps it in its state.
-- `live` lets a board show the changes of others at once: `createLive(connectBrowser("/api/v1/live"))` in a browser. An
+- `live` lets the pages show the changes of others at once: `createLive(connectBrowser("/api/v1/live"))` in a browser. An
   application that holds the token elsewhere gives `createLive` a `Connect` of its own. Without `live`, or while there
-  is no connection, the board asks every 10 seconds.
+  is no connection, they ask every 10 seconds. `useNews` does the same for a page of the application.
 - `projectExtra` adds a part of the application to the page of a project.
 - What somebody may do comes from the server with every answer; the pages only show it.
 - The texts of documents are untrusted Markdown: no HTML, no pictures, and links go through `openLink`.

@@ -3,6 +3,7 @@ import { useState } from "react";
 import { ORGANISATION, type UnitKind, type UnitSummary } from "../api.ts";
 import { useProjects } from "../context.tsx";
 import { useFailureText, useLoaded } from "../hooks.ts";
+import { useNews } from "../news.ts";
 import { Roles } from "../parts/Roles.tsx";
 import { isCandidate, pathOf, UnitTable } from "../parts/unit.tsx";
 import { UnitForm } from "../parts/UnitForm.tsx";
@@ -20,6 +21,7 @@ export function PortfoliosPage() {
   const t = useTexts();
   const word = useFailureText();
   const { value: overview, error, reload } = useLoaded(api.getOverview);
+  useNews(reload);
   const [creating, setCreating] = useState<UnitKind | null>(null);
 
   if (!overview) return error ? <Notice kind="danger" title={word(error)} /> : null;
