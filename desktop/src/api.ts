@@ -244,6 +244,16 @@ export interface Usage {
   estimated: number;
 }
 
+/** How full the context window is. */
+export interface ContextFill {
+  used: number;
+  size: number;
+  /** The server has not reported any tokens yet. */
+  usedEstimated?: boolean;
+  /** Nobody knows the size, so that nothing can be said about how full it is. */
+  sizeGuessed?: boolean;
+}
+
 /** The ACP `session/update` kinds the app shows; others are ignored. */
 export type SessionUpdate =
   | {
@@ -253,7 +263,13 @@ export type SessionUpdate =
     }
   | { sessionUpdate: "available_commands_update"; availableCommands: Command[] }
   /** Tokens in the context window. */
-  | { sessionUpdate: "usage_update"; used: number; size: number }
+  | {
+      sessionUpdate: "usage_update";
+      used: number;
+      size: number;
+      /** What is not certain; missing from agents before 0.20. */
+      _meta?: { persuader?: { usedEstimated?: boolean; sizeGuessed?: boolean } };
+    }
   | {
       sessionUpdate: "session_info_update";
       _meta?: { persuader?: { usage?: { answer: Usage; session: Usage } } };

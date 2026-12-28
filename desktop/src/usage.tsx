@@ -1,7 +1,7 @@
 // Tokens and costs: below each answer, and for the session below the message field.
 // The overview of all sessions is in UsageView.tsx.
 import { Meter } from "@uxmichael/glut";
-import type { Usage } from "./api";
+import type { ContextFill, Usage } from "./api";
 import { formatNumber, t, useTexts } from "./i18n";
 
 export const short = (value: number) => formatNumber(value, { notation: "compact", maximumFractionDigits: 1 });
@@ -60,24 +60,35 @@ const FULL_AT = 0.9;
 
 export function SessionUsage(props: {
   usage: Usage | null;
-  context: { used: number; size: number } | null;
+  context: ContextFill | null;
 }) {
   const t = useTexts();
   const { usage, context } = props;
   if (!usage && !context) return null;
   const share = context ? context.used / context.size : 0;
   const level = share > 1 ? "over" : share >= FULL_AT ? "full" : share >= WARN_AT ? "filling" : "normal";
+  const text = context?.usedEstimated ? "usage:context.estimated" : "usage:context.exact";
   return (
     <div className="session-usage">
-      {context && (
+      {context?.sizeGuessed && (
+        <span className="usage" title={t("usage:context.unknownHint", { size: exact(context.size) })}>
+          {t("usage:context.unknown", { used: short(context.used) })}
+        </span>
+      )}
+      {context && !context.sizeGuessed && (
         <Meter
           label={t("usage:context.label")}
           value={context.used}
           max={context.size}
-          text={t(`usage:context.${level}`, { share: Math.round(share * 100), size: short(context.size) })}
+          text={t(text, {
+            fill: t(`usage:context.${level}`, { share: Math.round(share * 100), size: short(context.size) }),
+          })}
           warnAt={WARN_AT}
           dangerAt={FULL_AT}
-          title={t("usage:context.hint", { used: exact(context.used), size: exact(context.size) })}
+          title={[
+            t("usage:context.hint", { used: exact(context.used), size: exact(context.size) }),
+            ...(context.usedEstimated ? [t("usage:context.estimatedHint")] : []),
+          ].join("\n")}
         />
       )}
       {usage && (

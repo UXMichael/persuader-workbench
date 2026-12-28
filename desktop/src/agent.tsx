@@ -28,6 +28,7 @@ import {
   type SessionInfo,
   type Todo,
   type Usage,
+  type ContextFill,
 } from "./api";
 import { applyEvents, visible, type Item } from "./chat";
 import { Badge, Button, CodeBlock, Disclosure } from "@uxmichael/glut";
@@ -81,7 +82,7 @@ export function useAgent(task: string, revision: number, board: string | null = 
   /** Of the session; null before the first answer. */
   const [usage, setUsage] = useState<Usage | null>(null);
   /** Tokens in the context window; null before the first answer. */
-  const [context, setContext] = useState<{ used: number; size: number } | null>(null);
+  const [context, setContext] = useState<ContextFill | null>(null);
   /** The steps of the current task. */
   const [todos, setTodos] = useState<Todo[]>([]);
   const [chats, setChats] = useState<SessionInfo[]>([]);
@@ -204,7 +205,7 @@ export function useAgent(task: string, revision: number, board: string | null = 
             return;
           }
           if (update.sessionUpdate === "usage_update") {
-            setContext({ used: update.used, size: update.size });
+            setContext({ used: update.used, size: update.size, ...update._meta?.persuader });
             return;
           }
           if (update.sessionUpdate === "session_info_update") {

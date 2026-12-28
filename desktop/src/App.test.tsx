@@ -170,6 +170,16 @@ test("tokens and costs of the answer and the session, and the context", async ()
   // After a change to a smaller model.
   report(context(300_000));
   expect(meter.getAttribute("aria-valuetext")).toBe("150% of 200K, over the limit");
+  // Numbers nobody has confirmed must not look like facts.
+  const unsure = (what: object): api.AgentEvent => ({
+    type: "update",
+    update: { sessionUpdate: "usage_update", used: 41_000, size: 32_000, _meta: { persuader: what } },
+  });
+  report(unsure({ usedEstimated: true, sizeGuessed: false }));
+  expect(meter.getAttribute("aria-valuetext")).toBe("about 128% of 32K, over the limit");
+  report(unsure({ usedEstimated: true, sizeGuessed: true }));
+  expect(screen.queryByRole("meter")).toBeNull();
+  expect(screen.getByText("Context: about 41K tokens, size of the window unknown")).toBeTruthy();
 });
 
 test("the header shows the logo", async () => {
