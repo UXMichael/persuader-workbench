@@ -4,11 +4,15 @@
 use anyhow::{Context, Result};
 use persuader_client::{Answer, LiveConnections, Server, Servers, login, server_url};
 use serde_json::Value;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::{Mutex, PoisonError};
+use std::time::Duration;
 use tauri::{State, Url, ipc::Channel};
 use tauri_plugin_opener::OpenerExt;
 use tokio::sync::Notify;
+
+/// How long a server that is removed may take to end the session.
+const PATIENCE: Duration = Duration::from_secs(5);
 
 /// Other tools change the file, too, so it is read anew for every change.
 #[derive(Default)]
@@ -20,12 +24,30 @@ pub struct ServerState {
 
 impl ServerState {
     fn change(&self, change: impl FnOnce(&mut Servers)) -> Result<()> {
-        let _writing = self.writing.lock().unwrap_or_else(PoisonError::into_inner);
-        let path = servers_file()?;
-        let mut servers = Servers::load(&path)?;
-        change(&mut servers);
-        servers.save(&path).map(drop)
+        self.write(|path| {
+            let mut servers = Servers::load(path)?;
+            change(&mut servers);
+            servers.save(path)
+        })
     }
+
+    fn write(&self, write: impl FnOnce(&Path) -> Result<()>) -> Result<()> {
+        let _writing = self.writing.lock().unwrap_or_else(PoisonError::into_inner);
+        write(&servers_file()?)
+    }
+}
+
+/// Removes the token of a server, which stays in the list.
+fn drop_token(path: &Path, url: &Url) -> Result<()> {
+    let mut servers = Servers::load(path)?;
+    if servers.find(url).is_none() {
+        return Ok(());
+    }
+    // Only a removed server loses its token in the keychain, and only when that is saved.
+    servers.remove(url);
+    servers.save(path)?;
+    servers.set(Server::new(url.clone(), None, None));
+    servers.save(path)
 }
 
 pub fn servers_file() -> Result<PathBuf> {
@@ -77,9 +99,26 @@ pub fn cancel_connect(state: State<'_, ServerState>) {
     state.cancel.notify_waiters();
 }
 
-/// Forgets the server and its token.
+/// Forgets the token of a server whose session has ended.
 #[tauri::command(async)]
-pub fn forget_server(state: State<'_, ServerState>, url: Url) -> Result<(), String> {
+pub fn forget_token(state: State<'_, ServerState>, url: Url) -> Result<(), String> {
+    state.write(|path| drop_token(path, &url)).map_err(text)
+}
+
+/// Ends the session at the server and forgets the server with its token. One that does not answer is removed, too.
+#[tauri::command]
+pub async fn remove_server(state: State<'_, ServerState>, url: Url) -> Result<(), String> {
+    let address = url.clone();
+    // Reading the keychain may wait for the user.
+    let server = tokio::task::spawn_blocking(move || known(&address))
+        .await
+        .map_err(|error| error.to_string())?;
+    if let Ok(server) = server
+        && server.token.is_some()
+    {
+        let end = persuader_client::request(&server, "DELETE", "/api/v1/session", None);
+        let _ = tokio::time::timeout(PATIENCE, end).await;
+    }
     state.change(|servers| servers.remove(&url)).map_err(text)
 }
 
@@ -129,4 +168,31 @@ pub fn known(url: &Url) -> Result<Server, String> {
         .find(url)
         .cloned()
         .ok_or_else(|| format!("{url} is no known server"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::fs;
+
+    #[test]
+    fn a_server_without_its_token_stays_in_the_list() {
+        let temp = tempfile::tempdir().unwrap();
+        let path = temp.path().join("servers.json");
+        let url = Url::parse("https://signed-out.persuader.invalid/").unwrap();
+        fs::write(
+            &path,
+            format!(r#"{{"servers":[{{"url":"{url}","token":"secret"}}]}}"#),
+        )
+        .unwrap();
+        drop_token(&path, &url).unwrap();
+        let servers = Servers::load(&path).unwrap();
+        assert!(servers.find(&url).unwrap().token.is_none());
+        assert!(!fs::read_to_string(&path).unwrap().contains("secret"));
+
+        // One that another tool has removed does not come back.
+        let other = Url::parse("https://other.persuader.invalid/").unwrap();
+        drop_token(&path, &other).unwrap();
+        assert!(Servers::load(&path).unwrap().find(&other).is_none());
+    }
 }

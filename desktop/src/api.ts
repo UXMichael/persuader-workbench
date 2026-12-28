@@ -94,7 +94,9 @@ export type SettingsChange =
   | { kind: "collapseSidePanel"; on: boolean }
   | { kind: "collapseTaskList"; on: boolean }
   | { kind: "favoriteModel" | "hideModel"; model: string; on: boolean }
-  | { kind: "server"; url: string | null };
+  | { kind: "server"; url: string | null }
+  /** Also drops the assignments of workspaces to its projects. */
+  | { kind: "removeServer"; url: string };
 
 export const loadSettings = () => invoke<LoadedSettings>("load_settings");
 
@@ -775,7 +777,11 @@ export const connectServer = (url: string) => invoke<string>("connect_server", {
 
 export const cancelConnect = () => invoke<void>("cancel_connect");
 
-export const forgetServer = (url: string) => invoke<void>("forget_server", { url });
+/** After the session has ended; the server stays among the known ones. */
+export const forgetToken = (url: string) => invoke<void>("forget_token", { url });
+
+/** Signs out there, as far as the server answers, and forgets the server. */
+export const removeServer = (url: string) => invoke<void>("remove_server", { url });
 
 /** Sends a request to the interface of a known server. */
 export const requestServer = (url: string, method: string, path: string, body?: unknown) =>
@@ -885,6 +891,15 @@ export const confirmDelete = (name: string) =>
     title: t("dialogs:delete.title"),
     kind: "warning",
     okLabel: t("delete"),
+    cancelLabel: t("dialogs:keep"),
+  });
+
+/** `assigned`: how many workspaces belong to a project of the server. */
+export const confirmRemoveServer = (name: string, assigned: number) =>
+  ask([t("dialogs:server.text"), assigned > 0 && t("dialogs:server.assigned", { count: assigned })].filter(Boolean).join(" "), {
+    title: t("dialogs:server.title", { name }),
+    kind: "warning",
+    okLabel: t("dialogs:server.confirm"),
     cancelLabel: t("dialogs:keep"),
   });
 

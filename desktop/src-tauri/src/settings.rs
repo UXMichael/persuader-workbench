@@ -123,6 +123,10 @@ pub enum Request {
     Server {
         url: Option<String>,
     },
+    /// The server is gone from this computer, and with it the assignments to its projects.
+    RemoveServer {
+        url: String,
+    },
 }
 
 /// Held while the file is read, changed and written.
@@ -247,6 +251,13 @@ impl Settings {
             Request::CollapseSidePanel { on } => self.side_panel_collapsed = on,
             Request::CollapseTaskList { on } => self.task_list_collapsed = on,
             Request::Server { url } => self.server = url,
+            Request::RemoveServer { url } => {
+                self.workspace_projects
+                    .retain(|_, project| project.server != url);
+                if self.server.as_deref() == Some(url.as_str()) {
+                    self.server = None;
+                }
+            }
             // A favorite is always shown.
             Request::FavoriteModel { model, on } => {
                 if on {
@@ -361,6 +372,31 @@ mod tests {
         assert_eq!(read(&path).unwrap().server.as_deref(), Some(url));
         change(&path, json!({"kind": "server", "url": null}));
         assert_eq!(read(&path).unwrap().server, None);
+    }
+
+    #[test]
+    fn a_removed_server_takes_only_its_own_assignments_along() {
+        let temp = tempfile::tempdir().unwrap();
+        let path = temp.path().join("gui.json");
+        let (gone, kept) = ("https://gone.example.com/", "https://kept.example.com/");
+        for (folder, server) in [("/a", gone), ("/b", kept)] {
+            let project = json!({"server": server, "project": "1", "name": "Shop"});
+            change(
+                &path,
+                json!({"kind": "assignProject", "path": folder, "project": project}),
+            );
+        }
+        change(&path, json!({"kind": "server", "url": gone}));
+        let settings = change(&path, json!({"kind": "removeServer", "url": gone}));
+        assert_eq!(settings.server, None);
+        assert_eq!(
+            settings.workspace_projects.keys().collect::<Vec<_>>(),
+            ["/b"]
+        );
+
+        change(&path, json!({"kind": "server", "url": kept}));
+        let settings = change(&path, json!({"kind": "removeServer", "url": gone}));
+        assert_eq!(settings.server.as_deref(), Some(kept));
     }
 
     #[test]
