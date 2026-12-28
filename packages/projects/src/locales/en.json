@@ -381,5 +381,23 @@
       "return_document": "Sent back: {{document}}",
       "waive_document": "Waived: {{document}}"
     }
+  },
+  "loading": "Loading …",
+  "todo": {
+    "title": "ToDo",
+    "subtitle": "All work items that are assigned to you, on every board you see.",
+    "board": "Board",
+    "changed": "Last change",
+    "showDone": "Also show done ones",
+    "none": "Nothing is assigned to you.",
+    "noneHint": "A work item appears here as soon as somebody assigns it to you."
+  },
+  "myTeam": {
+    "subtitle": "The boards of the teams you are a member of.",
+    "none": "None of your teams has a board yet.",
+    "noneHint": "A board appears here when a team you belong to works on it.",
+    "noTeam": "No responsible team",
+    "noTeamHint": "You are in a team of the project, and all its teams can work on these boards.",
+    "boardsOf": "Boards: {{name}}"
   }
 }

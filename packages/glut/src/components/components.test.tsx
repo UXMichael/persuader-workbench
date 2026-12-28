@@ -8,6 +8,7 @@ import {
   BarChart,
   BottomPanel,
   Button,
+  ChecklistArt,
   Drawer,
   Entry,
   EntryList,
@@ -20,6 +21,7 @@ import {
   matchingOptions,
   Meter,
   NavBar,
+  PixelArt,
   Segment,
   SideNav,
   SidePanel,
@@ -34,6 +36,9 @@ import {
   IconToggle,
   StarIcon,
   Typeahead,
+  Workbench,
+  WorkbenchIcon,
+  WorkbenchWindow,
 } from "../index.ts";
 
 afterEach(cleanup);
@@ -448,4 +453,37 @@ test("a summary card opens with a click and names its figures", async () => {
   await user.click(byName("Shop"));
   expect(onOpen).toHaveBeenCalledTimes(1);
   expect(screen.getByText("Ready").nextElementSibling!.textContent).toBe("3");
+});
+
+test("an icon opens a window, whose gadget closes it", async () => {
+  function Desk() {
+    const [open, setOpen] = useState(false);
+    return (
+      <Workbench title="Workbench">
+        {open ? (
+          <WorkbenchWindow title="ToDo" labels={{ close: "Back" }} onClose={() => setOpen(false)}>
+            Nothing to do.
+          </WorkbenchWindow>
+        ) : (
+          <WorkbenchIcon label="ToDo" detail="3 open" picture={<ChecklistArt />} onOpen={() => setOpen(true)} />
+        )}
+      </Workbench>
+    );
+  }
+  render(<Desk />);
+  await user.click(screen.getByRole("button", { name: /^ToDo/ }));
+  expect(screen.getByRole("region", { name: "ToDo" }).textContent).toContain("Nothing to do.");
+  await user.click(byName("Back"));
+  expect(screen.queryByRole("region", { name: "ToDo" })).toBeNull();
+});
+
+test("pixel art draws neighbors of one color as one shape", () => {
+  const { container } = render(<PixelArt rows={["##o.", ".**o"]} scale={2} />);
+  expect(container.querySelector("svg")!.getAttribute("width")).toBe("8");
+  expect([...container.querySelectorAll("rect")].map((rect) => [rect.getAttribute("x"), rect.getAttribute("width")])).toEqual([
+    ["0", "2"],
+    ["2", "1"],
+    ["1", "2"],
+    ["3", "1"],
+  ]);
 });

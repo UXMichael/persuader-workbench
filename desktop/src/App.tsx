@@ -34,6 +34,7 @@ import {
   type Snapshot,
   type Worktree,
 } from "./api";
+import { DashboardView, type DashboardPage } from "./DashboardView";
 import { DEFAULT_TEAM, useBoards, type BoardOfTask } from "./boards";
 import { boardKey, BoardsView, type Open } from "./BoardsView";
 import {
@@ -75,9 +76,9 @@ import type { ShowTeamSettings } from "./TeamView";
 import { UsageView } from "./UsageView";
 import { isWithin, problemsOf, profileNames, sameProblem, type Problem } from "./validation";
 
-type View = "projects" | "chat" | "boards" | "knowledge" | "team" | "models" | "extensions" | "server" | "usage" | "settings";
+type View = "dashboard" | "projects" | "chat" | "boards" | "knowledge" | "team" | "models" | "extensions" | "server" | "usage" | "settings";
 /** They work without a project. */
-const GLOBAL: View[] = ["projects", "models", "extensions", "server", "usage"];
+const GLOBAL: View[] = ["dashboard", "projects", "models", "extensions", "server", "usage"];
 type Drafts = Partial<Record<LayerId, JsonObject>>;
 
 /** Where the config of a task is: a board belongs to the project, wherever its team works. */
@@ -143,6 +144,7 @@ function Window({ loaded }: { loaded: LoadedSettings }) {
   const [view, setView] = useState<View>("chat");
   /** The page of the server that is open on the page "Server". */
   const [serverPath, setServerPath] = useState(SERVER_START);
+  const [dashboardPage, setDashboardPage] = useState<DashboardPage | null>(null);
   const state = project !== null && snapshot ? projectState(snapshot) : null;
   const settingUp =
     describing === null && project !== null && state !== null && state !== "configured" && !settings.setupSkipped.includes(project);
@@ -651,6 +653,7 @@ function Window({ loaded }: { loaded: LoadedSettings }) {
         items={
           !settingUp
             ? [
+                { value: "dashboard" as const, label: t("app:nav.dashboard") },
                 { value: "projects" as const, label: t("app:nav.projects") },
                 ...(project
                   ? [
@@ -820,6 +823,16 @@ function Window({ loaded }: { loaded: LoadedSettings }) {
           saving={saving}
           onSave={save}
           onDiscard={discard}
+        />
+      )}
+      {area === "dashboard" && (
+        <DashboardView
+          page={dashboardPage}
+          onPage={setDashboardPage}
+          onServer={(path) => {
+            if (path) setServerPath(path);
+            setView("server");
+          }}
         />
       )}
       {area === "projects" && (

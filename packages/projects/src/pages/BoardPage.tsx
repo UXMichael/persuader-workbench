@@ -11,7 +11,6 @@ import {
   Notice,
   Select,
   Textarea,
-  type BadgeProps,
   type KanbanCard,
 } from "@uxmichael/glut";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
@@ -21,13 +20,8 @@ import { useAction, useFailureText, useLoaded } from "../hooks.ts";
 import { useDates, useTexts } from "../texts.ts";
 import { Question } from "../parts/Question.tsx";
 import { BoardForm } from "../parts/BoardForm.tsx";
+import { KIND_TONES } from "../parts/tones.ts";
 
-const TONES: Record<Kind, BadgeProps["tone"]> = {
-  epic: "brand",
-  user_story: "info",
-  bug: "danger",
-  task: undefined,
-};
 /** How often the page asks for the changes of others when the server does not tell them. */
 const REFRESH = 10_000;
 /** With a connection it still asks once a minute, for what does not count as a change, such as a renamed team. */
@@ -45,12 +39,13 @@ export function moved(items: WorkItem[], number: number, lane: Lane, before: num
   return others;
 }
 
-export function BoardPage({ id }: { id: string }) {
+/** A board; `item` is the number of the work item that is open at first. */
+export function BoardPage({ id, item: first }: { id: string; item?: number }) {
   const { api, me, live, navigate } = useProjects();
   const t = useTexts();
   const word = useFailureText();
   const { value: board, error, reload, show } = useLoaded(useCallback(() => api.getBoard(id), [api, id]));
-  const [open, setOpen] = useState<Open | null>(null);
+  const [open, setOpen] = useState<Open | null>(first ? { kind: "item", number: first } : null);
   /** Where the user wants to go although the drawer has text that is not saved. */
   const [next, setNext] = useState<{ to: Open | null } | null>(null);
   const unsaved = useRef(false);
@@ -113,7 +108,7 @@ export function BoardPage({ id }: { id: string }) {
   const cardOf = (item: WorkItem): KanbanCard => ({
     id: String(item.number),
     number: `#${item.number}`,
-    kind: <Badge tone={TONES[item.kind]}>{t(`boards.kind.${item.kind}`)}</Badge>,
+    kind: <Badge tone={KIND_TONES[item.kind]}>{t(`boards.kind.${item.kind}`)}</Badge>,
     title: item.title,
     detail: item.assignee ?? undefined,
     facts: item.comments > 0 ? [t("items.comments", { count: item.comments })] : [],
@@ -246,7 +241,7 @@ export function BoardPage({ id }: { id: string }) {
             item && (
               <>
                 #{item.number}
-                <Badge tone={TONES[item.kind]}>{t(`boards.kind.${item.kind}`)}</Badge>
+                <Badge tone={KIND_TONES[item.kind]}>{t(`boards.kind.${item.kind}`)}</Badge>
               </>
             )
           }

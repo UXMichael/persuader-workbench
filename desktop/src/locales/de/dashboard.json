@@ -1,0 +1,16 @@
+{
+  "title": "persuader Workbench",
+  "icons": "Seiten des Dashboards",
+  "page": {
+    "todo": "ToDo",
+    "team": "My Team"
+  },
+  "open_one": "{{count}} offen",
+  "open_other": "{{count}} offen",
+  "boards_one": "{{count}} Board",
+  "boards_other": "{{count}} Boards",
+  "connection": "Verbindung",
+  "noServer": "Du bist an keinem persuader-server angemeldet.",
+  "noServerHint": "Dort liegen deine Workitems und die Boards deiner Teams.",
+  "connect": "Mit einem Server verbinden"
+}
