@@ -11,7 +11,6 @@ import extensions from "./extensions.json";
 import knowledge from "./knowledge.json";
 import models from "./models.json";
 import pages from "./pages.json";
-import projects from "./projects.json";
 import server from "./server.json";
 import settings from "./settings.json";
 import setup from "./setup.json";
@@ -20,6 +19,7 @@ import tasks from "./tasks.json";
 import team from "./team.json";
 import usage from "./usage.json";
 import validation from "./validation.json";
+import workspaces from "./workspaces.json";
 
 export default {
   agent,
@@ -34,7 +34,6 @@ export default {
   knowledge,
   models,
   pages,
-  projects,
   server,
   settings,
   setup,
@@ -43,4 +42,5 @@ export default {
   team,
   usage,
   validation,
+  workspaces,
 };

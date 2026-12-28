@@ -2,9 +2,9 @@
   "choose": "Board",
   "chat": "Team chat",
   "decide": "Decide now",
-  "start": "Start team",
+  "start": "Start AI Team",
   "startHint": "The team works off everything in Ready",
-  "pause": "Pause team",
+  "pause": "Pause AI Team",
   "pauseHint": "The team completes what it is working on and takes nothing new. The team chat stops it at once.",
   "edit": "Board settings",
   "delete": "Delete board",
@@ -15,23 +15,23 @@
   "you": "You",
   "none": {
     "title": "No board yet",
-    "text": "Collect work for a team on a Kanban board. The team works off what you move to Ready, plans larger items by itself, writes comments about what it did and hands the result over in Review."
+    "text": "Collect work for an AI Team on a Kanban board. The team works off what you move to Ready, plans larger items by itself, writes comments about what it did and hands the result over in Review."
   },
   "noTeam": {
     "title": "Nobody works on this board",
-    "choose": "Choose a team above. Until then the items stay where they are.",
-    "define": "There is no team in the settings yet. Define one with a lead and members."
+    "choose": "Choose an AI Team above. Until then the items stay where they are.",
+    "define": "There is no AI Team in the settings yet. Define one with a lead and members."
   },
   "team": {
-    "label": "Team",
-    "default": "Default team",
-    "none": "No team",
+    "label": "AI Team",
+    "default": "Default AI Team",
+    "none": "No AI Team",
     "gone": "{{name}} (not in the settings)",
-    "hint": "Several boards can have the same team.",
-    "define": "Define teams"
+    "hint": "Several boards can have the same AI Team.",
+    "define": "Define AI Teams"
   },
   "status": {
-    "noTeam": "No team",
+    "noTeam": "No AI Team",
     "decision": "Needs a decision",
     "working": "Working",
     "problem": "Stopped",
@@ -66,8 +66,8 @@
     "place": "Where the team works",
     "inWorktree": "In a Git worktree of its own",
     "inWorktreeHint": "On a branch of its own, next to other teams and tasks. You merge the result in the team chat.",
-    "inFolder": "In the project folder",
-    "inFolderHint": "The changes are in the project at once. Only one team should work there at a time.",
+    "inFolder": "In the folder of the workspace",
+    "inFolderHint": "The changes are in its files at once. Only one AI Team should work there at a time.",
     "create": "Create board"
   },
   "item": {
@@ -105,16 +105,16 @@
     "paused": "Paused"
   },
   "project": {
-    "label": "Project",
-    "change": "Change project",
-    "known": "Other projects",
+    "label": "Workspace",
+    "change": "Change workspace",
+    "known": "Other workspaces",
     "other": "Another folder…",
-    "hint": "The team uses the settings of this project.",
-    "opens": "This opens the project."
+    "hint": "The team uses the settings of this workspace.",
+    "opens": "This opens the workspace."
   },
   "move": {
-    "hint": "The board moves with all work items and comments. What the team has already changed stays in the old project. In the new one it only begins when you start it.",
-    "busy": "The team is working. Pause it to change the project.",
+    "hint": "The board moves with all work items and comments. What the team has already changed stays in the old workspace. In the new one it only begins when you start it.",
+    "busy": "The team is working. Pause it to change the workspace.",
     "submit": "Move board"
   }
 }

@@ -66,31 +66,29 @@ body {
 
 /* Header */
 
-/* The project gets a row of its own when it does not fit next to the pages. That
-   depends on the language, so there is no fixed width for it. */
+/* Many areas: they wrap where the window is narrow. */
 .g-nav {
   flex: none;
   flex-wrap: wrap;
   gap: 0 var(--space-5);
   height: auto;
-  min-height: 56px;
-}
-
-.g-nav__links {
-  height: 56px;
-}
-
-.project {
-  display: flex;
-  flex: 1 1 auto;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--space-2);
-  min-width: 0;
   min-height: 48px;
 }
 
-/* Cut off at the start: the end of the path names the project. */
+.g-nav > .g-nav__links {
+  flex-wrap: wrap;
+  height: auto;
+}
+
+.g-nav > .g-nav__links > .g-nav__link {
+  height: 48px;
+}
+
+.g-context {
+  flex: none;
+}
+
+/* Cut off at the start: the end of the path names the workspace. */
 .project-path {
   overflow: hidden;
   max-width: 44ch;
@@ -100,7 +98,7 @@ body {
   color: var(--ink-muted);
 }
 
-.project > .g-badge {
+.g-context__actions > .g-badge {
   flex: none;
   white-space: nowrap;
 }
@@ -1001,14 +999,51 @@ footer {
   flex: none;
 }
 
-/* Projects: wide enough for a few boards side by side. */
+/* Workspaces: wide enough for a few boards side by side. */
 
-.projects .g-panel__sub {
+.workspaces .g-panel__sub {
   max-width: 72ch;
 }
 
-.workspace-main > .projects > .g-panel {
+.workspace-main > .workspaces > .g-panel {
   max-width: 1200px;
+}
+
+.workspace-project {
+  flex-wrap: wrap;
+  min-height: var(--control-sm);
+}
+
+.workspace-project-form {
+  display: grid;
+  gap: var(--space-3);
+  max-width: 560px;
+}
+
+:is(.workspace-project, .workspace-project-form):not(:last-child) {
+  margin-bottom: var(--space-3);
+}
+
+/* Leads to another page of the app. */
+.text-link {
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--brand-text);
+  font: 600 14px/20px var(--font-text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.text-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.text-link:focus-visible {
+  outline: 2px solid var(--brand-strong);
+  outline-offset: 2px;
 }
 
 /* Boards: the lanes fill the window and scroll on their own, the drawer lies over them. */

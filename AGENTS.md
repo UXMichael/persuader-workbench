@@ -34,10 +34,11 @@ desktop/              the app, see desktop/README.md
                       markdown.tsx (untrusted Markdown), review.tsx (comments on changes), usage.tsx and
                       UsageView.tsx (tokens, costs), TerminalPanel.tsx, SidePanel.tsx (files, undo, chats),
                       tasks.tsx (parallel tasks, worktrees), Setup.tsx (creates a project's config),
-                      ModelsView.tsx + library.tsx, KnowledgeView.tsx, TeamView.tsx, ProjectsView.tsx,
+                      ModelsView.tsx + library.tsx, KnowledgeView.tsx, TeamView.tsx, WorkspacesView.tsx,
+                      serverProjects.tsx (which project on the server a workspace belongs to),
                       boards.ts (starts a team when its board has work) + BoardsView.tsx, ExtensionsView.tsx,
                       DashboardView.tsx (workbench with the user's work items and boards of the server),
-                      ServerView.tsx (sign-in at a persuader-server; its pages are in packages/projects),
+                      ServerView.tsx (sign-in at a persuader-server; its portfolios, projects and teams are in packages/projects),
                       settings.tsx (the app's own settings), i18n.ts + locales/, testing.ts (stand-in for tests)
   src-tauri/src/      agent.rs (runs a `persuader --acp` per task, ACP client), config.rs (config files), llm.rs
                       (providers and model lists of liter-llm), library.rs (`models.json`), settings.rs
@@ -88,6 +89,12 @@ pnpm storybook                      # all components; pnpm build-storybook for a
 - What the agent does stays in the shared config files and `models.json`. Only what the terminal has no use for
   goes into `gui.json` (`desktop/src-tauri/src/settings.rs`).
 - Write config files only through `persuader_config::update_file`, which keeps the user's comments.
+
+## Words
+
+- A *workspace* is a folder on this computer in which agents work. The code, `gui.json` and persuader call it
+  `project`; the texts of the app never do. A *project* is one on a persuader-server.
+- An *AI Team* consists of agents and is defined in the config. A *team* consists of people on a persuader-server.
 
 ## Frontend rules
 

@@ -1,10 +1,9 @@
-// The page "Server": portfolios, projects and boards on a persuader-server. The pages themselves come from
+// The pages "Portfolios", "Projects" and "Teams": those of a persuader-server, with its boards. The pages themselves come from
 // @uxmichael/persuader-projects, which the server shows in the browser, too; here is what this app adds: the
-// sign-in and the choice of the server. The Rust side holds the token (src-tauri/src/servers.rs).
-import { Badge, Button, Entry, EntryList, Field, Input, Notice, Panel, Segment } from "@uxmichael/glut";
+// sign-in, the choice of the server and the workspaces of a project. The Rust side holds the token (src-tauri/src/servers.rs).
+import { Badge, Button, Entry, EntryList, Field, Input, Notice, Panel } from "@uxmichael/glut";
 import {
   areaOf,
-  AREAS,
   createApi,
   createCall,
   createLive,
@@ -19,20 +18,23 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } fro
 import { cancelConnect, connectLive, connectServer, forgetServer, listServers, openLink, requestServer } from "./api";
 import { language, useTexts } from "./i18n";
 import { useSettings } from "./settings";
+import { LocalWorkspaces, type WorkspaceActions } from "./serverProjects";
 
-/** The first page after the sign-in. */
+/** The first page. */
 export const SERVER_START = "/portfolios";
 
-export interface ServerViewProps {
+export interface ServerViewProps extends WorkspaceActions {
   /** The address of the open page on the server; it stays while the user is elsewhere in the app. */
   path: string;
   onPath: (path: string) => void;
 }
 
-export function ServerView({ path, onPath }: ServerViewProps) {
+export function ServerView(props: ServerViewProps) {
+  const { path, onPath } = props;
   const { settings, change } = useSettings();
   const choose = (url: string | null) => {
-    onPath(SERVER_START);
+    // What is open there is of no use at another server, but its area is.
+    onPath(`/${areaOf(path) ?? "portfolios"}`);
     void change({ kind: "server", url });
   };
   return (
@@ -40,7 +42,7 @@ export function ServerView({ path, onPath }: ServerViewProps) {
       {settings.server === null ? (
         <Connect onConnected={choose} />
       ) : (
-        <Session key={settings.server} server={settings.server} path={path} onPath={onPath} onLeave={() => choose(null)} />
+        <Session key={settings.server} {...props} server={settings.server} onLeave={() => choose(null)} />
       )}
     </main>
   );
@@ -241,7 +243,7 @@ export function SessionNotice({ session, onSignIn }: { session: ServerSession; o
 
 /** The pages of a server for the user who is signed in there. */
 function Session(props: ServerViewProps & { server: string; onLeave: () => void }) {
-  const { server, path, onPath, onLeave } = props;
+  const { server, path, onPath, onLeave, onOpenWorkspace, onAddWorkspace } = props;
   const t = useTexts();
   const session = useServerSession(server, onPath);
   const { me, pages, host } = session;
@@ -249,14 +251,6 @@ function Session(props: ServerViewProps & { server: string; onLeave: () => void 
   return (
     <>
       <div className="server-head">
-        {pages && (
-          <Segment
-            label={t("server:pages")}
-            options={AREAS.map((value) => ({ value, label: t(`server:area.${value}`) }))}
-            value={areaOf(path) ?? "portfolios"}
-            onChange={(area) => onPath(`/${area}`)}
-          />
-        )}
         <span className="server-account" title={server}>
           {me ? t("server:account", { name: me.name, host }) : host}
         </span>
@@ -271,7 +265,18 @@ function Session(props: ServerViewProps & { server: string; onLeave: () => void 
       </div>
       <SessionNotice session={session} onSignIn={onLeave} />
       {pages && (
-        <ProjectsProvider value={pages}>
+        <ProjectsProvider
+          value={{
+            ...pages,
+            projectExtra: ({ id, name }) => (
+              <LocalWorkspaces
+                project={{ server, project: id, name }}
+                onOpenWorkspace={onOpenWorkspace}
+                onAddWorkspace={onAddWorkspace}
+              />
+            ),
+          }}
+        >
           <ProjectPages path={path} />
         </ProjectsProvider>
       )}

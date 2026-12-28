@@ -12,12 +12,6 @@
   "signInAgainNamed": "Sign in at {{name}} again",
   "waiting": "Continue in your browser",
   "waitingHint": "Sign in there and allow the access. The app then goes on by itself.",
-  "pages": "Pages of the server",
-  "area": {
-    "portfolios": "Portfolios",
-    "projects": "Projects",
-    "teams": "Teams"
-  },
   "account": "{{name}} at {{host}}",
   "other": "Another server",
   "signOut": "Sign out",

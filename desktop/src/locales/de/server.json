@@ -12,12 +12,6 @@
   "signInAgainNamed": "Neu anmelden bei {{name}}",
   "waiting": "Weiter im Browser",
   "waitingHint": "Melde dich dort an und erlaube den Zugriff. Danach geht es in der App von selbst weiter.",
-  "pages": "Seiten des Servers",
-  "area": {
-    "portfolios": "Portfolios",
-    "projects": "Projekte",
-    "teams": "Teams"
-  },
   "account": "{{name}} auf {{host}}",
   "other": "Anderer Server",
   "signOut": "Abmelden",

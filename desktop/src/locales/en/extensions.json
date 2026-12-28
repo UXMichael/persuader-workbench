@@ -37,9 +37,9 @@
   },
   "offered": {
     "title": "From {{server}}",
-    "subtitle": "Your persuader-server offers them. They are installed for all projects and do nothing until you allow them.",
+    "subtitle": "Your persuader-server offers them. They are installed for all workspaces and do nothing until you allow them.",
     "empty": "This server offers you no extensions.",
-    "signedOut": "You are not signed in. Sign in on the page “Server”.",
+    "signedOut": "You are not signed in. Sign in on the page “Portfolios”.",
     "unreachable": "The server gave no list",
     "otherVersion": "Other version installed",
     "fromElsewhere": "Installed from elsewhere",
@@ -47,7 +47,7 @@
   },
   "catalog": {
     "title": "Catalog",
-    "subtitle": "They come with persuader and are installed for all projects.",
+    "subtitle": "They come with persuader and are installed for all workspaces.",
     "needs": "{{description}} Needs: {{requires}}"
   },
   "contents": {

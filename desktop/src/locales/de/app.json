@@ -1,32 +1,36 @@
 {
   "nav": {
     "label": "Hauptnavigation",
+    "workspace": "Bereiche von {{name}}",
     "dashboard": "Dashboard",
+    "portfolios": "Portfolios",
     "projects": "Projekte",
+    "teams": "Teams",
+    "workspaces": "Arbeitsbereiche",
     "chat": "Chat",
     "boards": "Boards",
     "knowledge": "Wissen",
-    "team": "Team",
+    "team": "AI Teams",
     "models": "Modelle",
     "extensions": "Erweiterungen",
     "extensionsNew": "Erweiterungen ({{count}} neu)",
-    "server": "Server",
     "usage": "Verbrauch",
     "settings": "Einstellungen",
     "settingsUnsaved": "Einstellungen (ungespeichert)"
   },
-  "project": {
-    "none": "Kein Projekt geöffnet",
-    "configured": "Projekt",
+  "workspace": {
+    "none": "Kein Arbeitsbereich geöffnet",
+    "configured": "Eingerichtet",
+    "project": "Projekt {{name}} auf dem Server öffnen",
     "notSetUp": "Nicht eingerichtet",
     "noRepository": "Kein Git-Repository",
-    "setUp": "Projekt einrichten",
-    "open": "Projekt öffnen"
+    "setUp": "Arbeitsbereich einrichten",
+    "open": "Arbeitsbereich öffnen"
   },
   "reviewElsewhere": "Rückfrage in anderer Aufgabe",
   "error": {
     "readConfig": "Die Konfiguration konnte nicht gelesen werden",
     "saveConfig": "Die Konfiguration konnte nicht gespeichert werden",
-    "setUp": "Das Projekt konnte nicht eingerichtet werden"
+    "setUp": "Der Arbeitsbereich konnte nicht eingerichtet werden"
   }
 }

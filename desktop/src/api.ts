@@ -48,6 +48,16 @@ export const listModels = (config: JsonObject, main: boolean) =>
   invoke<string[] | null>("list_models", { config, main });
 
 /** The app's own settings, `gui.json`; see src-tauri/src/settings.rs. */
+/** A project on a persuader-server. */
+export interface ServerProject {
+  /** The address of the server. */
+  server: string;
+  /** Its id there. */
+  project: string;
+  /** As it was when it was assigned, for when the server cannot be asked. */
+  name: string;
+}
+
 export interface Settings {
   theme: Theme;
   language: LanguageChoice;
@@ -56,12 +66,14 @@ export interface Settings {
   openProjects: string[];
   /** All known ones, the one opened last first. */
   projects: string[];
+  /** By the path of a workspace: the project on a server that it belongs to. */
+  workspaceProjects: Record<string, ServerProject>;
   setupSkipped: string[];
   sidePanelCollapsed: boolean;
   taskListCollapsed: boolean;
   favoriteModels: string[];
   hiddenModels: string[];
-  /** The address of the persuader-server on the page "Server". */
+  /** The address of the persuader-server whose pages are shown. */
   server: string | null;
 }
 
@@ -77,6 +89,7 @@ export type SettingsChange =
   | { kind: "openProject"; path: string }
   | { kind: "closeProject"; path: string }
   | { kind: "forgetProject"; path: string }
+  | { kind: "assignProject"; path: string; project: ServerProject | null }
   | { kind: "skipSetup"; path: string; on: boolean }
   | { kind: "collapseSidePanel"; on: boolean }
   | { kind: "collapseTaskList"; on: boolean }

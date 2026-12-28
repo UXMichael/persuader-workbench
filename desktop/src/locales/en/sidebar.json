@@ -1,5 +1,5 @@
 {
-  "title": "Project",
+  "title": "Workspace",
   "tab": {
     "files": "Files",
     "changes": "Changes",
@@ -17,7 +17,7 @@
     "readOnlyNamed": "{{name}} is read-only"
   },
   "picker": {
-    "label": "Project files",
+    "label": "Workspace files",
     "noMatch": "No matching file.",
     "limited": "First {{shown}} of {{total}} files. Enter adds the first match.",
     "enter": "Enter adds the first match.",
@@ -35,7 +35,7 @@
     "busy": "It can be undone after this answer."
   },
   "chats": {
-    "empty": "Earlier chats of this project appear here.",
+    "empty": "Earlier chats of this workspace appear here.",
     "open": "Open one to continue it.",
     "busy": "That is possible after this answer.",
     "untitled": "Untitled chat",

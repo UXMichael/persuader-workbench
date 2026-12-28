@@ -64,10 +64,12 @@ export {
 export { Message, type MessageProps } from "./components/Message.tsx";
 export { Meter, type MeterProps } from "./components/Meter.tsx";
 export {
+  ContextBar,
   NavBar,
   SideNav,
   type SideNavItem,
   type SideNavLabels,
+  type ContextBarProps,
   type NavBarItem,
   type NavBarProps,
   type SideNavProps,

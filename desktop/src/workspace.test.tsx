@@ -260,7 +260,7 @@ test("shows the usage by model and project, without a project open", async () =>
   expect(screen.getByText("1 request without a known price")).toBeTruthy();
   expect(api.usageOverview).toHaveBeenLastCalledWith("month", null);
 
-  await user.selectOptions(screen.getByRole("combobox", { name: "Project" }), "/w/shop");
+  await user.selectOptions(screen.getByRole("combobox", { name: "Workspace" }), "/w/shop");
   await waitFor(() => expect(api.usageOverview).toHaveBeenLastCalledWith("month", "/w/shop"));
   await user.click(screen.getByText("12 months"));
   await waitFor(() => expect(api.usageOverview).toHaveBeenLastCalledWith("year", "/w/shop"));

@@ -24,7 +24,7 @@ missing is in [the plan](../docs/gui-implementation-plan.md).
 
 - Recognizes a project by the `.persuader.conf.json` in the opened folder or its Git root. A Git
   repository without one can be set up in a few steps (`src/Setup.tsx`); the file is written with the
-  last one and holds only the values you chose. Skipping is remembered per folder, "Set up project"
+  last one and holds only the values you chose. Skipping is remembered per folder, "Set up workspace"
   in the header brings the form back.
 
 - Works on several tasks at the same time (`src/tasks.tsx`). The list on the left shows the open projects
@@ -42,13 +42,17 @@ missing is in [the plan](../docs/gui-implementation-plan.md).
 - Offers the agent profiles of the config next to the mode and the model. The choice holds for the chat of
   one task and can bring another mode and model. The page "Agent profiles" of the settings edits them.
 
-- The page "Team" draws the team of the config (`src/TeamView.tsx`, `TeamChart` of the component library): who
+- The page "AI Teams" draws the team of agents of the config (`src/TeamView.tsx`, `TeamChart` of the component library): who
   leads it, and the prompt, model, MCP tools, documents and knowledge areas of each agent. Choosing an agent
   shows everything it knows and manages its own documents; "Edit" opens it in the settings.
 
-- The page "Projects" (`src/ProjectsView.tsx`, `SummaryCard` of the component library) lists the known projects
-  with their boards. It adds, opens and closes projects. Removing one only takes it off the list. Teams work on
-  the boards of all open projects.
+- The page "Workspaces" (`src/WorkspacesView.tsx`, `SummaryCard` of the component library) lists the folders the app
+  knows, with their boards. It adds, opens and closes them. Removing one only takes it off the list. AI Teams work on
+  the boards of all open workspaces. The bar below the navigation (`ContextBar`) belongs to the workspace in front.
+- A workspace can belong to one project on a persuader-server (`src/serverProjects.tsx`): assign it on the page
+  "Workspaces" or on the page of the project, which lists its workspaces on this computer. `gui.json` keeps that by
+  path (`workspaceProjects`), so it only counts on this computer. In the code, in `gui.json` and in persuader's config
+  a workspace is called `project`.
 
 - The page "Boards" (`src/BoardsView.tsx`, `KanbanBoard`, `Drawer` and `CommentList` of the component
   library) shows the [Kanban boards](https://github.com/UXMichael/persuader#kanban-boards) of the open projects. Cards move by dragging or
@@ -107,7 +111,7 @@ missing is in [the plan](../docs/gui-implementation-plan.md).
 
 - "Extensions" installs packages of MCP servers, skills, commands, agent profiles and prompts from the
   catalog, a folder, a Git repository or the [persuader-servers](https://github.com/UXMichael/persuader-server) you are
-  signed in to on the page "Server", shows what they contain, and allows, updates, turns off or
+  signed in to on the page "Portfolios", shows what they contain, and allows, updates, turns off or
   removes them. A new version has to be allowed again. A running agent takes changes over with the next message;
   only for prompts it has to be started again. The chat
   asks about an extension the project brings. See [Extensions](https://github.com/UXMichael/persuader#extensions).
@@ -116,18 +120,19 @@ missing is in [the plan](../docs/gui-implementation-plan.md).
   session and how full the context window is. The numbers in detail appear when the pointer rests on
   them. See [Tokens and costs](https://github.com/UXMichael/persuader#tokens-and-costs).
 
-- "Server" shows portfolios, programmes, projects, teams and boards of a persuader-server after PM². You sign in in
+- "Portfolios", "Projects" and "Teams" show those of a persuader-server, with programmes and boards, after PM². These
+  teams consist of people; those of agents are called AI Teams. You sign in in
   your browser; the token stays in `~/.persuader/servers.json`, which only the Rust side reads and which other
   persuader tools share. These boards are separate from those on the page "Boards": agents do not work on them yet.
 - "Dashboard" looks like an early desktop. Its icon "ToDo" opens all work items of the persuader-server that are assigned
-  to you, "My Team" the boards on which your teams work; a click leads to the board on the page "Server". The server's
+  to you, "My Team" the boards on which your teams work; a click leads to the board on the page "Projects". The server's
   own interface has no dashboard.
-- "Usage" sums up tokens and costs of app and terminal by day or month, by model and by project. The
+- "Usage" sums up tokens and costs of app and terminal by day or month, by model and by workspace. The
   numbers come from the log in `~/.persuader/usage/`.
 
 - The model next to the message field changes the model of this chat only, not the config.
 
-- Its own settings (appearance, open projects, favorite and hidden models) are in `gui.json` next to the
+- Its own settings (appearance, open workspaces and their projects, favorite and hidden models) are in `gui.json` next to the
   user config; "Settings" > "This app" shows them. What the agent does stays in the config files that
   the terminal reads, too.
 

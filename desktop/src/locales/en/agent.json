@@ -11,7 +11,7 @@
   "restart": "Restart agent",
   "stop": "Stop agent",
   "start": "Start agent",
-  "startHint": "Starts the MCP and language servers of this project's config, too",
+  "startHint": "Starts the MCP and language servers of this workspace's config, too",
   "output": "Agent output",
   "note": {
     "newSession": "New session. The agent does not know the messages above.",
@@ -24,6 +24,6 @@
     "edit": "Edit {{what}}",
     "toolCall": "Tool call: {{what}}",
     "command": "Run command: {{what}}",
-    "projectServer": "Start the MCP server of this project (.mcp.json): {{what}}"
+    "projectServer": "Start the MCP server of this workspace (.mcp.json): {{what}}"
   }
 }

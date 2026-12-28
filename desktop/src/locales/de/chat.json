@@ -42,7 +42,7 @@
   },
   "empty": {
     "ready": "Beschreiben Sie eine Änderung oder stellen Sie eine Frage zum Code.",
-    "stopped": "Starten Sie den Agenten, um über dieses Projekt zu chatten."
+    "stopped": "Starten Sie den Agenten, um über diesen Arbeitsbereich zu chatten."
   },
   "waiting": "Wartet auf Ihre Entscheidung",
   "thinking": "Denkt nach",
