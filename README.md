@@ -20,15 +20,16 @@ tools, prompts and command line, is developed in the repository
   are set for each tool.
 - **Several tasks at the same time**, each with its own agent and terminal, on request in a Git worktree of its own.
 - **Teams and Kanban boards**: a team lead coordinates several agents, which work off the items of a board.
-- **Projects**: all known projects with their boards, and a guided setup for new ones.
-- **Server**: sign in at a [persuader-server](https://github.com/UXMichael/persuader-server) and manage portfolios,
+- **Workspaces**: all known folders with their boards, and a guided setup for new ones. A workspace can belong to a
+  project on a persuader-server.
+- **Portfolios, projects and teams**: sign in at a [persuader-server](https://github.com/UXMichael/persuader-server) and manage portfolios,
   programmes, projects and boards for everybody, with the roles, phases and documents of PM².
 - **Dashboard**: a small workbench with your work items on the server ("ToDo") and the boards of your teams ("My Team").
 - **Models**: provider profiles, own models and prices, favorites, and the model of each chat.
 - **Settings** for everything persuader can do, sorted by topic and checked before they are saved. Comments
   in your config files stay.
 - **Knowledge, extensions, usage**: memory notes and documents, packages from the catalog, a folder, Git or a server,
-  and tokens and costs by day, model and project.
+  and tokens and costs by day, model and workspace.
 - English and German, light and dark.
 
 [desktop/README.md](desktop/README.md) describes the pages in detail. What the agent can do and how it is
@@ -62,7 +63,7 @@ To work on the app, run `pnpm tauri dev` instead; see [DEVELOP.md](DEVELOP.md).
 
 1. Set the API key of your provider as an environment variable, for example `ANTHROPIC_API_KEY`, or use a
    local server such as LM Studio, Ollama or Lemonade, or your Claude subscription through the Claude Code CLI.
-2. Start the app and choose **Open project**. **Set up project** creates the project's config in a few steps.
+2. Start the app and choose **Open workspace**. **Set up workspace** creates the config of the folder in a few steps.
 3. Choose **New task** and describe what the agent should do.
 
 ## How it fits together

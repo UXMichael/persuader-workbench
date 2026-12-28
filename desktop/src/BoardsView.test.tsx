@@ -208,7 +208,7 @@ test("who stops the agent stops the team, and a failed start pauses the board", 
   vi.mocked(api.startAgent).mockRejectedValue({ message: "no such model", log: [] });
   await go("Boards");
   expect(screen.getByText("Paused")).toBeTruthy();
-  await go("Start team");
+  await go("Start AI Team");
   expect(await screen.findByText("no such model")).toBeTruthy();
   expect(api.changeBoard).toHaveBeenLastCalledWith("/shop", "web", {
     kind: "activate",
@@ -264,7 +264,7 @@ test("a new board gets a team and a worktree if the project can have one", async
   await go("New board");
   await screen.findByText("This is no Git repository.");
   await user.type(screen.getByLabelText("Name"), "Web");
-  await user.selectOptions(screen.getByLabelText("Team"), "web");
+  await user.selectOptions(screen.getByLabelText("AI Team"), "web");
   await go("Create board");
   expect(api.createBoard).toHaveBeenCalledWith("/shop", "Web", "web", false);
   expect(await screen.findByRole("region", { name: "Ready" })).toBeTruthy();

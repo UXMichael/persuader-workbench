@@ -1,4 +1,5 @@
 import { createContext, useContext } from "react";
+import type { ChangeListLabels } from "./components/ChangeList.tsx";
 import type { DiffLabels } from "./components/Diff.tsx";
 import type { DrawerLabels } from "./components/Drawer.tsx";
 import type { ErrorSummaryLabels } from "./components/ErrorSummary.tsx";
@@ -12,6 +13,7 @@ import type { WorkbenchWindowLabels } from "./components/Workbench.tsx";
 
 /** The texts that components bring themselves, by component. */
 export interface Labels {
+  changeList: ChangeListLabels;
   diff: DiffLabels;
   drawer: DrawerLabels;
   errorSummary: ErrorSummaryLabels;

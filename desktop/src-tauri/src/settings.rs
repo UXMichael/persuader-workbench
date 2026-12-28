@@ -7,6 +7,7 @@
 use persuader_config::{Change, default_config_path, merge_config_files, update_file};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, PoisonError};
 
@@ -33,6 +34,17 @@ pub enum Language {
     De,
 }
 
+/// A project on a persuader-server.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ServerProject {
+    /// The address of the server.
+    pub server: String,
+    /// Its id there.
+    pub project: String,
+    /// As it was when it was assigned, for when the server cannot be asked.
+    pub name: String,
+}
+
 /// The keys are the same in the file and in the frontend.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
@@ -45,13 +57,15 @@ pub struct Settings {
     pub open_projects: Vec<String>,
     /// All known projects, the one opened last first.
     pub projects: Vec<String>,
+    /// By the path of a workspace (`projects`): the project on a server that it belongs to.
+    pub workspace_projects: BTreeMap<String, ServerProject>,
     /// Folders the user does not want to set up.
     pub setup_skipped: Vec<String>,
     pub side_panel_collapsed: bool,
     pub task_list_collapsed: bool,
     pub favorite_models: Vec<String>,
     pub hidden_models: Vec<String>,
-    /// The persuader-server on the page "Server"; `servers.json` has all of them.
+    /// The persuader-server whose pages are shown; `servers.json` has all of them.
     pub server: Option<String>,
 }
 
@@ -82,6 +96,11 @@ pub enum Request {
     },
     ForgetProject {
         path: String,
+    },
+    /// Says to which project on a server a workspace belongs, or that it belongs to none.
+    AssignProject {
+        path: String,
+        project: Option<ServerProject>,
     },
     SkipSetup {
         path: String,
@@ -215,7 +234,14 @@ impl Settings {
             Request::ForgetProject { path } => {
                 self.projects.retain(|known| *known != path);
                 self.setup_skipped.retain(|known| *known != path);
+                self.workspace_projects.remove(&path);
                 self.close(&path);
+            }
+            Request::AssignProject { path, project } => {
+                match project {
+                    Some(project) => self.workspace_projects.insert(path, project),
+                    None => self.workspace_projects.remove(&path),
+                };
             }
             Request::SkipSetup { path, on } => toggle(&mut self.setup_skipped, path, on),
             Request::CollapseSidePanel { on } => self.side_panel_collapsed = on,
@@ -335,6 +361,31 @@ mod tests {
         assert_eq!(read(&path).unwrap().server.as_deref(), Some(url));
         change(&path, json!({"kind": "server", "url": null}));
         assert_eq!(read(&path).unwrap().server, None);
+    }
+
+    #[test]
+    fn a_workspace_belongs_to_a_project_until_it_is_released_or_forgotten() {
+        let temp = tempfile::tempdir().unwrap();
+        let path = temp.path().join(SETTINGS_FILE);
+        let project = |id: &str| json!({"server": "https://persuader.example.com/", "project": id, "name": "Shop"});
+        for (folder, id) in [("C:\\shop.web", "1"), ("/api", "1"), ("/api", "2")] {
+            change(
+                &path,
+                json!({"kind": "assignProject", "path": folder, "project": project(id)}),
+            );
+        }
+        let assigned = read(&path).unwrap().workspace_projects;
+        assert_eq!(
+            json!(assigned),
+            json!({"C:\\shop.web": project("1"), "/api": project("2")})
+        );
+        change(&path, json!({"kind": "forgetProject", "path": "/api"}));
+        assert_eq!(read(&path).unwrap().workspace_projects.len(), 1);
+        change(
+            &path,
+            json!({"kind": "assignProject", "path": "C:\\shop.web", "project": null}),
+        );
+        assert!(read(&path).unwrap().workspace_projects.is_empty());
     }
 
     #[test]

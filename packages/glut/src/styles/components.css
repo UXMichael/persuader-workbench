@@ -166,12 +166,21 @@
 .g-nav__links + * { margin-left: auto; }
 /* Bereiche ohne eigene Adresse sind Schaltflächen (g-nav__link) statt Links. Der Strich liegt auf der
    Haarlinie und verschiebt den Text nicht. */
-.g-nav a:not(.g-nav__brand), .g-nav__link { position: relative; display: inline-flex; align-items: center; height: 100%;
+.g-nav__links a, .g-nav__link { position: relative; display: inline-flex; align-items: center; height: 100%;
   padding: 0 var(--space-3); border: 0; background: none; font: 500 14px/20px var(--font-text); color: var(--ink-muted);
   text-decoration: none; white-space: nowrap; cursor: pointer; }
-.g-nav a:not(.g-nav__brand):is(:hover, [aria-current="page"]), .g-nav__link:is(:hover, [aria-current="page"]) { color: var(--ink); }
-.g-nav [aria-current="page"]::after { content: ""; position: absolute; right: 0; bottom: -1px; left: 0; height: 3px; background: var(--brand); }
+.g-nav__links a:is(:hover, [aria-current="page"]), .g-nav__link:is(:hover, [aria-current="page"]) { color: var(--ink); }
+.g-nav__links [aria-current="page"]::after { content: ""; position: absolute; right: 0; bottom: -1px; left: 0; height: 3px; background: var(--brand); }
 .g-nav a:focus-visible, .g-nav__link:focus-visible { outline: 2px solid var(--brand-strong); outline-offset: -4px; border-radius: var(--radius-md); }
+
+/* Zweite Leiste: was im Vordergrund ist, wozu es gehört, und seine Bereiche. Was nicht passt, bricht um. */
+.g-context { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-5); min-height: 48px; padding: 0 var(--space-5);
+  background: var(--surface-sunken); border-bottom: 1px solid var(--line); font: 400 14px/20px var(--font-text); }
+.g-context__name { display: flex; align-items: center; gap: var(--space-2); min-width: 0; min-height: 48px; }
+.g-context__title { overflow: hidden; max-width: 28ch; font-weight: 650; color: var(--ink); text-overflow: ellipsis; white-space: nowrap; }
+.g-context__detail { overflow: hidden; max-width: 32ch; padding: 4px; color: var(--ink-muted); text-overflow: ellipsis; white-space: nowrap; }
+.g-context .g-nav__links { height: 48px; }
+.g-context__actions { display: flex; flex: 1 1 320px; align-items: center; justify-content: flex-end; gap: var(--space-2); min-width: 0; min-height: 48px; }
 
 /* ---------------------------------------------------------------- Diagramm */
 .g-chart { position: relative; width: 100%; font: 450 11.5px/1 var(--font-text); }

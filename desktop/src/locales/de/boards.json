@@ -2,9 +2,9 @@
   "choose": "Board",
   "chat": "Team-Chat",
   "decide": "Jetzt entscheiden",
-  "start": "Team starten",
+  "start": "AI Team starten",
   "startHint": "Das Team arbeitet alles in „Ready“ ab",
-  "pause": "Team pausieren",
+  "pause": "AI Team pausieren",
   "pauseHint": "Das Team schließt ab, woran es arbeitet, und beginnt nichts Neues. Im Team-Chat stoppen Sie es sofort.",
   "edit": "Board-Einstellungen",
   "delete": "Board löschen",
@@ -15,23 +15,23 @@
   "you": "Sie",
   "none": {
     "title": "Noch kein Board",
-    "text": "Sammeln Sie Arbeit für ein Team auf einem Kanban-Board. Das Team arbeitet ab, was Sie nach „Ready“ schieben, plant größere Workitems selbst, kommentiert, was es getan hat, und legt das Ergebnis in „Review“ ab."
+    "text": "Sammeln Sie Arbeit für ein AI Team auf einem Kanban-Board. Das Team arbeitet ab, was Sie nach „Ready“ schieben, plant größere Workitems selbst, kommentiert, was es getan hat, und legt das Ergebnis in „Review“ ab."
   },
   "noTeam": {
     "title": "An diesem Board arbeitet niemand",
-    "choose": "Wählen Sie oben ein Team. Bis dahin bleiben die Workitems, wo sie sind.",
-    "define": "In den Einstellungen gibt es noch kein Team. Legen Sie eines mit Leitung und Mitgliedern fest."
+    "choose": "Wählen Sie oben ein AI Team. Bis dahin bleiben die Workitems, wo sie sind.",
+    "define": "In den Einstellungen gibt es noch kein AI Team. Legen Sie eines mit Leitung und Mitgliedern fest."
   },
   "team": {
-    "label": "Team",
-    "default": "Standard-Team",
-    "none": "Kein Team",
+    "label": "AI Team",
+    "default": "Standard-AI-Team",
+    "none": "Kein AI Team",
     "gone": "{{name}} (nicht in den Einstellungen)",
-    "hint": "Mehrere Boards können dasselbe Team haben.",
-    "define": "Teams festlegen"
+    "hint": "Mehrere Boards können dasselbe AI Team haben.",
+    "define": "AI Teams festlegen"
   },
   "status": {
-    "noTeam": "Kein Team",
+    "noTeam": "Kein AI Team",
     "decision": "Entscheidung nötig",
     "working": "Arbeitet",
     "problem": "Angehalten",
@@ -66,8 +66,8 @@
     "place": "Wo das Team arbeitet",
     "inWorktree": "In einem eigenen Git-Worktree",
     "inWorktreeHint": "Auf einem eigenen Branch, neben anderen Teams und Aufgaben. Das Ergebnis mergen Sie im Team-Chat.",
-    "inFolder": "Im Projektordner",
-    "inFolderHint": "Die Änderungen sind sofort im Projekt. Dort sollte nur ein Team gleichzeitig arbeiten.",
+    "inFolder": "Im Ordner des Arbeitsbereichs",
+    "inFolderHint": "Die Änderungen sind sofort in seinen Dateien. Dort sollte nur ein AI Team gleichzeitig arbeiten.",
     "create": "Board anlegen"
   },
   "item": {
@@ -105,16 +105,16 @@
     "paused": "Pausiert"
   },
   "project": {
-    "label": "Projekt",
-    "change": "Projekt ändern",
-    "known": "Weitere Projekte",
+    "label": "Arbeitsbereich",
+    "change": "Arbeitsbereich ändern",
+    "known": "Weitere Arbeitsbereiche",
     "other": "Anderer Ordner …",
-    "hint": "Das Team nimmt die Einstellungen dieses Projekts.",
-    "opens": "Das Projekt wird dafür geöffnet."
+    "hint": "Das Team nimmt die Einstellungen dieses Arbeitsbereichs.",
+    "opens": "Der Arbeitsbereich wird dafür geöffnet."
   },
   "move": {
-    "hint": "Das Board zieht mit allen Workitems und Kommentaren um. Was das Team schon geändert hat, bleibt im alten Projekt. Im neuen beginnt es erst, wenn Sie es starten.",
-    "busy": "Das Team arbeitet gerade. Pausieren Sie es, um das Projekt zu ändern.",
+    "hint": "Das Board zieht mit allen Workitems und Kommentaren um. Was das Team schon geändert hat, bleibt im alten Arbeitsbereich. Im neuen beginnt es erst, wenn Sie es starten.",
+    "busy": "Das Team arbeitet gerade. Pausieren Sie es, um den Arbeitsbereich zu ändern.",
     "submit": "Board verschieben"
   }
 }

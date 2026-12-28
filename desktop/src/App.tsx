@@ -1,6 +1,7 @@
 import {
   Badge,
   Button,
+  ContextBar,
   ErrorSummary,
   Input,
   LabelsProvider,
@@ -13,6 +14,7 @@ import {
   TaskList,
   TrashIcon,
 } from "@uxmichael/glut";
+import { AREAS, areaOf, type Area } from "@uxmichael/persuader-projects";
 import logo from "../app-icon.svg";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -55,7 +57,6 @@ import { useLibrary, type LibraryState } from "./library";
 import { ModelsView } from "./ModelsView";
 import { addressesOf } from "./providers";
 import { nodeOf, pageOf, pages, splitKey, type Part } from "./sections";
-import { ProjectsView } from "./ProjectsView";
 import { SERVER_START, ServerView } from "./ServerView";
 import { AppSettings, DEFAULTS, SettingsError, SettingsProvider, useSettingsState } from "./settings";
 import { NoProject, projectState, Setup } from "./Setup";
@@ -74,11 +75,15 @@ import {
 } from "./tasks";
 import type { ShowTeamSettings } from "./TeamView";
 import { UsageView } from "./UsageView";
+import { WorkspacesView } from "./WorkspacesView";
 import { isWithin, problemsOf, profileNames, sameProblem, type Problem } from "./validation";
 
-type View = "dashboard" | "projects" | "chat" | "boards" | "knowledge" | "team" | "models" | "extensions" | "server" | "usage" | "settings";
-/** They work without a project. */
-const GLOBAL: View[] = ["dashboard", "projects", "models", "extensions", "server", "usage"];
+/** "server" are the pages of the persuader-server, see `AREAS`. */
+type View = "dashboard" | "server" | "workspaces" | "chat" | "boards" | "knowledge" | "team" | "models" | "extensions" | "usage" | "settings";
+/** They work without a workspace. */
+const GLOBAL: View[] = ["dashboard", "server", "workspaces", "models", "extensions", "usage"];
+/** They show the workspace in front. */
+const LOCAL = ["chat", "boards", "knowledge", "team"] as const;
 type Drafts = Partial<Record<LayerId, JsonObject>>;
 
 /** Where the config of a task is: a board belongs to the project, wherever its team works. */
@@ -106,6 +111,8 @@ function Window({ loaded }: { loaded: LoadedSettings }) {
   );
   const active = tasks.find((task) => task.id === activeId) ?? null;
   const project = active?.project ?? null;
+  /** The project on a server that the workspace in front belongs to. */
+  const ownProject = project === null ? undefined : settings.workspaceProjects[project];
   const projects = [...new Set(tasks.map((task) => task.project))];
   const boards = useBoards(projects);
   /** The board on the page "Boards", see `boardKey`. */
@@ -142,7 +149,7 @@ function Window({ loaded }: { loaded: LoadedSettings }) {
   const [wantedField, setWantedField] = useState<string | null>(null);
 
   const [view, setView] = useState<View>("chat");
-  /** The page of the server that is open on the page "Server". */
+  /** The open page of the server; it stays while the user is elsewhere in the app. */
   const [serverPath, setServerPath] = useState(SERVER_START);
   const [dashboardPage, setDashboardPage] = useState<DashboardPage | null>(null);
   const state = project !== null && snapshot ? projectState(snapshot) : null;
@@ -155,6 +162,12 @@ function Window({ loaded }: { loaded: LoadedSettings }) {
       ? "settings"
       : view;
   const configuring = area === "settings";
+  const serverArea = areaOf(serverPath) ?? "portfolios";
+  const showServer = (path?: string) => {
+    setDescribing(null);
+    if (path) setServerPath(path);
+    setView("server");
+  };
   const working = (among: Task[]) => among.filter((task) => reportOf(task).busy).length;
   // A question in a chat may have been answered since.
   const extensions = useExtensions(project, `${area === "extensions"} ${working(tasks)}`);
@@ -654,15 +667,8 @@ function Window({ loaded }: { loaded: LoadedSettings }) {
           !settingUp
             ? [
                 { value: "dashboard" as const, label: t("app:nav.dashboard") },
-                { value: "projects" as const, label: t("app:nav.projects") },
-                ...(project
-                  ? [
-                      { value: "chat" as const, label: t("app:nav.chat") },
-                      { value: "boards" as const, label: t("app:nav.boards") },
-                      { value: "knowledge" as const, label: t("app:nav.knowledge") },
-                      { value: "team" as const, label: t("app:nav.team") },
-                    ]
-                  : []),
+                ...AREAS.map((value) => ({ value, label: t(`app:nav.${value}`) })),
+                { value: "workspaces", label: t("app:nav.workspaces") },
                 { value: "models", label: t("app:nav.models") },
                 {
                   value: "extensions",
@@ -670,20 +676,50 @@ function Window({ loaded }: { loaded: LoadedSettings }) {
                       ? t("app:nav.extensionsNew", { count: waitingCount(extensions) })
                       : t("app:nav.extensions"),
                 },
-                { value: "server", label: t("app:nav.server") },
                 { value: "usage", label: t("app:nav.usage") },
                 { value: "settings", label: dirty ? t("app:nav.settingsUnsaved") : t("app:nav.settings") },
               ]
             : []
         }
-        value={area}
+        value={area === "server" ? serverArea : area}
+        onChange={(next: View | Area) => {
+          const page = AREAS.find((known) => known === next);
+          if (page) {
+            // Back at the server, the page that was open is still there.
+            showServer(area !== "server" && serverArea === page ? undefined : `/${page}`);
+          } else {
+            setDescribing(null);
+            setView(next as View);
+          }
+        }}
+      />
+      <ContextBar
+        label={t("app:nav.workspace", { name: project ? folderName(project) : "" })}
+        title={project ? folderName(project) : t("app:workspace.none")}
+        detail={
+          ownProject &&
+          (ownProject.server === settings.server ? (
+            <button
+              type="button"
+              className="text-link"
+              aria-label={t("app:workspace.project", { name: ownProject.name })}
+              title={t("app:workspace.project", { name: ownProject.name })}
+              onClick={() => showServer(`/projects/${ownProject.project}`)}
+            >
+              {ownProject.name}
+            </button>
+          ) : (
+            ownProject.name
+          ))
+        }
+        items={project && !settingUp ? LOCAL.map((value) => ({ value, label: t(`app:nav.${value}`) })) : []}
+        value={LOCAL.find((value) => value === area) ?? null}
         onChange={(next) => {
           setDescribing(null);
           setBoardStart(null);
           setView(next);
         }}
       >
-        <div className="project">
           {waiting && (
             <Button
               small
@@ -696,25 +732,26 @@ function Window({ loaded }: { loaded: LoadedSettings }) {
               {t("app:reviewElsewhere")}
             </Button>
           )}
-          <span className="project-path" title={project ?? undefined}>
-            {project ? <bdi>{project}</bdi> : t("app:project.none")}
-          </span>
-          {state === "configured" && <Badge tone="ok">{t("app:project.configured")}</Badge>}
-          {state === "repository" && <Badge tone="warn">{t("app:project.notSetUp")}</Badge>}
-          {state === "folder" && <Badge>{t("app:project.noRepository")}</Badge>}
+          {project && (
+            <span className="project-path" title={project}>
+              <bdi>{project}</bdi>
+            </span>
+          )}
+          {state === "configured" && <Badge tone="ok">{t("app:workspace.configured")}</Badge>}
+          {state === "repository" && <Badge tone="warn">{t("app:workspace.notSetUp")}</Badge>}
+          {state === "folder" && <Badge>{t("app:workspace.noRepository")}</Badge>}
           {state === "repository" && !settingUp && (
             <Button small onClick={startSetup}>
-              {t("app:project.setUp")}
+              {t("app:workspace.setUp")}
             </Button>
           )}
           <Button small onClick={async () => {
             const chosen = await chooseFolder();
             if (chosen) await openProject(chosen);
           }}>
-            {t("app:project.open")}
+            {t("app:workspace.open")}
           </Button>
-        </div>
-      </NavBar>
+      </ContextBar>
       <div className="workspace">
       {listed && taskList}
       <div className="workspace-main">
@@ -829,14 +866,11 @@ function Window({ loaded }: { loaded: LoadedSettings }) {
         <DashboardView
           page={dashboardPage}
           onPage={setDashboardPage}
-          onServer={(path) => {
-            if (path) setServerPath(path);
-            setView("server");
-          }}
+          onServer={showServer}
         />
       )}
-      {area === "projects" && (
-        <ProjectsView
+      {area === "workspaces" && (
+        <WorkspacesView
           projects={projects}
           project={project}
           boards={boards}
@@ -850,6 +884,7 @@ function Window({ loaded }: { loaded: LoadedSettings }) {
           onRemove={(path) => void forgetProject(path)}
           onBoard={(path, id) => void showBoards(path, id)}
           onNewBoard={(path) => void showBoards(path, null)}
+          onServer={showServer}
         />
       )}
       {area === "boards" && project !== null && (
@@ -881,7 +916,17 @@ function Window({ loaded }: { loaded: LoadedSettings }) {
           onChanged={(scope) => configChanged(scope === "user" ? "user" : "project")}
         />
       )}
-      {area === "server" && <ServerView path={serverPath} onPath={setServerPath} />}
+      {area === "server" && (
+        <ServerView
+          path={serverPath}
+          onPath={setServerPath}
+          onOpenWorkspace={(path) => {
+            setView("chat");
+            void openProject(path);
+          }}
+          onAddWorkspace={openBehind}
+        />
+      )}
       {area === "usage" && <UsageView revision={working(tasks)} />}
       {configuring && layerId === "app" && (
         <AppSettings />

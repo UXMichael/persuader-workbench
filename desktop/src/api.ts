@@ -48,6 +48,16 @@ export const listModels = (config: JsonObject, main: boolean) =>
   invoke<string[] | null>("list_models", { config, main });
 
 /** The app's own settings, `gui.json`; see src-tauri/src/settings.rs. */
+/** A project on a persuader-server. */
+export interface ServerProject {
+  /** The address of the server. */
+  server: string;
+  /** Its id there. */
+  project: string;
+  /** As it was when it was assigned, for when the server cannot be asked. */
+  name: string;
+}
+
 export interface Settings {
   theme: Theme;
   language: LanguageChoice;
@@ -56,12 +66,14 @@ export interface Settings {
   openProjects: string[];
   /** All known ones, the one opened last first. */
   projects: string[];
+  /** By the path of a workspace: the project on a server that it belongs to. */
+  workspaceProjects: Record<string, ServerProject>;
   setupSkipped: string[];
   sidePanelCollapsed: boolean;
   taskListCollapsed: boolean;
   favoriteModels: string[];
   hiddenModels: string[];
-  /** The address of the persuader-server on the page "Server". */
+  /** The address of the persuader-server whose pages are shown. */
   server: string | null;
 }
 
@@ -77,6 +89,7 @@ export type SettingsChange =
   | { kind: "openProject"; path: string }
   | { kind: "closeProject"; path: string }
   | { kind: "forgetProject"; path: string }
+  | { kind: "assignProject"; path: string; project: ServerProject | null }
   | { kind: "skipSetup"; path: string; on: boolean }
   | { kind: "collapseSidePanel"; on: boolean }
   | { kind: "collapseTaskList"; on: boolean }
@@ -768,6 +781,81 @@ export const forgetServer = (url: string) => invoke<void>("forget_server", { url
 export const requestServer = (url: string, method: string, path: string, body?: unknown) =>
   invoke<{ status: number; body: unknown }>("request_server", { url, method, path, body });
 
+/** A topic of the knowledge on a persuader-server. The texts come from others. */
+export interface Topic {
+  id: string;
+  key: string;
+  name: string;
+  description: string;
+  /** Whether the user may change its documents. */
+  can_edit: boolean;
+  documents: number;
+}
+
+export interface ServerTopics {
+  server: string;
+  signed_in: boolean;
+  topics: Topic[];
+  /** Why there is no answer. */
+  error: string | null;
+}
+
+/** A knowledge area whose documents are those of a topic; see src-tauri/src/topics.rs. */
+export interface ConnectedTopic {
+  scope: Scope;
+  area: string;
+  server: string;
+  /** Key of the topic. */
+  topic: string;
+  name: string;
+  /** When it was last synced, in seconds since 1970. */
+  synced: number | null;
+}
+
+/** For a local change `upload` or `theirs` (that of the server), for a conflict `mine` or `theirs`. */
+export type SyncChoice = "upload" | "mine" | "theirs";
+
+/** What a sync did, and what is left for the user. */
+export interface SyncReport {
+  can_edit: boolean;
+  downloaded: number;
+  removed: number;
+  uploaded: number;
+  /** Local changes that the server does not have. */
+  pending: { name: string; change: "added" | "changed" | "deleted" }[];
+  /** Changed on both sides; `deleted` on the server. */
+  conflicts: { name: string; deleted: boolean }[];
+  failed: { name: string; message: string }[];
+}
+
+/** Asks all known persuader-servers. */
+export const listTopics = () => invoke<ServerTopics[]>("list_topics");
+
+/** The keys of the topics that belong to a project of a server. */
+export const projectTopics = async ({ server, project }: ServerProject) => {
+  const answer = await requestServer(server, "GET", `/api/v1/projects/${encodeURIComponent(project)}`);
+  const { topics } = (answer.body ?? {}) as { topics?: { key: string }[] };
+  return answer.status === 200 ? (topics ?? []).map(({ key }) => key) : [];
+};
+
+export const listConnectedTopics = (project: string) =>
+  invoke<ConnectedTopic[]>("list_connected_topics", { project });
+
+/** Loads no documents yet. Returns the name of the area as its folder is spelled. */
+export const connectTopic = (project: string, scope: Scope, server: string, topic: string, area: string) =>
+  invoke<string>("connect_topic", { project, scope, server, topic, area });
+
+/** The documents stay on both sides. */
+export const disconnectTopic = (project: string, { scope, area }: ConnectedTopic) =>
+  invoke<void>("disconnect_topic", { project, scope, area });
+
+/** Loads what is new. Only the documents in `choices` are changed on the server or replaced. */
+export const syncTopic = (
+  project: string,
+  { scope, server, area }: ConnectedTopic,
+  choices: Record<string, SyncChoice> = {},
+) => invoke<SyncReport>("sync_topic", { project, scope, server, area, choices });
+
 /** What a persuader-server tells by itself; the Rust side holds the connection and the token. */
 export const connectLive =
   (url: string): Connect =>
@@ -797,6 +885,15 @@ export const confirmDelete = (name: string) =>
     title: t("dialogs:delete.title"),
     kind: "warning",
     okLabel: t("delete"),
+    cancelLabel: t("dialogs:keep"),
+  });
+
+/** Before documents that differ from the server are replaced by its version. */
+export const confirmTheirs = (count: number) =>
+  ask(t("dialogs:theirs.text", { count }), {
+    title: t("dialogs:theirs.title"),
+    kind: "warning",
+    okLabel: t("dialogs:theirs.confirm"),
     cancelLabel: t("dialogs:keep"),
   });
 

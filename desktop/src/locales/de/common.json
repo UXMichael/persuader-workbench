@@ -25,7 +25,7 @@
   "off": "Aus",
   "on": "Ein",
   "scope": {
-    "project": "Dieses Projekt",
-    "user": "Alle Projekte"
+    "project": "Dieser Arbeitsbereich",
+    "user": "Alle Arbeitsbereiche"
   }
 }

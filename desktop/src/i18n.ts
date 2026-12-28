@@ -98,6 +98,12 @@ export const formatDate = (value: Date, options: Intl.DateTimeFormatOptions): st
 /** The texts of the component library. */
 export function componentLabels(): TranslatedLabels {
   return {
+    changeList: {
+      added: t("components:changeList.added"),
+      changed: t("components:changeList.changed"),
+      deleted: t("components:changeList.deleted"),
+      all: (selected, total) => t("components:changeList.all", { selected, total }),
+    },
     diff: {
       newFile: t("components:diff.newFile"),
       tooLarge: t("components:diff.tooLarge"),

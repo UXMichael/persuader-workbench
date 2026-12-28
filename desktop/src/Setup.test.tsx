@@ -26,7 +26,7 @@ const fresh = snapshot("/project", layer("project", false));
 
 const user = userEvent.setup();
 const go = (name: string) => user.click(screen.getByRole("button", { name }));
-const form = () => screen.queryByRole("form", { name: "Set up project" });
+const form = () => screen.queryByRole("form", { name: "Set up workspace" });
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -44,7 +44,7 @@ async function open(state: api.Snapshot) {
 
 test("a folder with a config is a project, also when only its Git root has one", async () => {
   await open(snapshot("/", layer("repository", true), layer("project", false)));
-  expect(await screen.findByText("Project")).toBeTruthy();
+  expect(await screen.findByText("Set up")).toBeTruthy();
   expect(form()).toBeNull();
   expect(screen.getByRole("button", { name: "Chat" })).toBeTruthy();
 });
@@ -68,7 +68,7 @@ test("the setup writes only what was chosen, and only at the end", async () => {
   expect(api.saveConfig).not.toHaveBeenCalled();
 
   vi.mocked(api.saveConfig).mockResolvedValue(snapshot("/project", layer("project", true)));
-  await go("Create project");
+  await go("Create workspace");
   expect(vi.mocked(api.saveConfig).mock.calls).toEqual([
     [
       "/project",
@@ -91,7 +91,7 @@ test("below the Git root the user chooses where the config belongs", async () =>
   expect(screen.getByText("/project.json")).toBeTruthy();
   for (let step = 0; step < 4; step++) await go("Next");
   vi.mocked(api.saveConfig).mockRejectedValue("read-only");
-  await go("Create project");
+  await go("Create workspace");
   expect(vi.mocked(api.saveConfig).mock.calls[0]![1]).toBe("project");
   // A failure keeps the form.
   expect(screen.getByRole("alert").textContent).toContain("read-only");
@@ -107,15 +107,15 @@ test("a skipped setup stays away until it is asked for", async () => {
   await open(fresh);
   expect(await screen.findByText("Not set up")).toBeTruthy();
   expect(form()).toBeNull();
-  await go("Set up project");
+  await go("Set up workspace");
   expect(form()).toBeTruthy();
 });
 
 test("a folder without Git gets no setup but can be used", async () => {
   await open(snapshot(null, layer("project", false)));
-  await screen.findByRole("heading", { name: "This folder is not a project yet" });
+  await screen.findByRole("heading", { name: "This folder is not set up yet" });
   expect(form()).toBeNull();
-  await go("Continue without project");
+  await go("Continue without setup");
   expect(screen.getByRole("button", { name: "Chat" })).toBeTruthy();
   expect(screen.getByText("No Git repository")).toBeTruthy();
 });

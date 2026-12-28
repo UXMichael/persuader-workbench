@@ -57,7 +57,7 @@ test("after the sign-in in the browser the portfolios of the server are there", 
   vi.mocked(api.connectServer).mockResolvedValue(SERVER);
   vi.mocked(api.listServers).mockResolvedValue([]);
   render(<App />);
-  await click("Server");
+  await click("Portfolios");
   expect(api.requestServer).not.toHaveBeenCalled();
   await user.type(await screen.findByLabelText("Address of the server"), "persuader.example.com");
   await click("Connect");
@@ -72,7 +72,7 @@ test("a sign-in can be cancelled, and a failed one says why", async () => {
   let fail = (_: string) => {};
   vi.mocked(api.connectServer).mockImplementation(() => new Promise((_, reject) => (fail = reject)));
   render(<App />);
-  await click("Server");
+  await click("Portfolios");
   await click("Sign in at persuader.example.com again");
   await click("Cancel");
   expect(api.cancelConnect).toHaveBeenCalled();
@@ -86,18 +86,18 @@ test("a sign-in can be cancelled, and a failed one says why", async () => {
 
 test("the open page stays while the user is elsewhere in the app", async () => {
   render(<App />);
-  await click("Server");
+  await click("Portfolios");
   await screen.findByText("There are no portfolios yet.");
-  await user.click(within(screen.getByRole("group", { name: "Pages of the server" })).getByRole("button", { name: "Projects" }));
+  await click("Projects");
   await screen.findByText("There are no projects yet.");
   await click("Models");
-  await click("Server");
+  await click("Projects");
   expect(await screen.findByText("There are no projects yet.")).toBeTruthy();
 });
 
 test("who signs out is forgotten on the server and here", async () => {
   render(<App />);
-  await click("Server");
+  await click("Portfolios");
   await click("Sign out");
   await screen.findByLabelText("Address of the server");
   expect(api.requestServer).toHaveBeenCalledWith(SERVER, "DELETE", "/api/v1/session", undefined);
@@ -108,7 +108,7 @@ test("an ended session leads to the sign-in, a server that is away can be asked 
   vi.mocked(api.requestServer).mockRejectedValueOnce("timeout");
   routes["GET /api/v1/me"] = { status: 401, body: { error: "sign_in_required" } };
   render(<App />);
-  await click("Server");
+  await click("Portfolios");
   await screen.findByText("The server cannot be reached.");
   await click("Try again");
   await screen.findByText("Your session has ended.");
@@ -119,7 +119,47 @@ test("an ended session leads to the sign-in, a server that is away can be asked 
 test("an account that waits sees no pages", async () => {
   routes["GET /api/v1/me"] = { body: { id: "1", name: "Ada", role: "user", state: "pending" } };
   render(<App />);
-  await click("Server");
+  await click("Portfolios");
   expect(await screen.findByText("An administrator has to activate your account.")).toBeTruthy();
-  expect(screen.queryByRole("button", { name: "Portfolios" })).toBeNull();
+  expect(api.requestServer).toHaveBeenCalledTimes(1);
+});
+
+test("the page of a project shows its workspaces on this computer and takes more", async () => {
+  startWith({
+    server: SERVER,
+    projects: ["/w/shop", "/w/api", "/w/site"],
+    workspaceProjects: {
+      "/w/shop": { server: SERVER, project: "x1", name: "Portal" },
+      "/w/site": { server: "https://other.example.com/", project: "x1", name: "Site" },
+    },
+  });
+  const project = {
+    id: "x1", name: "Portal", kind: "project", description: "", version: 1, updated_at: "", teams: [], boards: [],
+    parent_id: null, parent: null, status: "running", phase: "planning", priority: null, manage: false, can_delete: false,
+  };
+  routes["GET /api/v1/projects"] = { body: [project] };
+  routes["GET /api/v1/projects/x1"] = { body: project };
+  routes["GET /api/v1/units/x1"] = { body: { ...project, roles: [], assign: [], steps: [], documents: [] } };
+  render(<App />);
+  await click("Projects");
+  await click("Portal");
+  const list = within(await screen.findByRole("list", { name: "Workspaces on this computer" }));
+  expect(list.getAllByRole("listitem").map((entry) => entry.querySelector("strong")!.textContent)).toEqual(["shop"]);
+  // Those of other projects are not offered.
+  const choice = screen.getByRole<HTMLSelectElement>("combobox", { name: "Assign workspace" });
+  expect([...choice.options].map(({ value }) => value)).toEqual(["choose", "/w/api", ""]);
+  await user.selectOptions(choice, "/w/api");
+  expect(await list.findByRole("listitem", { name: "api" })).toBeTruthy();
+  expect(api.changeSettings).toHaveBeenLastCalledWith({
+    kind: "assignProject",
+    path: "/w/api",
+    project: { server: SERVER, project: "x1", name: "Portal" },
+  });
+  // A folder the app does not know yet opens as a workspace.
+  vi.mocked(api.chooseFolder).mockResolvedValue("/w/new");
+  await user.selectOptions(choice, "");
+  expect(await list.findByRole("listitem", { name: "new" })).toBeTruthy();
+  expect(api.changeSettings).toHaveBeenCalledWith({ kind: "openProject", path: "/w/new" });
+  await click("Remove the assignment of shop");
+  await waitFor(() => expect(list.queryByRole("listitem", { name: "shop" })).toBeNull());
 });

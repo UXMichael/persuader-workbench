@@ -24,6 +24,10 @@ export function startWith(start: Partial<api.Settings> = {}) {
   }));
   vi.mocked(api.changeSettings).mockImplementation(async (change) => {
     const { favoriteModels, hiddenModels, openProjects, projects, setupSkipped } = settings;
+    const assigned = (path: string, project: api.ServerProject | null) => {
+      const { [path]: _, ...rest } = settings.workspaceProjects;
+      return { workspaceProjects: project ? { ...rest, [path]: project } : rest };
+    };
     const without = (path: string) => openProjects.filter((other) => other !== path);
     const next: Partial<api.Settings> =
       change.kind === "theme"
@@ -39,7 +43,9 @@ export function startWith(start: Partial<api.Settings> = {}) {
           : change.kind === "closeProject"
             ? { project: without(change.path).at(-1) ?? null, openProjects: without(change.path) }
           : change.kind === "forgetProject"
-            ? { projects: toggle(projects, change.path, false) }
+            ? { projects: toggle(projects, change.path, false), ...assigned(change.path, null) }
+          : change.kind === "assignProject"
+            ? assigned(change.path, change.project)
             : change.kind === "skipSetup"
               ? { setupSkipped: toggle(setupSkipped, change.path, change.on) }
               : change.kind === "collapseSidePanel"

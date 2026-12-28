@@ -84,7 +84,7 @@ test("the icons count the user's work, and ToDo leads to a work item on its boar
   const window = within(screen.getByRole("region", { name: "ToDo" }));
   await user.click(await window.findByRole("button", { name: "Upload a file" }));
   expect(window.queryByText("Not mine")).toBeNull();
-  // The page "Server" shows the board with the item.
+  // The page "Projects" shows the board with the item.
   expect(await screen.findByRole("dialog", { name: "Upload a file" })).toBeTruthy();
   await click("Dashboard");
   expect(await screen.findByRole("region", { name: "ToDo" })).toBeTruthy();

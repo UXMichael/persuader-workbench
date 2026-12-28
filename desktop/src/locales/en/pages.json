@@ -2,7 +2,7 @@
   "group": {
     "models": "Models",
     "chat": "Chat",
-    "project": "Project",
+    "project": "Workspace",
     "agents": "Agents and tools",
     "application": "Application"
   },
@@ -96,19 +96,19 @@
     }
   },
   "team": {
-    "title": "Team",
+    "title": "AI Team",
     "description": "Several agents work together: you talk to the lead, who hands tasks to the members.",
     "part": {
       "mode": "Team mode"
     }
   },
   "members": {
-    "title": "Team members",
+    "title": "AI Team members",
     "description": "The agents the team lead can ask. They work only in team mode."
   },
   "teams": {
-    "title": "More teams",
-    "description": "Teams for Kanban boards. On the page Boards each board is assigned to one of them, or to the one on the page “Team”. They need no team mode."
+    "title": "More AI Teams",
+    "description": "AI Teams for Kanban boards. On the page Boards each board is assigned to one of them, or to the one on the page “AI Team”. They need no team mode."
   },
   "mcp": {
     "title": "MCP servers",

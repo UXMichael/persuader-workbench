@@ -1,5 +1,5 @@
 {
-  "openProject": "Open project folder",
+  "openProject": "Open a folder as a workspace",
   "addFiles": "Add files to the chat",
   "addDocuments": "Add documents",
   "chooseExtension": "Choose the folder of an extension",
@@ -22,5 +22,11 @@
     "text_other": "{{count}} agents are still working. They stop in the middle of their answers.",
     "confirm": "Stop",
     "cancel": "Keep working"
+  },
+  "theirs": {
+    "title": "Replace with the version of the server?",
+    "text_one": "Your version of 1 document will be lost.",
+    "text_other": "Your version of {{count}} documents will be lost.",
+    "confirm": "Replace"
   }
 }

@@ -21,36 +21,66 @@ export interface NavBarProps<Value extends string | number> {
   children?: ReactNode;
 }
 
+/** The areas of a bar; nothing without any. */
+function Links<Value extends string | number>(props: Omit<NavBarProps<Value>, "brand" | "children">) {
+  const { label, items = [], value, onChange } = props;
+  if (items.length === 0) return null;
+  return (
+    <nav className="g-nav__links" aria-label={label}>
+      {items.map((item) => {
+        const current = item.value === value ? "page" : undefined;
+        return item.href === undefined ? (
+          <button
+            type="button"
+            key={item.value}
+            className="g-nav__link"
+            aria-current={current}
+            onClick={() => onChange?.(item.value)}
+          >
+            {item.label}
+          </button>
+        ) : (
+          <a key={item.value} href={item.href} aria-current={current}>
+            {item.label}
+          </a>
+        );
+      })}
+    </nav>
+  );
+}
+
 /** The bar at the top, with the name of the application and its areas. */
-export function NavBar<Value extends string | number>(props: NavBarProps<Value>) {
-  const { brand, label, items = [], value, onChange, children } = props;
+export function NavBar<Value extends string | number>({ brand, children, ...links }: NavBarProps<Value>) {
   return (
     <header className="g-nav">
       <span className="g-nav__brand">{brand}</span>
-      {items.length > 0 && (
-        <nav className="g-nav__links" aria-label={label}>
-          {items.map((item) => {
-            const current = item.value === value ? "page" : undefined;
-            return item.href === undefined ? (
-              <button
-                type="button"
-                key={item.value}
-                className="g-nav__link"
-                aria-current={current}
-                onClick={() => onChange?.(item.value)}
-              >
-                {item.label}
-              </button>
-            ) : (
-              <a key={item.value} href={item.href} aria-current={current}>
-                {item.label}
-              </a>
-            );
-          })}
-        </nav>
-      )}
+      <Links {...links} />
       {children}
     </header>
+  );
+}
+
+export interface ContextBarProps<Value extends string | number> extends Omit<NavBarProps<Value>, "brand"> {
+  /** The thing in front, such as an open folder or a customer. */
+  title: string;
+  /** What it belongs to, next to the title. */
+  detail?: ReactNode;
+}
+
+/** A bar below the `NavBar` with the areas of the one thing that is in front. */
+export function ContextBar<Value extends string | number>(props: ContextBarProps<Value>) {
+  const { title, detail, children, ...links } = props;
+  return (
+    <div className="g-context">
+      <div className="g-context__name">
+        <strong className="g-context__title" title={title}>
+          {title}
+        </strong>
+        {detail && <span className="g-context__detail">{detail}</span>}
+      </div>
+      <Links {...links} />
+      {children && <div className="g-context__actions">{children}</div>}
+    </div>
   );
 }
 

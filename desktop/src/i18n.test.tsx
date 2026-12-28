@@ -128,7 +128,7 @@ test("numbers, messages and texts of persuader follow the language", () => {
   );
   const state = { branch: "b", target: null, commits: 2, looseCommits: 0, files: ["a"], fileCount: 1, ignored: [], ignoredCount: 0, token: "" };
   expect(removal(state).text).toContain("1 Datei mit nicht committeten Änderungen geht verloren:\n• a");
-  expect(removal(state).text).toContain("2 Commits, die es in dem Projektordner nicht gibt");
+  expect(removal(state).text).toContain("2 Commits, die es in dem Ordner des Arbeitsbereichs nicht gibt");
 });
 
 test("the user changes the language in the settings of the app", async () => {

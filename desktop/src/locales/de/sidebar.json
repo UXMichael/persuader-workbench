@@ -1,5 +1,5 @@
 {
-  "title": "Projekt",
+  "title": "Arbeitsbereich",
   "tab": {
     "files": "Dateien",
     "changes": "Änderungen",
@@ -17,7 +17,7 @@
     "readOnlyNamed": "{{name}} ist nur lesbar"
   },
   "picker": {
-    "label": "Projektdateien",
+    "label": "Dateien des Arbeitsbereichs",
     "noMatch": "Keine passende Datei.",
     "limited": "Die ersten {{shown}} von {{total}} Dateien. Enter fügt den ersten Treffer hinzu.",
     "enter": "Enter fügt den ersten Treffer hinzu.",
@@ -35,7 +35,7 @@
     "busy": "Sie lässt sich nach dieser Antwort rückgängig machen."
   },
   "chats": {
-    "empty": "Hier erscheinen frühere Chats dieses Projekts.",
+    "empty": "Hier erscheinen frühere Chats dieses Arbeitsbereichs.",
     "open": "Zum Fortsetzen einen Chat öffnen.",
     "busy": "Das ist nach dieser Antwort möglich.",
     "untitled": "Chat ohne Titel",

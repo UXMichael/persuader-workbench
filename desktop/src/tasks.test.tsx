@@ -302,14 +302,14 @@ test("commits are merged once everything is committed", async () => {
 
 test("a project is closed with its tasks, the next one comes to the front", async () => {
   await open("/shop", "/site");
-  await go("Projects");
+  await go("Workspaces");
   await go("Close shop");
   await go("Chat");
   await waitFor(() => expect(tasks().queryByRole("region", { name: "shop" })).toBeNull());
   expect(api.changeSettings).toHaveBeenLastCalledWith({ kind: "closeProject", path: "/shop" });
-  await go("Projects");
+  await go("Workspaces");
   await go("Close site");
-  expect(await screen.findByText("No project open")).toBeTruthy();
+  expect(await screen.findByText("No workspace open")).toBeTruthy();
 });
 
 test("a chat that is open in another task is shown there", async () => {
@@ -324,7 +324,7 @@ test("a chat that is open in another task is shown there", async () => {
   await user.click(await screen.findByRole("tab", { name: /^Chats/ }));
   await go(/^Old chat/);
   await go("New task in shop");
-  await user.click(screen.getByRole("radio", { name: "In the project folder" }));
+  await user.click(screen.getByRole("radio", { name: "In the folder of the workspace" }));
   await go("Create and start");
   await user.click(await screen.findByRole("tab", { name: /^Chats/ }));
   await screen.findByText("Open in another task");

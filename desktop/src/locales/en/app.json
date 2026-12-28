@@ -1,32 +1,36 @@
 {
   "nav": {
     "label": "Main",
+    "workspace": "Areas of {{name}}",
     "dashboard": "Dashboard",
+    "portfolios": "Portfolios",
     "projects": "Projects",
+    "teams": "Teams",
+    "workspaces": "Workspaces",
     "chat": "Chat",
     "boards": "Boards",
     "knowledge": "Knowledge",
-    "team": "Team",
+    "team": "AI Teams",
     "models": "Models",
     "extensions": "Extensions",
     "extensionsNew": "Extensions ({{count}} new)",
-    "server": "Server",
     "usage": "Usage",
     "settings": "Settings",
     "settingsUnsaved": "Settings (unsaved)"
   },
-  "project": {
-    "none": "No project open",
-    "configured": "Project",
+  "workspace": {
+    "none": "No workspace open",
+    "configured": "Set up",
+    "project": "Open the project {{name}} on the server",
     "notSetUp": "Not set up",
     "noRepository": "No Git repository",
-    "setUp": "Set up project",
-    "open": "Open project"
+    "setUp": "Set up workspace",
+    "open": "Open workspace"
   },
   "reviewElsewhere": "Review tool call in another task",
   "error": {
     "readConfig": "Could not read the config",
     "saveConfig": "Could not save the config",
-    "setUp": "Could not set up the project"
+    "setUp": "Could not set up the workspace"
   }
 }

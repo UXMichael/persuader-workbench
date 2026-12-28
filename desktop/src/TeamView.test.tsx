@@ -98,12 +98,12 @@ async function open(shown: api.Team | null) {
   render(<App />);
   await go("Start agent");
   await screen.findByText("running");
-  await go("Team");
+  await go("AI Teams");
 }
 
 test("shows who leads and what each agent knows and can use", async () => {
   await open(team);
-  const chart = await screen.findByRole("list", { name: "Team" });
+  const chart = await screen.findByRole("list", { name: "AI Team" });
   const [lead, dba] = within(chart).getAllByRole("button");
   expect(lead!.textContent).toBe("boss");
   // The lead contains the members, so it says that it leads only once.
@@ -132,7 +132,7 @@ test("shows the knowledge areas of an agent and which of them are empty", async 
   const areas = [{ name: "SAP", documents: 2 }];
   const limited = { ...boss, knowledge: ["sap", "legal"] };
   await open({ ...team, areas, agents: [limited, { ...dba, sharedDocs: true, knowledge: [] }] });
-  const chart = await screen.findByRole("list", { name: "Team" });
+  const chart = await screen.findByRole("list", { name: "AI Team" });
   within(chart).getByText("Shared: sap, legal");
   const list = screen.getByRole("list", { name: "Knowledge areas" });
   expect(within(list).getAllByRole("listitem").map((item) => item.textContent)).toEqual([
@@ -162,8 +162,8 @@ test("an agent is changed in the file that defines it", async () => {
   await open(team);
   await go("dba");
   await go("Edit dba");
-  expect(screen.getByRole("heading", { name: "Team members" })).toBeTruthy();
-  expect(screen.getByRole("button", { name: "Project config" }).getAttribute("aria-pressed")).toBe("true");
+  expect(screen.getByRole("heading", { name: "AI Team members" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Workspace config" }).getAttribute("aria-pressed")).toBe("true");
   await waitFor(() =>
     expect(document.activeElement?.closest("[data-path]")?.getAttribute("data-path")).toContain("team.agents.dba"),
   );
@@ -171,7 +171,7 @@ test("an agent is changed in the file that defines it", async () => {
 
 test("says why no team works", async () => {
   await open(null);
-  expect(await screen.findByRole("heading", { name: "No team yet" })).toBeTruthy();
+  expect(await screen.findByRole("heading", { name: "No AI Team yet" })).toBeTruthy();
   cleanup();
   await open({ ...team, enabled: false, running: false });
   expect(await screen.findByText("Team mode is off")).toBeTruthy();
@@ -179,7 +179,7 @@ test("says why no team works", async () => {
   expect(screen.queryByText("not connected")).toBeNull();
   cleanup();
   await open({ ...team, running: false });
-  expect(await screen.findByText("The team starts with your first message")).toBeTruthy();
+  expect(await screen.findByText("The AI Team starts with your first message")).toBeTruthy();
 });
 
 test("other teams of the config are shown and changed where they are defined", async () => {
@@ -197,12 +197,12 @@ test("other teams of the config are shown and changed where they are defined", a
   render(<App />);
   await go("Start agent");
   await screen.findByText("running");
-  await go("Team");
+  await go("AI Teams");
   await go("web");
-  expect(await screen.findByText("This team works on Kanban boards")).toBeTruthy();
+  expect(await screen.findByText("This AI Team works on Kanban boards")).toBeTruthy();
   await go("coder");
   // The agents of all teams have their documents next to each other.
   await waitFor(() => expect(api.listDocuments).toHaveBeenLastCalledWith(ANY, "web.coder"));
   await go("Edit coder");
-  expect(screen.getByRole("heading", { name: "More teams" })).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "More AI Teams" })).toBeTruthy();
 });

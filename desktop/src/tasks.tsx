@@ -160,8 +160,8 @@ export function TaskView(props: {
 
   return (
     <div className="task" hidden={!active}>
-      {/* The pages with boards say themselves what the teams do. */}
-      {area !== "dashboard" && area !== "boards" && area !== "projects" && !(area === null && state === "stopped") && (
+      {/* The pages with boards say themselves what the teams do, and at the server no agent works. */}
+      {!["dashboard", "server", "workspaces", "boards"].includes(area ?? "") && !(area === null && state === "stopped") && (
         <AgentBar
           agent={agent}
           project={folder}
@@ -216,7 +216,12 @@ export function TaskView(props: {
           onClose={() => setTerminal("closed")}
         />
       )}
-      <KnowledgeView agent={agent} hidden={!active || area !== "knowledge"} />
+      <KnowledgeView
+        agent={agent}
+        workspace={task.project}
+        folder={folder}
+        hidden={!active || area !== "knowledge"}
+      />
       <TeamView agent={agent} hidden={!active || area !== "team"} onSettings={props.onTeamSettings} />
     </div>
   );

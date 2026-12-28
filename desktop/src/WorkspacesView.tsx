@@ -1,15 +1,17 @@
-// The projects the app knows, and the Kanban boards of each. A board belongs to one
-// project: its team works in it, with its config.
+// The workspaces: the folders on this computer that the app knows, with the project on the persuader-server that each
+// belongs to and its Kanban boards. A board belongs to one workspace: its AI Team works in it, with its config.
+// The code and `gui.json` call a workspace `project`, as persuader does.
 import { Badge, Button, Entry, EntryList, Panel, SummaryCard, SummaryGrid } from "@uxmichael/glut";
 import { useEffect, useState } from "react";
 import { chooseFolder, LANES, listBoards, type Board } from "./api";
 import { statusOf, teamName } from "./BoardsView";
 import type { Boards, ProjectBoards } from "./boards";
 import { useTexts } from "./i18n";
+import { useServerProjects, WorkspaceProject } from "./serverProjects";
 import { useSettings } from "./settings";
 import { folderName, type Report } from "./tasks";
 
-export function ProjectsView(props: {
+export function WorkspacesView(props: {
   /** The open ones; `project` is in front. */
   projects: string[];
   project: string | null;
@@ -22,9 +24,12 @@ export function ProjectsView(props: {
   onRemove: (project: string) => void;
   onBoard: (project: string, board: string) => void;
   onNewBoard: (project: string) => void;
+  /** Shows the pages of the server at an address. */
+  onServer: (path: string) => void;
 }) {
   const t = useTexts();
-  const { projects, project, boards, reportOf, onAdd, onShow, onClose, onRemove, onBoard, onNewBoard } = props;
+  const { projects, project, boards, reportOf, onAdd, onShow, onClose, onRemove, onBoard, onNewBoard, onServer } = props;
+  const serverProjects = useServerProjects();
   const { settings } = useSettings();
   const closed = settings.projects.filter((path) => !projects.includes(path));
   const boardsOfClosed = useClosed(closed);
@@ -55,39 +60,39 @@ export function ProjectsView(props: {
         meta={path}
         badges={
           path === project ? (
-            <Badge tone="brand">{t("projects:front")}</Badge>
+            <Badge tone="brand">{t("workspaces:front")}</Badge>
           ) : isOpen ? (
-            <Badge tone="ok">{t("projects:opened")}</Badge>
+            <Badge tone="ok">{t("workspaces:opened")}</Badge>
           ) : (
-            <Badge>{t("projects:closed")}</Badge>
+            <Badge>{t("workspaces:closed")}</Badge>
           )
         }
         description={
           found && found.problems.length > 0
-            ? `${t("projects:unreadable")}: ${found.problems.join(" ")}`
-            : found?.boards.length === 0 && t("projects:noBoards")
+            ? `${t("workspaces:unreadable")}: ${found.problems.join(" ")}`
+            : found?.boards.length === 0 && t("workspaces:noBoards")
         }
         actions={
           <>
-            <Button small aria-label={t("projects:newBoardNamed", { name })} onClick={() => onNewBoard(path)}>
-              {t("projects:newBoard")}
+            <Button small aria-label={t("workspaces:newBoardNamed", { name })} onClick={() => onNewBoard(path)}>
+              {t("workspaces:newBoard")}
             </Button>
             <Button
               small
-              aria-label={isOpen ? t("projects:showNamed", { name }) : t("openNamed", { name })}
+              aria-label={isOpen ? t("workspaces:showNamed", { name }) : t("openNamed", { name })}
               onClick={() => onShow(path)}
             >
-              {isOpen ? t("projects:show") : t("open")}
+              {isOpen ? t("workspaces:show") : t("open")}
             </Button>
             {isOpen && (
-              <Button small variant="ghost" aria-label={t("projects:closeNamed", { name })} onClick={() => onClose(path)}>
+              <Button small variant="ghost" aria-label={t("workspaces:closeNamed", { name })} onClick={() => onClose(path)}>
                 {t("close")}
               </Button>
             )}
             <Button
               small
               variant="ghost"
-              title={t("projects:removeHint")}
+              title={t("workspaces:removeHint")}
               aria-label={t("removeNamed", { name })}
               onClick={() => onRemove(path)}
             >
@@ -96,6 +101,7 @@ export function ProjectsView(props: {
           </>
         }
       >
+        <WorkspaceProject workspace={path} projects={serverProjects} onServer={onServer} />
         {found && found.boards.length > 0 && (
           <SummaryGrid aria-label={t("app:nav.boards")}>
             {found.boards.map((board) => cardOf(path, isOpen, board))}
@@ -106,10 +112,10 @@ export function ProjectsView(props: {
   };
 
   return (
-    <main className="projects">
+    <main className="workspaces">
       <Panel
-        title={t("projects:title")}
-        subtitle={t("projects:subtitle")}
+        title={t("workspaces:title")}
+        subtitle={t("workspaces:subtitle")}
         actions={
           <Button
             variant="primary"
@@ -118,12 +124,12 @@ export function ProjectsView(props: {
               if (chosen) onAdd(chosen);
             }}
           >
-            {t("projects:add")}
+            {t("workspaces:add")}
           </Button>
         }
       >
         {projects.length + closed.length === 0 ? (
-          <p className="origin">{t("projects:empty")}</p>
+          <p className="origin">{t("workspaces:empty")}</p>
         ) : (
           <EntryList>
             {projects.map((path) => entryOf(path, true))}

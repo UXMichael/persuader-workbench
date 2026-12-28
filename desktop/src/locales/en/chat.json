@@ -42,7 +42,7 @@
   },
   "empty": {
     "ready": "Describe a change or ask about the code.",
-    "stopped": "Start the agent to chat about this project."
+    "stopped": "Start the agent to chat about this workspace."
   },
   "waiting": "Waiting for your decision",
   "thinking": "Thinking",

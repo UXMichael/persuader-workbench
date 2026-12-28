@@ -1,11 +1,11 @@
 {
-  "needsAgent": "Start the agent to see the team.",
-  "tooOld": "persuader {{version}} cannot show the team. Install a newer version.",
-  "busy": "The team is shown after this answer.",
+  "needsAgent": "Start the agent to see the AI Team.",
+  "tooOld": "persuader {{version}} cannot show the AI Team. Install a newer version.",
+  "busy": "The AI Team is shown after this answer.",
   "intro": "You talk to the lead, who hands tasks to the members. Choose an agent to see all it knows and can use.",
-  "chart": "Team",
-  "choose": "Choose a team",
-  "settings": "Team settings",
+  "chart": "AI Team",
+  "choose": "Choose an AI Team",
+  "settings": "AI Team settings",
   "lead": "Leads the team",
   "prompt": "Prompt",
   "own": "Own",
@@ -17,20 +17,20 @@
     "architect": "Plans first"
   },
   "none": {
-    "title": "No team yet",
-    "text": "In a team several agents work on your request, each with its own prompt, tools and documents. Define the lead and the members in the settings."
+    "title": "No AI Team yet",
+    "text": "In an AI Team several agents work on your request, each with its own prompt, tools and documents. Define the lead and the members in the settings."
   },
   "off": {
     "title": "Team mode is off",
-    "text": "This is the team from the config. Only the agent of the chat works until you turn team mode on and start the agent again."
+    "text": "This is the AI Team from the config. Only the agent of the chat works until you turn team mode on and start the agent again."
   },
   "named": {
-    "title": "This team works on Kanban boards",
+    "title": "This AI Team works on Kanban boards",
     "text": "Assign it to a board on the page Boards. It does not work in this chat."
   },
   "waiting": {
-    "title": "The team starts with your first message",
-    "text": "persuader first has to ask you about servers or extensions of this project. The servers of the agents start after that."
+    "title": "The AI Team starts with your first message",
+    "text": "persuader first has to ask you about servers or extensions of this workspace. The servers of the agents start after that."
   },
   "servers": {
     "title": "MCP tools",

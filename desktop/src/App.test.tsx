@@ -196,7 +196,7 @@ test("the logo moves while the model thinks, not while it waits for a decision",
 
 test("saves only the changed keys to the selected file", async () => {
   await open([layer("user", { llm: { model: "a", max_retries: 3 } }), layer("project", {})]);
-  await go("Project config");
+  await go("Workspace config");
   await go("Requests");
   const retries = field("llm.max_retries");
   expect(retries.getByText("from User config")).toBeTruthy();
@@ -227,7 +227,7 @@ test("an object with the wrong type is explained on its page", async () => {
 
 test("the settings of an object in an entry are closed until a mistake in them is opened", async () => {
   await open([layer("user", { team: { agents: { a: { prompt: "x", llm: { max_retries: -1 } } } } })]);
-  await go(/^Team members/);
+  await go(/^AI Team members/);
   const details = field("team.agents.a.llm.max_retries").getByRole("textbox", { hidden: true }).closest("details")!;
   expect(details.open).toBe(false);
   await go("team.agents.a.llm.max_retries");
@@ -352,7 +352,7 @@ test("the name of an agent is checked and can be corrected", async () => {
 
 test("an agent with a wrong name cannot be added", async () => {
   await open([layer("user", {})]);
-  await go("Team members");
+  await go("AI Team members");
   const agents = field("team.agents");
   await user.type(agents.getByRole("textbox", { name: "New name" }), "Rust developer");
   expect(agents.getByText("May only contain letters, digits, _ and -.")).toBeTruthy();
@@ -361,7 +361,7 @@ test("an agent with a wrong name cannot be added", async () => {
 
 test("a required field is marked after it was left empty", async () => {
   await open([layer("user", { team: { agents: { a: { prompt: "x" } } } })]);
-  await go("Team");
+  await go("AI Team");
   const prompt = field("team.lead.prompt");
   await user.type(field("team.lead.name").getByRole("textbox"), "boss");
   expect(prompt.queryByText("This is required.")).toBeNull();
@@ -391,8 +391,8 @@ test("shows what overrides a value and warns about secrets in project files", as
   );
   expect(field("model").getByText("overridden by PERSUADER_MODEL")).toBeTruthy();
   await go("Tools and approvals");
-  expect(field("brave").getByText("overridden by Project config")).toBeTruthy();
-  await go("Project config");
+  expect(field("brave").getByText("overridden by Workspace config")).toBeTruthy();
+  await go("Workspace config");
   await go("Model");
   const key = field("api-key");
   expect(key.getByLabelText<HTMLInputElement>("api-key").type).toBe("password");
@@ -415,7 +415,7 @@ test("a remembered project that is gone falls back to the user config", async ()
   );
   render(<App />);
   await screen.findByRole("button", { name: "User config" });
-  expect(screen.getByText("No project open")).toBeTruthy();
+  expect(screen.getByText("No workspace open")).toBeTruthy();
   expect(api.changeSettings).toHaveBeenCalledWith({ kind: "closeProject", path: "/gone" });
 });
 
@@ -655,7 +655,7 @@ test("tools have a rule each, and a project cannot allow anything", async () => 
     { kind: "set", path: ["approvals", "tools", "fetch_url docs.rs"], value: "ask" },
     { kind: "remove", path: ["approvals", "tools", "idea/*"] },
   ]);
-  await go("Project config");
+  await go("Workspace config");
   const project = field("approvals.tools").getByLabelText<HTMLSelectElement>("edit_file");
   expect([...project.options].map((option) => option.value)).toEqual(["", "ask", "never"]);
 });
@@ -722,7 +722,7 @@ test("files are searched, added, protected and removed", async () => {
   await screen.findByRole("button", { name: "Add src/main.rs" });
   expect(screen.queryByRole("button", { name: "Add README.md" })).toBeNull();
   vi.mocked(api.addFiles).mockResolvedValue([file("README.md"), file("src/main.rs")]);
-  await user.type(screen.getByRole("searchbox", { name: "Project files" }), "MAIN src{Enter}");
+  await user.type(screen.getByRole("searchbox", { name: "Workspace files" }), "MAIN src{Enter}");
   expect(api.addFiles).toHaveBeenLastCalledWith(ANY, ["src/main.rs"], false);
   expect(await screen.findByText("About 2,400 tokens per request.")).toBeTruthy();
 
@@ -743,7 +743,7 @@ test("the side panel collapses, keeps its state and stays collapsed", async () =
   vi.mocked(api.projectFiles).mockResolvedValue(["src/main.rs"]);
   await chat();
   await go("Add files");
-  await user.type(screen.getByRole("searchbox", { name: "Project files" }), "main");
+  await user.type(screen.getByRole("searchbox", { name: "Workspace files" }), "main");
   const toggle = () => screen.getByRole("button", { name: "Side panel" });
   expect(toggle().getAttribute("aria-expanded")).toBe("true");
 
@@ -752,7 +752,7 @@ test("the side panel collapses, keeps its state and stays collapsed", async () =
   expect(document.activeElement).toBe(toggle());
   expect(screen.queryByRole("tab")).toBeNull();
   await user.click(toggle());
-  expect(screen.getByRole<HTMLInputElement>("searchbox", { name: "Project files" }).value).toBe(
+  expect(screen.getByRole<HTMLInputElement>("searchbox", { name: "Workspace files" }).value).toBe(
     "main",
   );
 
@@ -878,7 +878,7 @@ test("notes are written, edited and deleted after a question", async () => {
   await go("Save note");
   expect(await screen.findByText("there is already a note")).toBeTruthy();
   vi.mocked(api.listNotes).mockResolvedValue([note("tabs")]);
-  await go("All projects");
+  await go("All workspaces");
   await go("Save note");
   const text = { description: "Use tabs", text: "Always." };
   expect(api.writeNote).toHaveBeenLastCalledWith(ANY, "user", null, text);
@@ -910,7 +910,7 @@ test("documents are added to the chosen scope and searched", async () => {
   expect(await screen.findByText(/Memory is switched off/)).toBeTruthy();
   await go("Documents");
   expect(await screen.findByText("No documents yet.")).toBeTruthy();
-  await go("All projects");
+  await go("All workspaces");
   expect(screen.getByText("a/manual.md")).toBeTruthy();
   vi.mocked(api.chooseDocuments).mockResolvedValue(["/x/spec.md"]);
   await go("Add files…");

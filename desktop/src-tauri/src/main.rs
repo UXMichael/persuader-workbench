@@ -15,6 +15,7 @@ mod review;
 mod servers;
 mod settings;
 mod terminal;
+mod topics;
 mod usage;
 mod worktrees;
 
@@ -104,6 +105,11 @@ fn main() {
             terminal::open_terminal,
             terminal::resize_terminal,
             terminal::write_terminal,
+            topics::connect_topic,
+            topics::disconnect_topic,
+            topics::list_connected_topics,
+            topics::list_topics,
+            topics::sync_topic,
             usage::usage_overview,
             worktrees::create_worktree,
             worktrees::list_worktrees,

@@ -24,7 +24,7 @@ export interface DashboardViewProps {
   /** The open page, null for the icons; it stays while the user is elsewhere in the app. */
   page: DashboardPage | null;
   onPage: (page: DashboardPage | null) => void;
-  /** Shows the page "Server" at an address, or where it was. */
+  /** Shows the pages of the server at an address, or where they were. */
   onServer: (path?: string) => void;
 }
 
