@@ -8,7 +8,10 @@
 /.aider-desk/
 /.agents/
 /.cargo/
-/.claude/
+/.claude/*
+!/.claude/skills/
+/.claude/skills/*
+!/.claude/skills/modern-web-guidance/
 /.junie/
 /.zed/
 /.mcp.json
