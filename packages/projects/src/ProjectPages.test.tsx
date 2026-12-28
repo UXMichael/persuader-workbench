@@ -312,6 +312,15 @@ test("a work item is moved, and unsaved text is not lost", async () => {
   expect(screen.getByRole("button", { name: "Upload a certificate" })).toBeTruthy();
 });
 
+test("a plugin of the server says why an item cannot be moved", async () => {
+  const refused = { error: "refused", message: "At most 2 items.", plugin: "wip-limit" };
+  open("/boards/b1", { "POST /api/v1/boards/b1/items/1/move": () => ({ status: 409, body: refused }) });
+  await user.click(await screen.findByRole("button", { name: "Save a draft" }));
+  await user.selectOptions(screen.getByLabelText("Lane"), "ready");
+  expect(await screen.findByText("A rule of this server does not allow this: At most 2 items.")).toBeTruthy();
+  expect(screen.getByLabelText("Lane")).toHaveProperty("value", "backlog");
+});
+
 test("whoever may only look at a board changes nothing", async () => {
   open("/boards/b1", { "GET /api/v1/boards/b1": () => ({ body: { ...BOARD, manage: false, work: false } }) }, BOB);
   expect(await screen.findByText(/You can look at this board/)).toBeTruthy();

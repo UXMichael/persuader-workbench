@@ -17,7 +17,9 @@
     "invalid": "Einige Werte stimmen nicht.",
     "unreachable": "Der Server ist nicht erreichbar.",
     "internal": "Der Server konnte nicht antworten. Einzelheiten stehen in seinem Protokoll.",
-    "bad_request": "Das geht im Moment nicht."
+    "bad_request": "Das geht im Moment nicht.",
+    "refused": "Eine Regel dieses Servers lässt das nicht zu: {{reason}}",
+    "plugin_failed": "Ein Plugin dieses Servers ist fehlgeschlagen, deshalb wurde nichts geändert. Ein Administrator kann es ausschalten."
   },
   "teams": {
     "title": "Teams",

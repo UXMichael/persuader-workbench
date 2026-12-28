@@ -61,6 +61,7 @@ const FAILURES: Record<string, Key> = {
   outdated: "failure.outdated",
   name_taken: "failure.name_taken",
   invalid: "failure.invalid",
+  plugin_failed: "failure.plugin_failed",
   bad_request: "failure.bad_request",
   unreachable: "failure.unreachable",
 };
@@ -69,6 +70,8 @@ const FAILURES: Record<string, Key> = {
 export function useFailureText(): (failure: ApiFailure) => string {
   const t = useTexts();
   return (failure) => {
+    // The words of a plugin of the server.
+    if (failure.code === "refused") return t("failure.refused", { reason: failure.message });
     const key = FAILURES[failure.code];
     return key ? t(key) : t("failure.internal");
   };
