@@ -85,6 +85,25 @@ test("a new extension shows what it contains and is allowed as it was seen", asy
   expect(await button("Turn off kit")).toBeTruthy();
 });
 
+test("hooks without access to the computer are told apart from programs", async () => {
+  const hook = { tools: ["*"], args: [], env: {}, timeout: 10 };
+  const hooks = {
+    before_tool: [{ ...hook, wasm: "guard.wasm" }],
+    after_tool: [{ ...hook, wasm: "redact.wasm" }, { ...hook, command: "node" }],
+  };
+  vi.mocked(api.listExtensions).mockResolvedValue(overview({ ...kit, mcp_servers: {}, hooks }));
+  render(<App />);
+  await go("Extensions (1 new)");
+  const entry = within(await screen.findByRole("listitem", { name: "kit" }));
+  const shown = (name: RegExp) => entry.getByText(name).nextElementSibling?.textContent;
+  expect(entry.queryByText(/^Runs programs before tool calls/)).toBeNull();
+  expect(shown(/^Checks tool calls .* without access to files/)).toContain("guard.wasm");
+  expect(shown(/^Reads the results .* without access to files/)).toContain("redact.wasm");
+  const programs = shown(/^Runs programs after tool calls/);
+  expect(programs).toContain("node");
+  expect(programs).not.toContain("redact.wasm");
+});
+
 test("a refused change is explained and the page read again", async () => {
   vi.mocked(api.allowExtension).mockRejectedValue("the files of the extension `kit` have changed");
   render(<App />);

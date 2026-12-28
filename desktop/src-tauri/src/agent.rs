@@ -22,8 +22,9 @@ use tokio::time::timeout;
 
 /// The ACP version the app speaks.
 const PROTOCOL_VERSION: u64 = 1;
-/// The oldest CLI the app works with; since this one it follows changed extensions.
-const MIN_VERSION: (u64, u64, u64) = (0, 13, 0);
+/// The oldest CLI the app works with; an older one leaves out extensions whose hooks are
+/// WebAssembly components, although the app shows them as allowed.
+const MIN_VERSION: (u64, u64, u64) = (0, 17, 0);
 /// Startup may ask the LLM server and download model metadata.
 const INITIALIZE_TIMEOUT: Duration = Duration::from_secs(60);
 /// Time to shut down MCP servers before the agent is killed.
