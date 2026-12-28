@@ -657,3 +657,43 @@
 .g-comment__text pre code { padding: 0; background: none; }
 .g-comment__text :is(h1, h2, h3, h4) { margin: var(--space-3) 0 var(--space-1); font: 600 14px/20px var(--font-text); }
 .g-comment__text :is(ul, ol) { padding-left: var(--space-5); }
+
+/* ---------------------------------------------------------------- Workbench
+   Ein Bildschirm mit Icons und Fenstern im Geist der frühen Desktops: vier Farben, harte Kanten, sichtbare Pixel.
+   Petrol ist die Fläche, Papier und Tinte zeichnen, der Glutton ist die vierte Farbe. Zeigt man auf ein Icon,
+   tauscht das Bild seine Farben. Der Inhalt der Fenster ist gewöhnliches Glut. */
+.g-workbench { --bench: var(--petrol); --bench-ink: var(--surface); --bench-frame: var(--surface); --bench-line: var(--ink);
+  display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--bench); color: var(--bench-ink);
+  font: 400 14px/21px var(--font-text); }
+[data-theme="dark"] .g-workbench { --bench: var(--petrol-tint); --bench-ink: var(--ink); --bench-frame: var(--ink); --bench-line: var(--surface-sunken); }
+.g-workbench__bar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); min-height: var(--control-sm);
+  padding: 0 var(--space-4); background: var(--bench-frame); color: var(--bench-line); font: 600 13px/20px var(--font-mono); }
+.g-workbench__title { flex: none; }
+.g-workbench__detail { overflow: hidden; font-weight: 450; text-overflow: ellipsis; white-space: nowrap; }
+.g-workbench__screen { display: flex; flex: 1; flex-direction: column; align-items: flex-start; gap: var(--space-5); min-height: 0; padding: var(--space-5); overflow: auto; }
+.g-workbench__icons { display: flex; flex-wrap: wrap; gap: var(--space-5); margin: 0; padding: 0; list-style: none; }
+.g-workbench__icons > li { display: flex; }
+.g-workbench__icon { display: grid; grid-template-rows: 72px auto auto; justify-items: center; align-content: start; gap: 2px; min-width: 128px; margin: 0; padding: var(--space-3);
+  border: 0; border-radius: var(--radius-sm); background: none; color: inherit; font: 400 14px/20px var(--font-text); cursor: pointer; }
+.g-workbench__icon > .g-pixels { align-self: end; margin-bottom: var(--space-1); }
+.g-workbench__icon:focus-visible { outline: 2px solid var(--bench-ink); outline-offset: 2px; }
+.g-workbench__label { padding: 0 6px; font: 600 14px/22px var(--font-mono); }
+.g-workbench__icon:is(:hover, :focus-visible) .g-workbench__label { background: var(--bench-ink); color: var(--bench); }
+.g-workbench__note { font: 450 12.5px/18px var(--font-mono); }
+.g-pixels { --pixel-line: var(--bench-line, var(--ink)); --pixel-paper: var(--bench-frame, var(--surface)); --pixel-accent: var(--brand); display: block; }
+.g-pixels__line { fill: var(--pixel-line); }
+.g-pixels__paper { fill: var(--pixel-paper); }
+.g-pixels__accent { fill: var(--pixel-accent); }
+.g-workbench__icon:is(:hover, :focus-visible) > .g-pixels { --pixel-line: var(--bench-frame); --pixel-paper: var(--brand); --pixel-accent: var(--bench-line); }
+.g-workbench__window { display: flex; flex-direction: column; width: 100%; min-height: 180px; border: 2px solid var(--bench-frame);
+  background: var(--surface); color: var(--ink); box-shadow: 4px 4px 0 color-mix(in srgb, var(--bench-line) 45%, transparent); }
+.g-workbench__head { display: flex; flex: none; align-items: stretch; min-height: var(--control-sm); background: var(--bench-frame); color: var(--bench-line); }
+.g-workbench__close { position: relative; flex: none; width: 36px; margin: 0; padding: 0; border: 0; border-right: 2px solid var(--bench); background: none; color: inherit; cursor: pointer; }
+.g-workbench__close::before { content: ""; position: absolute; inset: 7px 9px; background: currentColor; }
+.g-workbench__close::after { content: ""; position: absolute; inset: 12px 15px; background: var(--brand); }
+.g-workbench__close:hover::before { background: var(--brand); }
+.g-workbench__close:hover::after { background: var(--bench-line); }
+.g-workbench__close:focus-visible { outline: 2px solid var(--brand-strong); outline-offset: -2px; }
+.g-workbench__name { display: flex; flex: 1; align-items: center; gap: var(--space-3); min-width: 0; margin: 0; padding: 0 var(--space-3); font: 600 14px/20px var(--font-mono); white-space: nowrap; }
+.g-workbench__name::after { content: ""; flex: 1; height: 14px; background: repeating-linear-gradient(var(--bench) 0 2px, transparent 2px 4px); }
+.g-workbench__body { flex: 1; min-width: 0; min-height: 0; padding: var(--space-5); overflow: auto; }

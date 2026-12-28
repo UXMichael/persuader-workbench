@@ -52,6 +52,8 @@ export const App = () => (
   and takes input; the application runs the program behind it. xterm.js writes `<style>` elements, so a
   Content Security Policy needs `style-src 'unsafe-inline'`.
 - `BarChart` shows one series. Give the numbers in a table, too.
+- `Workbench` with `WorkbenchIcon` and `WorkbenchWindow` is a screen after the desktops of the late eighties. Pictures
+  for its icons are `PixelArt`: lines of text with a character for each pixel.
 - `Message` shows what it gets. Sanitize formatted text of a model in the application.
 - The fonts are under the SIL Open Font License. Pass its text on with the application; it is in each
   `@fontsource-variable/*` package.
