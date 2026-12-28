@@ -56,6 +56,13 @@ export function startWith(start: Partial<api.Settings> = {}) {
                   ? { favoriteModels: toggle(favoriteModels, change.model, change.on) }
                   : change.kind === "server"
                     ? { server: change.url }
+                  : change.kind === "removeServer"
+                    ? {
+                        server: settings.server === change.url ? null : settings.server,
+                        workspaceProjects: Object.fromEntries(
+                          Object.entries(settings.workspaceProjects).filter(([, { server }]) => server !== change.url),
+                        ),
+                      }
                     : { hiddenModels: toggle(hiddenModels, change.model, change.on) };
     settings = { ...settings, ...next };
     return settings;

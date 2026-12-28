@@ -15,7 +15,17 @@ import {
   type ProjectsContext,
 } from "@uxmichael/persuader-projects";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { cancelConnect, connectLive, connectServer, forgetServer, listServers, openLink, requestServer } from "./api";
+import {
+  cancelConnect,
+  confirmRemoveServer,
+  connectLive,
+  connectServer,
+  forgetToken,
+  listServers,
+  openLink,
+  removeServer,
+  requestServer,
+} from "./api";
 import { language, useTexts } from "./i18n";
 import { useSettings } from "./settings";
 import { LocalWorkspaces, type WorkspaceActions } from "./serverProjects";
@@ -48,6 +58,18 @@ export function ServerView(props: ServerViewProps) {
   );
 }
 
+/** Removes a server from this computer after asking; says whether it is gone. */
+function useRemoveServer() {
+  const { settings, change } = useSettings();
+  return async (url: string) => {
+    const assigned = Object.values(settings.workspaceProjects).filter(({ server }) => server === url).length;
+    if (!(await confirmRemoveServer(new URL(url).host, assigned))) return false;
+    await removeServer(url);
+    await change({ kind: "removeServer", url });
+    return true;
+  };
+}
+
 /** Which server, and signing in there through the browser. */
 function Connect({ onConnected }: { onConnected: (url: string) => void }) {
   const t = useTexts();
@@ -55,6 +77,9 @@ function Connect({ onConnected }: { onConnected: (url: string) => void }) {
   const [url, setUrl] = useState("");
   const [waiting, setWaiting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** The address of the server that is being removed. */
+  const [removing, setRemoving] = useState<string | null>(null);
+  const askAndRemove = useRemoveServer();
   const load = useCallback(() => {
     listServers().then(setServers, (reason) => setError(String(reason)));
   }, []);
@@ -69,6 +94,16 @@ function Connect({ onConnected }: { onConnected: (url: string) => void }) {
       if (String(reason) !== "cancelled") setError(String(reason));
       setWaiting(false);
     }
+  };
+  const remove = async (address: string) => {
+    setRemoving(address);
+    setError(null);
+    try {
+      if (await askAndRemove(address)) load();
+    } catch (reason) {
+      setError(String(reason));
+    }
+    setRemoving(null);
   };
   // Nobody waits for the browser once the page is gone.
   useEffect(() => () => void cancelConnect(), []);
@@ -123,10 +158,11 @@ function Connect({ onConnected }: { onConnected: (url: string) => void }) {
                     <Button
                       small
                       variant="ghost"
-                      aria-label={t("server:forgetNamed", { name })}
-                      onClick={() => void forgetServer(address).then(load, (reason) => setError(String(reason)))}
+                      disabled={removing !== null}
+                      aria-label={t("server:removeNamed", { name })}
+                      onClick={() => void remove(address)}
                     >
-                      {t("server:forget")}
+                      {t("server:remove")}
                     </Button>
                     <Button
                       small
@@ -200,7 +236,7 @@ export function useServerSession(server: string, navigate: (path: string) => voi
         return false;
       }
     }
-    await forgetServer(server);
+    await forgetToken(server);
     return true;
   };
   return { me, failure, pages, load, signOut, host: new URL(server).host };
@@ -247,6 +283,19 @@ function Session(props: ServerViewProps & { server: string; onLeave: () => void 
   const t = useTexts();
   const session = useServerSession(server, onPath);
   const { me, pages, host } = session;
+  const [removing, setRemoving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const askAndRemove = useRemoveServer();
+  const remove = async () => {
+    setRemoving(true);
+    setError(null);
+    try {
+      if (await askAndRemove(server)) return onLeave();
+    } catch (reason) {
+      setError(String(reason));
+    }
+    setRemoving(false);
+  };
 
   return (
     <>
@@ -257,12 +306,20 @@ function Session(props: ServerViewProps & { server: string; onLeave: () => void 
         <Button small variant="ghost" onClick={onLeave}>
           {t("server:other")}
         </Button>
+        <Button small variant="ghost" disabled={removing} onClick={() => void remove()}>
+          {t("server:removeThis")}
+        </Button>
         {me && (
           <Button small onClick={() => void session.signOut().then((done) => done && onLeave())}>
             {t("server:signOut")}
           </Button>
         )}
       </div>
+      {error !== null && (
+        <Notice kind="danger" title={t("failed")}>
+          {error}
+        </Notice>
+      )}
       <SessionNotice session={session} onSignIn={onLeave} />
       {pages && (
         <ProjectsProvider

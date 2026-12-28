@@ -23,6 +23,13 @@
     "confirm": "Stop",
     "cancel": "Keep working"
   },
+  "server": {
+    "title": "Remove the server “{{name}}”?",
+    "text": "You will be signed out there, and the tools of persuader on this computer no longer know the server. Everything on the server stays, and so do your documents here.",
+    "assigned_one": "1 workspace loses its assignment to a project.",
+    "assigned_other": "{{count}} workspaces lose their assignment to a project.",
+    "confirm": "Remove"
+  },
   "theirs": {
     "title": "Replace with the version of the server?",
     "text_one": "Your version of 1 document will be lost.",

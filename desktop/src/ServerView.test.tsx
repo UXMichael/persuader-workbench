@@ -95,13 +95,57 @@ test("the open page stays while the user is elsewhere in the app", async () => {
   expect(await screen.findByText("There are no projects yet.")).toBeTruthy();
 });
 
-test("who signs out is forgotten on the server and here", async () => {
+test("who signs out is forgotten on the server and here, but the server stays known", async () => {
   render(<App />);
   await click("Portfolios");
   await click("Sign out");
   await screen.findByLabelText("Address of the server");
   expect(api.requestServer).toHaveBeenCalledWith(SERVER, "DELETE", "/api/v1/session", undefined);
-  expect(api.forgetServer).toHaveBeenCalledWith(SERVER);
+  expect(api.forgetToken).toHaveBeenCalledWith(SERVER);
+  expect(api.removeServer).not.toHaveBeenCalled();
+  expect(await screen.findByRole("listitem", { name: "persuader.example.com" })).toBeTruthy();
+});
+
+test("the server that is shown can be removed, also when it does not answer", async () => {
+  vi.mocked(api.requestServer).mockRejectedValue("timeout");
+  startWith({
+    server: SERVER,
+    projects: ["/w/shop"],
+    workspaceProjects: { "/w/shop": { server: SERVER, project: "x1", name: "Portal" } },
+  });
+  render(<App />);
+  await click("Portfolios");
+  await screen.findByText("The server cannot be reached.");
+
+  vi.mocked(api.confirmRemoveServer).mockResolvedValueOnce(false);
+  await click("Remove server");
+  expect(api.confirmRemoveServer).toHaveBeenCalledWith("persuader.example.com", 1);
+  expect(api.removeServer).not.toHaveBeenCalled();
+
+  vi.mocked(api.confirmRemoveServer).mockResolvedValue(true);
+  vi.mocked(api.removeServer).mockRejectedValueOnce("the file is read-only");
+  await click("Remove server");
+  await screen.findByText("the file is read-only");
+
+  vi.mocked(api.listServers).mockResolvedValue([]);
+  await click("Remove server");
+  await screen.findByLabelText("Address of the server");
+  expect(api.removeServer).toHaveBeenLastCalledWith(SERVER);
+  expect(api.changeSettings).toHaveBeenCalledWith({ kind: "removeServer", url: SERVER });
+  expect(screen.queryByRole("list", { name: "Known servers" })).toBeNull();
+});
+
+test("a server is removed from the list of known ones", async () => {
+  startWith({ server: null });
+  const other = "https://other.example.com/";
+  vi.mocked(api.listServers).mockResolvedValueOnce([[SERVER, true], [other, false]]);
+  vi.mocked(api.confirmRemoveServer).mockResolvedValue(true);
+  render(<App />);
+  await click("Portfolios");
+  await click("Remove other.example.com");
+  await waitFor(() => expect(screen.queryByRole("listitem", { name: "other.example.com" })).toBeNull());
+  expect(api.removeServer).toHaveBeenCalledWith(other);
+  expect(screen.getByRole("listitem", { name: "persuader.example.com" })).toBeTruthy();
 });
 
 test("an ended session leads to the sign-in, a server that is away can be asked again", async () => {
