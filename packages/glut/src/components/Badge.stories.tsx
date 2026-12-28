@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Badge } from "./Badge.tsx";
+import { FlagIcon, PeopleIcon } from "./Icon.tsx";
 
 const meta = {
   title: "Status/Badge",
@@ -29,3 +30,13 @@ export const Warning: Story = { args: { tone: "warn", children: "not set up" } }
 export const Danger: Story = { args: { tone: "danger", children: "failed" } };
 export const Info: Story = { args: { tone: "info", children: "starting" } };
 export const Live: Story = { args: { tone: "brand", live: true, children: "live" } };
+/** A kind is rounder than a state and has an icon instead of the dot. */
+export const Kinds: Story = {
+  render: () => (
+    <div style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
+      <Badge kind={{ accent: "blue", icon: <FlagIcon /> }}>Project</Badge>
+      <Badge kind={{ accent: "magenta", icon: <PeopleIcon /> }}>Team</Badge>
+      <Badge tone="ok">running</Badge>
+    </div>
+  ),
+};

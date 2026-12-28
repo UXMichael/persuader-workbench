@@ -1,5 +1,6 @@
 // The React components of the design system Glut. They need its styles
 // (styles.css) and an element with the class `g-root` around them.
+export { ACCENTS, type Accent } from "./accent.ts";
 export { Approval, type ApprovalAction, type ApprovalProps } from "./components/Approval.tsx";
 export { Badge, type BadgeProps } from "./components/Badge.tsx";
 export { axisSteps, BarChart, type Bar, type BarChartProps } from "./components/BarChart.tsx";
@@ -26,7 +27,8 @@ export {
 } from "./components/Diff.tsx";
 export { Drawer, type DrawerLabels, type DrawerProps } from "./components/Drawer.tsx";
 export { Disclosure, type DisclosureProps } from "./components/Disclosure.tsx";
-export { Entry, EntryList, type EntryProps } from "./components/EntryList.tsx";
+export { Emblem, type EmblemProps, type KindMark } from "./components/Emblem.tsx";
+export { Entry, EntryList, type EntryListProps, type EntryProps } from "./components/EntryList.tsx";
 export {
   ErrorSummary,
   type ErrorSummaryItem,
@@ -59,7 +61,34 @@ export {
   type FileNameProps,
 } from "./components/FileList.tsx";
 export { ForgeSymbol, type ForgeSymbolProps } from "./components/ForgeSymbol.tsx";
-export { Icon, StarIcon, TrashIcon } from "./components/Icon.tsx";
+export {
+  AgentIcon,
+  ArrowLeftIcon,
+  BoardIcon,
+  BookIcon,
+  BranchesIcon,
+  BugIcon,
+  ChartIcon,
+  ChatIcon,
+  CheckIcon,
+  ChipIcon,
+  FlagIcon,
+  FolderIcon,
+  Icon,
+  LayersIcon,
+  MountainIcon,
+  PeopleIcon,
+  PersonIcon,
+  PlayIcon,
+  PlugIcon,
+  PlusIcon,
+  ProfileIcon,
+  PuzzleIcon,
+  SlidersIcon,
+  StarIcon,
+  TilesIcon,
+  TrashIcon,
+} from "./components/Icon.tsx";
 export { IconToggle, type IconToggleProps } from "./components/IconToggle.tsx";
 export {
   KanbanBoard,
@@ -86,6 +115,7 @@ export { Panel, type PanelProps } from "./components/Panel.tsx";
 export { ChecklistArt, PeopleArt, PixelArt, type PixelArtProps } from "./components/PixelArt.tsx";
 export { Rule, RuleList, type RuleProps } from "./components/RuleList.tsx";
 export { Segment, type Choice, type SegmentProps } from "./components/Segment.tsx";
+export { ShareBar, StepBar, type Share, type StepBarProps } from "./components/ShareBar.tsx";
 export { SidePanel, type SidePanelLabels, type SidePanelProps } from "./components/SidePanel.tsx";
 export { SummaryCard, SummaryGrid, type SummaryCardProps } from "./components/SummaryCard.tsx";
 export { Stat, StatGroup, type StatProps } from "./components/Stat.tsx";
@@ -112,6 +142,7 @@ export {
   type TeamChartProps,
   type TeamChartTag,
 } from "./components/TeamChart.tsx";
+export { TextLink, type TextLinkProps } from "./components/TextLink.tsx";
 export { Thinking, type ThinkingLabels, type ThinkingProps } from "./components/Thinking.tsx";
 export {
   matchingOptions,

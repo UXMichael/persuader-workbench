@@ -1,8 +1,9 @@
-import { Badge, Checkbox, DataTable, Notice, type Column } from "@uxmichael/glut";
+import { Badge, Checkbox, DataTable, Notice, TextLink, type Column } from "@uxmichael/glut";
 import { useState } from "react";
 import { useProjects } from "../context.tsx";
 import { useFailureText } from "../hooks.ts";
-import { KIND_TONES, LANE_TONES } from "../parts/tones.ts";
+import { ITEM_MARKS } from "../kinds.tsx";
+import { LANE_TONES } from "../parts/tones.ts";
 import { useDates, useTexts } from "../texts.ts";
 import { useOwnItems, type OwnItem } from "../work.ts";
 
@@ -20,15 +21,13 @@ export function TodoPage() {
       key: "title",
       header: t("items.title"),
       cell: ({ item, board }) => (
-        <button type="button" className="p-link" onClick={() => navigate(`/boards/${board.id}/items/${item.number}`)}>
-          {item.title}
-        </button>
+        <TextLink onClick={() => navigate(`/boards/${board.id}/items/${item.number}`)}>{item.title}</TextLink>
       ),
     },
     {
       key: "kind",
       header: t("items.kind"),
-      cell: ({ item }) => <Badge tone={KIND_TONES[item.kind]}>{t(`boards.kind.${item.kind}`)}</Badge>,
+      cell: ({ item }) => <Badge kind={ITEM_MARKS[item.kind]}>{t(`boards.kind.${item.kind}`)}</Badge>,
     },
     {
       key: "lane",

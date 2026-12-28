@@ -4,6 +4,7 @@ import { Button } from "./Button.tsx";
 import { CodeBlock } from "./CodeBlock.tsx";
 import { Disclosure } from "./Disclosure.tsx";
 import { Entry, EntryList } from "./EntryList.tsx";
+import { FolderIcon } from "./Icon.tsx";
 import { Panel } from "./Panel.tsx";
 
 const meta = { title: "Data/EntryList", component: EntryList } satisfies Meta<typeof EntryList>;
@@ -56,6 +57,24 @@ export const Plain: Story = {
     <EntryList aria-label="Printers">
       <Entry title="Office" description="Second floor" actions={<Button small>Add Office</Button>} />
       <Entry title="Workshop" description="Next to the entrance" actions={<Button small>Add Workshop</Button>} />
+    </EntryList>
+  ),
+};
+/** Things that contain others stand apart as cards. */
+export const Cards: Story = {
+  render: () => (
+    <EntryList cards aria-label="Folders">
+      {["webshop", "invoices"].map((name) => (
+        <Entry
+          key={name}
+          kind={{ accent: "olive", icon: <FolderIcon /> }}
+          title={name}
+          meta={`~/work/${name}`}
+          badges={<Badge tone="ok">Open</Badge>}
+          description="Two boards"
+          actions={<Button small>Show {name}</Button>}
+        />
+      ))}
     </EntryList>
   ),
 };

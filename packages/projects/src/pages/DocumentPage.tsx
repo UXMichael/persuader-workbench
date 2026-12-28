@@ -1,9 +1,10 @@
-import { Button, Field, Notice, Panel, Segment, Textarea } from "@uxmichael/glut";
+import { ArrowLeftIcon, Button, Field, Notice, Panel, Segment, Textarea, TextLink } from "@uxmichael/glut";
 import { useCallback, useState, type FormEvent } from "react";
 import type { DocumentDecision, DocumentPage as Page } from "../api.ts";
 import { template, useArtefacts } from "../artefacts.ts";
 import { useProjects } from "../context.tsx";
 import { useAction, useFailureText, useLoaded } from "../hooks.ts";
+import { MARKS } from "../kinds.tsx";
 import { useNews } from "../news.ts";
 import { DocumentBadges } from "../parts/Documents.tsx";
 import { Markdown } from "../parts/Markdown.tsx";
@@ -40,115 +41,119 @@ export function DocumentPage({ unit, artefact, back }: { unit: string; artefact:
       ];
 
   return (
-    <Panel
-      title={text.title}
-      subtitle={text.purpose}
-      actions={
-        <div className="p-row">
-          <Button disabled={editing} onClick={() => navigate(back)}>
-            {t("documents.back")}
-          </Button>
-          {page.can_write && !editing && (
-            <Button
-              variant={document ? undefined : "primary"}
-              onClick={() => {
-                setDeciding(null);
-                setEditing(true);
-              }}
-            >
-              {document ? t("documents.edit") : t("documents.start")}
-            </Button>
-          )}
-        </div>
-      }
-    >
-      <div className="p-stack">
-        {error && <Notice kind="danger" title={word(error)} />}
-        <div className="p-row">
-          <DocumentBadges artefact={page} />
-          {document && document.version > 0 && (
-            <span className="p-muted">
-              {t("documents.changed", {
-                version: document.version,
-                name: document.author ?? t("documents.formerUser"),
-                date: date(document.updated_at),
-              })}
-            </span>
-          )}
-        </div>
-        {document?.approved_version != null && document.approved_at && (
-          <p className="p-muted">
-            {t("documents.approvedBy", {
-              version: document.approved_version,
-              name: document.approver ?? t("documents.formerUser"),
-              date: date(document.approved_at),
-            })}
-          </p>
-        )}
-        {editing ? (
-          <Editor
-            unit={unit}
-            page={page}
-            start={document && page.content !== "" ? page.content : template(text, log)}
-            onClose={() => setEditing(false)}
-            onSaved={() => {
-              setEditing(false);
-              setShownText("current");
-              reload();
-            }}
-          />
-        ) : (
-          <>
-            {decisions.length > 0 && !deciding && (
-              <div className="p-row">
-                {decisions.map((decision, index) => (
-                  <Button
-                    key={decision}
-                    small
-                    variant={decision === "waive" ? "ghost" : index === 0 ? "primary" : undefined}
-                    onClick={() => setDeciding(decision)}
-                  >
-                    {t(`documents.${decision}`)}
-                  </Button>
-                ))}
-              </div>
-            )}
-            {deciding && (
-              <DecisionForm
-                key={deciding}
-                unit={unit}
-                page={page}
-                decision={deciding}
-                onClose={() => setDeciding(null)}
-                onDone={() => {
+    <div className="p-page">
+      <TextLink className="p-back" icon={<ArrowLeftIcon />} disabled={editing} onClick={() => navigate(back)}>
+        {t("documents.back")}
+      </TextLink>
+      <Panel
+        kind={MARKS.document}
+        title={text.title}
+        subtitle={text.purpose}
+        actions={
+          <div className="p-row">
+            {page.can_write && !editing && (
+              <Button
+                variant={document ? undefined : "primary"}
+                purpose={document ? undefined : "start"}
+                onClick={() => {
                   setDeciding(null);
-                  reload();
+                  setEditing(true);
                 }}
-              />
+              >
+                {document ? t("documents.edit") : t("documents.start")}
+              </Button>
             )}
-            {isNewer && (
-              <>
-                <Notice kind="info" title={t("documents.newer")} />
-                <Segment
-                  label={t("documents.choice")}
-                  options={[
-                    { value: "current", label: t("documents.current") },
-                    { value: "approved", label: t("documents.approvedText") },
-                  ]}
-                  value={shownText}
-                  onChange={setShownText}
+          </div>
+        }
+      >
+        <div className="p-stack">
+          {error && <Notice kind="danger" title={word(error)} />}
+          <div className="p-row">
+            <DocumentBadges artefact={page} />
+            {document && document.version > 0 && (
+              <span className="p-muted">
+                {t("documents.changed", {
+                  version: document.version,
+                  name: document.author ?? t("documents.formerUser"),
+                  date: date(document.updated_at),
+                })}
+              </span>
+            )}
+          </div>
+          {document?.approved_version != null && document.approved_at && (
+            <p className="p-muted">
+              {t("documents.approvedBy", {
+                version: document.approved_version,
+                name: document.approver ?? t("documents.formerUser"),
+                date: date(document.approved_at),
+              })}
+            </p>
+          )}
+          {editing ? (
+            <Editor
+              unit={unit}
+              page={page}
+              start={document && page.content !== "" ? page.content : template(text, log)}
+              onClose={() => setEditing(false)}
+              onSaved={() => {
+                setEditing(false);
+                setShownText("current");
+                reload();
+              }}
+            />
+          ) : (
+            <>
+              {decisions.length > 0 && !deciding && (
+                <div className="p-row">
+                  {decisions.map((decision, index) => (
+                    <Button
+                      key={decision}
+                      small
+                      variant={decision === "waive" ? "ghost" : index === 0 ? "primary" : undefined}
+                      onClick={() => setDeciding(decision)}
+                    >
+                      {t(`documents.${decision}`)}
+                    </Button>
+                  ))}
+                </div>
+              )}
+              {deciding && (
+                <DecisionForm
+                  key={deciding}
+                  unit={unit}
+                  page={page}
+                  decision={deciding}
+                  onClose={() => setDeciding(null)}
+                  onDone={() => {
+                    setDeciding(null);
+                    reload();
+                  }}
                 />
-              </>
-            )}
-            {content.trim() === "" ? (
-              <p className="p-muted">{t("documents.empty")}</p>
-            ) : (
-              <Markdown text={content} />
-            )}
-          </>
-        )}
-      </div>
-    </Panel>
+              )}
+              {isNewer && (
+                <>
+                  <Notice kind="info" title={t("documents.newer")} />
+                  <Segment
+                    label={t("documents.choice")}
+                    options={[
+                      { value: "current", label: t("documents.current") },
+                      { value: "approved", label: t("documents.approvedText") },
+                    ]}
+                    value={shownText}
+                    onChange={setShownText}
+                  />
+                </>
+              )}
+              {content.trim() === "" ? (
+                <p className="p-muted">{t("documents.empty")}</p>
+              ) : (
+                <Markdown text={content} />
+              )}
+            </>
+          )}
+        </div>
+      </Panel>
+    </div>
   );
 }
 

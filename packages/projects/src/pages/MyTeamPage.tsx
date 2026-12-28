@@ -1,6 +1,8 @@
-import { Notice, SummaryCard, SummaryGrid } from "@uxmichael/glut";
+import { Emblem, Notice, SummaryCard, SummaryGrid } from "@uxmichael/glut";
 import { useProjects } from "../context.tsx";
 import { useFailureText } from "../hooks.ts";
+import { MARKS } from "../kinds.tsx";
+import { WorkBar } from "../parts/WorkBar.tsx";
 import { useTexts } from "../texts.ts";
 import { useTeamBoards } from "../work.ts";
 
@@ -25,7 +27,8 @@ export function MyTeamPage() {
         const name = team?.name ?? t("myTeam.noTeam");
         return (
           <section key={team?.id ?? ""} className="p-stack">
-            <div>
+            <div className="p-team-head">
+              <Emblem {...MARKS.team} small />
               <h3 className="p-title">{name}</h3>
               <p className="p-muted">
                 {team
@@ -37,6 +40,7 @@ export function MyTeamPage() {
               {boards.map(({ project, board }) => (
                 <SummaryCard
                   key={board.id}
+                  kind={MARKS.board}
                   title={board.name}
                   detail={project.name}
                   figures={[
@@ -44,7 +48,9 @@ export function MyTeamPage() {
                     { label: t("projects.done"), value: board.done },
                   ]}
                   onOpen={() => navigate(`/boards/${board.id}`)}
-                />
+                >
+                  <WorkBar work={board} />
+                </SummaryCard>
               ))}
             </SummaryGrid>
           </section>

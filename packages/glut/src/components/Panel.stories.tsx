@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Button } from "./Button.tsx";
+import { FlagIcon } from "./Icon.tsx";
 import { Panel } from "./Panel.tsx";
 import { Stat, StatGroup } from "./Stat.tsx";
 
@@ -28,3 +29,7 @@ export const ContentOnly: Story = {
 };
 /** For the parts of a page that has a title itself. */
 export const Small: Story = { args: { small: true, footer: undefined } };
+/** The head shows what kind of thing it is about. */
+export const OfAKind: Story = {
+  args: { title: "Web shop", subtitle: "Orders without a phone call", kind: { accent: "blue", icon: <FlagIcon /> } },
+};

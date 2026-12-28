@@ -12,6 +12,7 @@ import {
   Input,
   Notice,
   Panel,
+  PlusIcon,
   Segment,
 } from "@uxmichael/glut";
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
@@ -34,6 +35,7 @@ import {
 } from "./api";
 import { visible, visibleFile } from "./chat";
 import { fromSource, useTexts } from "./i18n";
+import { LOOKS } from "./kinds";
 
 export interface ExtensionsState {
   /** Null until it is read. */
@@ -224,6 +226,7 @@ export function ExtensionsView(props: {
           {(overview?.catalog ?? []).map((entry) => (
             <Entry
               key={entry.name}
+              kind={LOOKS.extension}
               title={entry.name}
               meta={entry.version}
               description={
@@ -239,6 +242,8 @@ export function ExtensionsView(props: {
                 !installed.some(({ name }) => name === entry.name) && (
                   <Button
                     small
+                    purpose="start"
+                    icon={<PlusIcon />}
                     aria-label={t("extensions:action.installNamed", { name: entry.name })}
                     disabled={busy}
                     onClick={() => void run(installExtension(project, entry.name, "user"))}
@@ -292,6 +297,7 @@ function Offered(props: {
             return (
               <Entry
                 key={name}
+                kind={LOOKS.extension}
                 title={name}
                 meta={visible(contents.version ?? "")}
                 description={
@@ -312,6 +318,8 @@ function Offered(props: {
                   same.length === 0 ? (
                     <Button
                       small
+                      purpose="start"
+                      icon={<PlusIcon />}
                       aria-label={t("extensions:action.installNamed", { name })}
                       disabled={disabled}
                       onClick={() => props.onInstall(source)}
@@ -360,6 +368,7 @@ function Installed(props: {
   const update = async (from: string | null) => setAsksSource(!(await props.onUpdate(from)));
   return (
     <Entry
+      kind={LOOKS.extension}
       title={name}
       meta={visible(extension.version)}
       badges={
@@ -398,6 +407,7 @@ function Installed(props: {
           <Button
             small
             variant="ghost"
+            purpose="remove"
             aria-label={t("removeNamed", { name })}
             disabled={disabled}
             onClick={props.onRemove}
@@ -562,7 +572,7 @@ function InstallForm(props: {
               onChange={setScope}
             />
           )}
-          <Button type="submit" disabled={props.busy || source.trim() === ""}>
+          <Button type="submit" purpose="start" icon={<PlusIcon />} disabled={props.busy || source.trim() === ""}>
             {t("extensions:action.install")}
           </Button>
         </div>

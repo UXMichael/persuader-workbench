@@ -18,6 +18,7 @@ import { getTeam, type Area, type Team, type TeamAgent } from "./api";
 import { DEFAULT_TEAM } from "./boards";
 import { visible } from "./chat";
 import { t, useTexts } from "./i18n";
+import { LOOKS } from "./kinds";
 import { DocumentList, sameArea } from "./KnowledgeView";
 
 /** Opens the settings at an agent of the team `team`, or at the team; see `Team.name`. */
@@ -96,7 +97,7 @@ export function TeamView(props: {
       )}
       {team === undefined && !error && <p className="origin">{busy ? t("team:busy") : t("loading")}</p>}
       {team === null && (
-        <Panel title={t("team:none.title")} subtitle={t("team:none.text")}>
+        <Panel kind={LOOKS.aiTeam} title={t("team:none.title")} subtitle={t("team:none.text")}>
           {settings}
         </Panel>
       )}
@@ -182,6 +183,7 @@ function cardOf(member: TeamAgent, team: Team): TeamChartAgent {
   return {
     id: member.name,
     name: member.name,
+    kind: LOOKS.aiTeam,
     badge: member.lead && <Badge tone="brand">{t("team:lead")}</Badge>,
     detail: workingStyle(member),
     text: visible(member.prompt),
@@ -228,6 +230,7 @@ function Details(props: {
   return (
     <Panel
       small
+      kind={LOOKS.aiTeam}
       className="team-details"
       title={member.name}
       subtitle={workingStyle(member)}

@@ -91,26 +91,30 @@
   gap: var(--space-4);
 }
 
-/* A name in a table that opens a page */
-.p-link {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--brand-text);
+/* The title of a panel that opens a page */
+.p-heading {
   font: inherit;
-  font-weight: 600;
-  text-align: left;
-  cursor: pointer;
 }
 
-.p-link:hover {
-  text-decoration: underline;
+.p-back {
+  justify-self: start;
 }
 
-.p-link:focus-visible {
-  border-radius: var(--radius-sm);
-  outline: 2px solid var(--brand-strong);
-  outline-offset: 2px;
+.p-back:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* A team above its boards */
+.p-team-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0 var(--space-3);
+}
+
+.p-team-head > .g-emblem {
+  grid-row: span 2;
 }
 
 /* What belongs to a programme stands below it. */

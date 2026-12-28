@@ -162,6 +162,7 @@
     "doneOf": "{{done}} of {{all}} done",
     "kindLabel": "Kind",
     "status": "Status",
+    "phaseOf": "{{phase}} · phase {{number}} of {{all}}",
     "phaseLabel": "Phase",
     "priority": "Priority",
     "back": "All portfolios",

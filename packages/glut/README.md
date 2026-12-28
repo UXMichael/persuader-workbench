@@ -44,6 +44,14 @@ export const App = () => (
   property `small`) in toolbars, tables and lists. Use one of them per row. The width follows the text.
 - `Select` and `Typeahead` can be `quiet` in toolbars: 32 px high, without a border and as wide as the value.
   They have no visible label there, so pass `aria-label` and `title` (`Select`) or `label` (`Typeahead`).
+- A kind of thing has one look everywhere: a `KindMark` with a color (`accent`: `ember`, `blue`, `violet`, `petrol`,
+  `magenta`, `olive` or `slate`), an icon and a shape (`round` for people and agents). Define them once in the
+  application and pass them as `kind` to `Panel`, `SummaryCard`, `Entry`, `Badge`, `NavBar` and others, or show an
+  `Emblem`. Red, amber and green stay free for states (`tone`), and the name always stands next to the color.
+- The shape of a `Button` says what it does: `purpose="start"` is a pill and begins or creates something,
+  `purpose="remove"` has sharp corners and takes something away, slightly rounded is everything else. Use one
+  `variant="primary"` per area. `TextLink` leads to another page.
+- `ShareBar` shows how a whole is divided, `StepBar` how far something is. Give the numbers as text, too.
 - Own styles use the tokens (`var(--space-4)`, `var(--ink-muted)`), never fixed values.
 - `Thinking` takes the picture as `symbol`. `ForgeSymbol` is the logo of persuader; other applications
   leave it out or pass their own.

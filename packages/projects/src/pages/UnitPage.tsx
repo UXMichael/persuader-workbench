@@ -1,4 +1,5 @@
 import {
+  ArrowLeftIcon,
   Badge,
   Button,
   Drawer,
@@ -6,15 +7,18 @@ import {
   EntryList,
   Notice,
   Panel,
+  PlusIcon,
   SummaryCard,
   SummaryGrid,
   TabPanel,
   Tabs,
+  TextLink,
 } from "@uxmichael/glut";
 import { useCallback, useState } from "react";
 import type { Project, ProjectTeam, UnitDetails, UnitKind } from "../api.ts";
 import { useProjects } from "../context.tsx";
 import { useAction, useFailureText, useLoaded } from "../hooks.ts";
+import { MARKS } from "../kinds.tsx";
 import { useNews } from "../news.ts";
 import { BoardForm } from "../parts/BoardForm.tsx";
 import { Documents } from "../parts/Documents.tsx";
@@ -22,7 +26,8 @@ import { History } from "../parts/History.tsx";
 import { Question } from "../parts/Question.tsx";
 import { Roles } from "../parts/Roles.tsx";
 import { Steps } from "../parts/Steps.tsx";
-import { isOver, pathOf, StatusBadge, UnitTable } from "../parts/unit.tsx";
+import { isOver, linkOf, pathOf, StatusBadge, UnitTable } from "../parts/unit.tsx";
+import { WorkBar } from "../parts/WorkBar.tsx";
 import { UnitForm } from "../parts/UnitForm.tsx";
 import { useTexts } from "../texts.ts";
 import { within } from "./PortfoliosPage.tsx";
@@ -54,18 +59,21 @@ export function UnitPage({ id, tab }: { id: string; tab: Tab }) {
 
   return (
     <div className="p-page">
+      <TextLink className="p-back" icon={<ArrowLeftIcon />} onClick={() => navigate(all)}>
+        {project ? t("projects.back") : t("units.back")}
+      </TextLink>
       <Panel
+        kind={MARKS[kind]}
         title={unit.name}
         subtitle={unit.description}
         actions={
           <div className="p-row">
-            <Button onClick={() => navigate(all)}>{project ? t("projects.back") : t("units.back")}</Button>
+            {unit.manage && <Button onClick={() => setOpen("edit")}>{t("units.edit")}</Button>}
             {unit.can_delete && (
-              <Button variant="ghost" onClick={() => setOpen("delete")}>
+              <Button variant="ghost" purpose="remove" onClick={() => setOpen("delete")}>
                 {t("units.delete")}
               </Button>
             )}
-            {unit.manage && <Button onClick={() => setOpen("edit")}>{t("units.edit")}</Button>}
           </div>
         }
       >
@@ -84,7 +92,7 @@ export function UnitPage({ id, tab }: { id: string; tab: Tab }) {
             />
           )}
           <div className="p-row">
-            <Badge>{t(`units.kind.${kind}`)}</Badge>
+            <Badge kind={MARKS[kind]}>{t(`units.kind.${kind}`)}</Badge>
             {kind !== "portfolio" && <StatusBadge status={unit.status} />}
             {unit.priority !== null && (
               <Badge>
@@ -93,9 +101,9 @@ export function UnitPage({ id, tab }: { id: string; tab: Tab }) {
             )}
             {parent &&
               (parent.open ? (
-                <button type="button" className="p-link" onClick={() => navigate(pathOf(parent))}>
+                <TextLink {...linkOf(parent.kind)} onClick={() => navigate(pathOf(parent))}>
                   {t("units.partOf", { name: parent.name })}
-                </button>
+                </TextLink>
               ) : (
                 <span className="p-muted">{t("units.partOf", { name: parent.name })}</span>
               ))}
@@ -118,12 +126,12 @@ export function UnitPage({ id, tab }: { id: string; tab: Tab }) {
         {project ? <ProjectParts project={project} onChanged={reload} /> : <Contents unit={unit} />}
       </TabPanel>
       <TabPanel tabs="unit" value="documents" current={tab}>
-        <Panel small title={t("documents.title")}>
+        <Panel small kind={MARKS.document} title={t("documents.title")}>
           <Documents unit={unit} />
         </Panel>
       </TabPanel>
       <TabPanel tabs="unit" value="roles" current={tab}>
-        <Panel small title={t("roles.title")} subtitle={t("roles.subtitle")}>
+        <Panel small kind={MARKS.team} title={t("roles.title")} subtitle={t("roles.subtitle")}>
           {tab === "roles" && <Roles unit={id} kind={kind} governance={unit} onChanged={reload} />}
         </Panel>
       </TabPanel>
@@ -164,12 +172,12 @@ function Contents({ unit }: { unit: UnitDetails }) {
         !isOver(unit.status) && (
           <div className="p-row">
             {overview?.create_programme_in.includes(unit.id) && (
-              <Button small onClick={() => setCreating("programme")}>
+              <Button small purpose="start" icon={<PlusIcon />} onClick={() => setCreating("programme")}>
                 {t("units.newProgramme")}
               </Button>
             )}
             {overview?.create_project_in.includes(unit.id) && (
-              <Button small variant="primary" onClick={() => setCreating("project")}>
+              <Button small variant="primary" purpose="start" icon={<PlusIcon />} onClick={() => setCreating("project")}>
                 {t("projects.new")}
               </Button>
             )}
@@ -203,10 +211,11 @@ function ProjectParts({ project, onChanged }: { project: Project; onChanged: () 
     <div className="p-page">
       <Panel
         small
+        kind={MARKS.board}
         title={t("boards.title")}
         actions={
           project.manage && (
-            <Button small variant="primary" onClick={() => setAdding(true)}>
+            <Button small variant="primary" purpose="start" icon={<PlusIcon />} onClick={() => setAdding(true)}>
               {t("boards.new")}
             </Button>
           )
@@ -217,6 +226,7 @@ function ProjectParts({ project, onChanged }: { project: Project; onChanged: () 
           {project.boards.map((board) => (
             <SummaryCard
               key={board.id}
+              kind={MARKS.board}
               title={board.name}
               detail={project.teams.find((team) => team.id === board.team_id)?.name ?? t("boards.noTeam")}
               figures={[
@@ -224,12 +234,14 @@ function ProjectParts({ project, onChanged }: { project: Project; onChanged: () 
                 { label: t("projects.done"), value: board.done },
               ]}
               onOpen={() => navigate(`/boards/${board.id}`)}
-            />
+            >
+              <WorkBar work={board} />
+            </SummaryCard>
           ))}
         </SummaryGrid>
       </Panel>
       {projectExtra?.(project, onChanged)}
-      <Panel small title={t("projects.teams")}>
+      <Panel small kind={MARKS.team} title={t("projects.teams")}>
         {project.teams.length === 0 && <p className="p-muted">{t("projects.onlyAdmins")}</p>}
         <EntryList aria-label={t("projects.teams")}>
           {project.teams.map((team) => (

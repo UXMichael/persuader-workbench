@@ -18,7 +18,36 @@
 .g-table tr:focus-visible, .g-check:focus-visible {
   outline: 2px solid var(--brand-strong); outline-offset: 2px; }
 
+/* ---------------------------------------------------------------- Akzent
+   Welche Art von Ding etwas ist: ein Projekt, ein Team, ein Ordner. Farbe, Zeichen und Wort stehen immer zusammen.
+   Zustände haben eigene Farben (success, warning, danger); ein Akzent sagt nie, ob etwas gut oder schlecht ist. */
+.g-accent--ember { --accent: var(--brand-text); --accent-tint: var(--brand-tint); }
+.g-accent--petrol { --accent: var(--petrol); --accent-tint: var(--petrol-tint); }
+.g-accent--blue { --accent: var(--blue); --accent-tint: var(--blue-tint); }
+.g-accent--violet { --accent: var(--violet); --accent-tint: var(--violet-tint); }
+.g-accent--magenta { --accent: var(--magenta); --accent-tint: var(--magenta-tint); }
+.g-accent--olive { --accent: var(--olive); --accent-tint: var(--olive-tint); }
+.g-accent--slate { --accent: var(--slate); --accent-tint: var(--slate-tint); }
+
+/* Das Zeichen einer Art auf ihrer Farbe. Rund ist, was handelt (Menschen, Agenten), eckig, was bearbeitet wird. */
+.g-emblem { display: inline-grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: var(--radius-md);
+  background: var(--accent); color: var(--surface); }
+.g-emblem > svg { width: 24px; height: 24px; }
+.g-emblem--sm { width: 28px; height: 28px; border-radius: 6px; }
+.g-emblem--sm > svg { width: 18px; height: 18px; }
+.g-emblem--round { border-radius: var(--radius-pill); }
+
+/* ---------------------------------------------------------------- Textlink
+   Führt zu etwas anderem und sieht deshalb nicht aus wie eine Schaltfläche. */
+.g-link { display: inline-flex; align-items: baseline; gap: 6px; max-width: 100%; padding: 0; border: 0; border-radius: var(--radius-sm); background: none;
+  color: var(--accent, var(--brand-text)); font: 600 14px/20px var(--font-text); text-align: left; overflow-wrap: break-word; cursor: pointer; }
+.g-link > svg { flex: none; align-self: center; width: 18px; height: 18px; }
+.g-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+.g-link:focus-visible { outline: 2px solid var(--brand-strong); outline-offset: 2px; }
+
 /* ---------------------------------------------------------------- Button
+   Die Form sagt, was geschieht: rund beginnt etwas, leicht gerundet ändert oder öffnet etwas, eckig entfernt
+   oder beendet etwas. Orange ist nur die eine Hauptaktion eines Bereichs.
    Zwei Höhen für alle Bedienelemente: control-md (40) in Formularen und Dialogen, control-sm (32)
    in Leisten, Tabellen und Listen. Die Schrift bleibt gleich, die Breite folgt dem Text. */
 .g-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
@@ -29,13 +58,19 @@
 .g-btn--primary:not(:disabled, [aria-disabled="true"]):hover { background: color-mix(in srgb, var(--brand) 85%, var(--surface)); }
 [data-theme="dark"] .g-btn--primary { background: var(--brand-strong); }
 [data-theme="dark"] .g-btn--primary:not(:disabled, [aria-disabled="true"]):hover { background: var(--brand-text); }
-.g-btn--secondary { background: var(--surface); color: var(--brand-text); border-color: var(--line-strong); }
-.g-btn--secondary:not(:disabled, [aria-disabled="true"]):hover { background: var(--brand-tint); }
+.g-btn--secondary { background: var(--surface); color: var(--ink); border-color: var(--line-strong); }
+.g-btn--secondary:not(:disabled, [aria-disabled="true"]):hover { background: var(--surface-sunken); }
 .g-btn--ghost { background: transparent; color: var(--ink); }
 .g-btn--ghost:not(:disabled, [aria-disabled="true"]):hover { background: var(--surface-sunken); }
 .g-btn--danger { background: var(--surface); color: var(--danger); border-color: var(--danger); }
 .g-btn--danger:not(:disabled, [aria-disabled="true"]):hover { background: var(--danger-tint); }
+.g-btn > svg { flex: none; width: 18px; height: 18px; margin-left: -2px; }
+.g-btn--start { padding: 0 20px; border-radius: var(--radius-pill); }
+.g-btn--remove, .g-btn--danger { border-radius: var(--radius-xs); }
+.g-btn--remove:not(.g-btn--primary) { color: var(--danger); }
+.g-btn--remove:not(.g-btn--primary, :disabled, [aria-disabled="true"]):hover { background: var(--danger-tint); }
 .g-btn--sm { min-height: var(--control-sm); padding: 0 var(--space-3); }
+.g-btn--sm.g-btn--start { padding: 0 14px; }
 .g-icon-toggle { display: inline-flex; align-items: center; justify-content: center; width: var(--control-sm); height: var(--control-sm);
   padding: 0; border: 0; border-radius: var(--radius-md); background: none; color: var(--ink-muted); cursor: pointer; }
 .g-icon-toggle:not(:disabled):hover { background: var(--surface-sunken); color: var(--ink); }
@@ -81,6 +116,11 @@
 .g-badge--danger { background: var(--danger-tint); color: var(--danger); }
 .g-badge--info { background: var(--petrol-tint); color: var(--petrol); }
 .g-badge--brand { background: var(--brand-tint); color: var(--brand-text); }
+/* Eine Art statt eines Zustands: rund, mit ihrem Zeichen statt des Punkts. */
+.g-badge--kind { display: inline-flex; align-items: center; gap: 5px; padding-inline: var(--space-2) 10px; border-radius: var(--radius-pill);
+  background: var(--accent-tint); color: var(--accent); }
+.g-badge--kind::before { content: none; }
+.g-badge--kind > svg { flex: none; width: 15px; height: 15px; }
 .g-badge--live::before { background: var(--brand); border-radius: 2px; }
 
 /* ---------------------------------------------------------------- Hinweis */
@@ -100,9 +140,18 @@
   margin-bottom: var(--space-4); }
 .g-panel__title { margin: 0; font: 650 24px/30px var(--font-display); letter-spacing: -0.01em; }
 .g-panel__sub { margin: 2px 0 0; font: 400 14px/21px var(--font-text); color: var(--ink-muted); }
+.g-panel__name { display: flex; align-items: flex-start; gap: var(--space-3); min-width: 0; }
+.g-panel__name > div { min-width: 0; }
+/* Der Kopf in der Farbe der Art. Er reicht bis an den Rahmen. */
+.g-panel--accent > .g-panel__head { margin: calc(-1 * var(--space-5)) calc(-1 * var(--space-5)) var(--space-5); padding: var(--space-4) var(--space-5);
+  border-bottom: 1px solid var(--line); border-radius: 13px 13px 0 0; background: var(--accent-tint); }
+.g-panel--accent > .g-panel__head .g-panel__sub { color: var(--ink); }
+.g-panel--accent > .g-panel__head:last-child { margin-bottom: calc(-1 * var(--space-5)); border-bottom: 0; border-radius: 13px; }
 /* Teile einer Seite, die selbst schon einen Titel hat */
 .g-panel--sm { padding: var(--space-4) var(--space-5); }
 .g-panel--sm > .g-panel__head { margin-bottom: var(--space-3); }
+.g-panel--sm.g-panel--accent > .g-panel__head { margin: calc(-1 * var(--space-4)) calc(-1 * var(--space-5)) var(--space-4); padding-block: var(--space-3); }
+.g-panel--sm.g-panel--accent > .g-panel__head:last-child { margin-bottom: calc(-1 * var(--space-4)); }
 .g-panel--sm .g-panel__title { font: 600 19px/26px var(--font-display); letter-spacing: normal; }
 .g-panel__foot { display: flex; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap;
   margin-top: var(--space-4); padding-top: var(--space-3); border-top: 1px solid var(--line);
@@ -171,6 +220,27 @@
   text-decoration: none; white-space: nowrap; cursor: pointer; }
 .g-nav__links a:is(:hover, [aria-current="page"]), .g-nav__link:is(:hover, [aria-current="page"]) { color: var(--ink); }
 .g-nav__links [aria-current="page"]::after { content: ""; position: absolute; right: 0; bottom: -1px; left: 0; height: 3px; background: var(--brand); }
+/* Mit Zeichen: es steht über dem Wort, so passen mehr Bereiche nebeneinander. Farbig ist es, damit man die Art
+   auf ihren Seiten und Karten wiedererkennt. */
+.g-nav__link--icon.g-nav__link--icon { flex-direction: column; justify-content: center; gap: 2px; padding: 0 10px; font: 500 12.5px/16px var(--font-text); }
+.g-nav__link--icon > svg { flex: none; width: 20px; height: 20px; color: var(--accent, currentColor); }
+.g-context .g-nav__link--icon.g-nav__link--icon { flex-direction: row; gap: 6px; font: 500 14px/20px var(--font-text); }
+.g-context .g-nav__link--icon > svg { width: 18px; height: 18px; }
+.g-nav__links .g-nav__link--icon[aria-current="page"] { font-weight: 650; color: var(--ink); }
+.g-nav__links .g-nav__link--icon[aria-current="page"]::before { content: ""; position: absolute; z-index: -1; inset: 4px 2px; border-radius: var(--radius-md);
+  background: var(--accent-tint, var(--surface-sunken)); }
+.g-nav__links .g-nav__link--icon { isolation: isolate; }
+.g-nav__links .g-nav__link--icon[aria-current="page"]::after { background: var(--accent, var(--brand)); }
+.g-nav__links .g-nav__link--group { margin-left: 17px; }
+/* In einem schmalen Fenster rücken die Bereiche zusammen, damit sie in einer Zeile bleiben. */
+@media (max-width: 860px) {
+  .g-nav:not(.g-context) { padding: 0 var(--space-3); }
+  .g-nav:not(.g-context) .g-nav__links { gap: 0; }
+  .g-nav:not(.g-context) .g-nav__link--icon.g-nav__link--icon { padding: 0 4px; font-size: 12px; }
+  .g-nav:not(.g-context) .g-nav__link--group { margin-left: 9px; }
+  .g-nav:not(.g-context) .g-nav__link--group > .g-nav__divider { left: -5px; }
+}
+.g-nav__links .g-nav__link--group > .g-nav__divider { position: absolute; top: 25%; bottom: 25%; left: -9px; width: 1px; background: var(--line); }
 .g-nav a:focus-visible, .g-nav__link:focus-visible { outline: 2px solid var(--brand-strong); outline-offset: -4px; border-radius: var(--radius-md); }
 
 /* Zweite Leiste: was im Vordergrund ist, wozu es gehört, und seine Bereiche. Was nicht passt, bricht um. */
@@ -278,6 +348,11 @@
 .g-disclosure[open] > summary::before { transform: none; }
 .g-disclosure[open] > summary { border-radius: 7px 7px 0 0; }
 .g-disclosure > summary:hover { background: var(--surface-sunken); }
+.g-disclosure--accent > summary { padding-block: 6px; line-height: 28px; }
+.g-disclosure--accent > summary::before { top: 12px; }
+.g-disclosure--accent > summary > .g-emblem { margin-right: var(--space-2); vertical-align: middle; }
+.g-disclosure--accent > summary:hover, .g-disclosure--accent[open] > summary { background: var(--accent-tint); }
+.g-disclosure--accent[open] > summary { margin-bottom: var(--space-3); }
 .g-disclosure__body { padding: var(--space-1) var(--space-3) var(--space-3); }
 
 /* ---------------------------------------------------------------- Codeblock */
@@ -537,14 +612,21 @@
 .g-entries { width: 100%; margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
 .g-entry { display: grid; gap: var(--space-2); padding: var(--space-4) 0; border-bottom: 1px solid var(--line); }
 .g-panel > .g-entries:last-child > .g-entry:last-child { border-bottom: 0; padding-bottom: 0; }
-.g-entry__head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-2) var(--space-4); }
-.g-entry__name { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); min-width: 0; min-height: var(--control-sm); }
+.g-entry__head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--space-2) var(--space-4); }
+.g-entry__name { display: flex; flex: 1 1 280px; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); min-width: 0; min-height: var(--control-sm); }
 .g-entry__title { font: 600 16px/24px var(--font-text); color: var(--ink); overflow-wrap: anywhere; }
 .g-entry__meta { font: 450 12.5px/18px var(--font-text); color: var(--ink-muted); }
-.g-entry__actions { display: flex; flex: none; gap: var(--space-2); }
+.g-entry__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .g-entry__text { margin: 0; max-width: 72ch; font: 400 14px/21px var(--font-text); color: var(--ink-muted); }
 .g-entry__more { min-width: 0; }
-@media (max-width: 560px) { .g-entry__head { flex-direction: column; } }
+.g-entry__name > .g-emblem { margin-right: var(--space-1); }
+/* Jeder Eintrag als eigene Karte: für Dinge, die selbst etwas enthalten. */
+.g-entries--cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); border-top: 0; }
+.g-entries--cards > .g-entry, .g-panel > .g-entries--cards:last-child > .g-entry:last-child { overflow: hidden; padding: 0 var(--space-4) var(--space-4); border: 1px solid var(--line);
+  border-radius: var(--radius-lg); background: var(--surface); }
+.g-entries--cards > .g-entry > .g-entry__head { margin: 0 calc(-1 * var(--space-4)) var(--space-1); padding: var(--space-2) var(--space-4); border-bottom: 1px solid var(--line);
+  background: var(--accent-tint, var(--surface-sunken)); }
+.g-entries--cards > .g-entry > .g-entry__head :is(.g-entry__meta) { color: var(--ink); }
 
 /* ---------------------------------------------------------------- Team
    Ein Baum aus Karten: oben die Leitung, darunter an einer Linie die Mitglieder. Markiert ist, was ein
@@ -596,6 +678,12 @@
 .g-kanban__lane.g-kanban__lane--target { border-color: var(--brand); }
 .g-kanban__head { display: flex; align-items: center; gap: var(--space-2); min-height: var(--control-sm); padding: 0 var(--space-1) 0 var(--space-2); }
 .g-kanban__title { overflow: hidden; margin: 0; font: 600 14px/20px var(--font-text); text-overflow: ellipsis; white-space: nowrap; }
+.g-kanban__mark { flex: none; width: 10px; height: 10px; border-radius: var(--radius-xs); background: var(--line-strong); }
+.g-kanban__mark--ok { background: var(--success); }
+.g-kanban__mark--warn { background: var(--warning); }
+.g-kanban__mark--danger { background: var(--danger); }
+.g-kanban__mark--info { background: var(--petrol); }
+.g-kanban__mark--brand { background: var(--brand); }
 .g-kanban__count { margin-right: auto; color: var(--ink-muted); font: 450 12.5px/18px var(--font-text); font-variant-numeric: tabular-nums; }
 .g-kanban__hint, .g-kanban__empty { margin: 0 var(--space-2) var(--space-2); color: var(--ink-muted); font: 450 12.5px/18px var(--font-text); }
 .g-kanban__empty { margin-top: var(--space-2); }
@@ -631,9 +719,37 @@
 .g-summary__title:focus-visible { outline: none; }
 .g-summary__title:focus-visible::after { outline: 2px solid var(--brand-strong); outline-offset: 1px; }
 .g-summary__detail { overflow: hidden; color: var(--ink-muted); font: 450 12.5px/18px var(--font-text); text-overflow: ellipsis; white-space: nowrap; }
+.g-summary--accent { gap: var(--space-2); overflow: hidden; }
+.g-summary--accent:hover { border-color: var(--accent); }
+.g-summary--accent > .g-summary__head { align-items: center; margin: calc(-1 * var(--space-3)) calc(-1 * var(--space-4)) 0; padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--line); background: var(--accent-tint); }
+.g-summary--accent .g-summary__title { margin-right: auto; }
 .g-summary__figures { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); margin: var(--space-1) 0 0; color: var(--ink-muted); font: 450 12.5px/18px var(--font-text); }
 .g-summary__figures > div { display: flex; gap: var(--space-1); }
 .g-summary__figures dd { margin: 0; color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* ---------------------------------------------------------------- Anteile
+   Wie sich etwas verteilt, als ein Balken. Die Zahlen stehen als Text daneben. */
+.g-shares { display: flex; gap: 2px; height: 8px; overflow: hidden; border-radius: var(--radius-pill); background: var(--surface-sunken); }
+.g-shares > span { min-width: 4px; background: var(--line-strong); }
+.g-shares > .g-shares__part--ok { background: var(--success); }
+.g-shares > .g-shares__part--warn { background: var(--warning); }
+.g-shares > .g-shares__part--danger { background: var(--danger); }
+.g-shares > .g-shares__part--info { background: var(--petrol); }
+.g-shares > .g-shares__part--brand { background: var(--brand); }
+
+/* Wie weit etwas ist, in wenigen festen Schritten */
+.g-steps { display: grid; gap: var(--space-1); color: var(--ink-muted); font: 450 12.5px/18px var(--font-text); }
+.g-steps__bar { display: flex; gap: 3px; }
+.g-steps__bar > span { flex: 1; height: 6px; border-radius: var(--radius-xs); background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--line-strong); }
+.g-steps__bar > .done { background: var(--accent, var(--petrol)); box-shadow: none; }
+.g-steps__bar > .current { background: var(--brand); box-shadow: none; }
+
+@media (forced-colors: active) {
+  .g-emblem { border: 1px solid; }
+  .g-shares, .g-shares > span, .g-steps__bar > span, .g-kanban__mark { forced-color-adjust: none; }
+  .g-nav__links [aria-current="page"]::after { background: Highlight; }
+}
 
 /* ---------------------------------------------------------------- Drawer
    Details am rechten Rand, über dem nächsten positionierten Element. Der Inhalt dahinter bleibt bedienbar. */

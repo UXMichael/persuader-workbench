@@ -7,11 +7,14 @@ import {
   Comment,
   CommentList,
   Drawer,
+  Emblem,
   Field,
   Input,
   KanbanBoard,
   Notice,
   Panel,
+  PlayIcon,
+  PlusIcon,
   Radio,
   Select,
   Textarea,
@@ -40,24 +43,19 @@ import {
   type Lane,
   type WorkItem,
 } from "./api";
+import { ITEM_MARKS, LANE_TONES } from "@uxmichael/persuader-projects";
 import { DEFAULT_TEAM, teamsOf, type Boards } from "./boards";
 import { visible } from "./chat";
 import { formatDate, fromSource, t, useTexts } from "./i18n";
+import { LOOKS } from "./kinds";
 import { Markdown } from "./markdown";
 import { useSettings } from "./settings";
 import { folderName, type Report } from "./tasks";
 
-const KIND_TONE: Record<ItemKind, BadgeProps["tone"]> = {
-  epic: "brand",
-  user_story: "info",
-  bug: "danger",
-  task: undefined,
-};
-
 /** Names a board among those of all projects. */
 export const boardKey = (project: string, board: string) => `${project}\n${board}`;
 
-const Kind = ({ kind }: { kind: ItemKind }) => <Badge tone={KIND_TONE[kind]}>{t(`boards:kind.${kind}`)}</Badge>;
+const Kind = ({ kind }: { kind: ItemKind }) => <Badge kind={ITEM_MARKS[kind]}>{t(`boards:kind.${kind}`)}</Badge>;
 
 export const teamName = (team: string) => (team === DEFAULT_TEAM ? t("boards:team.default") : team);
 
@@ -193,8 +191,8 @@ export function BoardsView(props: {
       <main className="boards">
         {notices}
         {loaded ? (
-          <Panel title={t("boards:none.title")} subtitle={t("boards:none.text")}>
-            <Button variant="primary" onClick={() => void show({ kind: "newBoard" })}>
+          <Panel kind={LOOKS.board} title={t("boards:none.title")} subtitle={t("boards:none.text")}>
+            <Button variant="primary" purpose="start" icon={<PlusIcon />} onClick={() => void show({ kind: "newBoard" })}>
               {t("boards:new.title")}
             </Button>
           </Panel>
@@ -226,10 +224,12 @@ export function BoardsView(props: {
   return (
     <main className="boards">
       <div className="row boards-head">
+        <Emblem {...LOOKS.board} small />
         <span className="row boards-project">
           {t("boards:project.label")}
           <Button
             small
+            icon={LOOKS.workspace.icon}
             title={shown.project}
             aria-label={`${t("boards:project.change")}: ${folderName(shown.project)}`}
             onClick={() => void show({ kind: "board" })}
@@ -282,6 +282,8 @@ export function BoardsView(props: {
           {board.team !== null && (
             <Button
               small
+              purpose={board.active ? undefined : "start"}
+              icon={!board.active && <PlayIcon />}
               title={board.active ? t("boards:pauseHint") : t("boards:startHint")}
               onClick={() => void change({ kind: "activate", on: !board.active })}
             >
@@ -294,7 +296,7 @@ export function BoardsView(props: {
           <Button small variant="ghost" onClick={() => void show({ kind: "board" })}>
             {t("boards:edit")}
           </Button>
-          <Button small variant="ghost" onClick={() => void show({ kind: "newBoard" })}>
+          <Button small purpose="start" icon={<PlusIcon />} onClick={() => void show({ kind: "newBoard" })}>
             {t("boards:new.title")}
           </Button>
         </div>
@@ -331,10 +333,11 @@ export function BoardsView(props: {
         lanes={LANES.map((lane) => ({
           id: lane,
           title: t(`boards:lane.${lane}`),
+          tone: LANE_TONES[lane],
           hint: t(`boards:hint.${lane}`),
           cards: itemsOf(lane).map((item) => cardOf(board, item, report.busy)),
           action: lane === "backlog" && (
-            <Button small onClick={() => void show({ kind: "newItem" })}>
+            <Button small variant="ghost" purpose="start" icon={<PlusIcon />} onClick={() => void show({ kind: "newItem" })}>
               {t("boards:item.new")}
             </Button>
           ),

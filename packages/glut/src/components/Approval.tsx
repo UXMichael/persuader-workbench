@@ -7,6 +7,8 @@ export interface ApprovalAction {
   id: string;
   label: string;
   variant?: ButtonProps["variant"];
+  /** See `Button`. */
+  purpose?: ButtonProps["purpose"];
 }
 
 export interface ApprovalProps {
@@ -52,8 +54,8 @@ export function Approval(props: ApprovalProps) {
       {children && <div className="g-approval__body">{children}</div>}
       {note && <p className="g-approval__note">{note}</p>}
       <div className="g-approval__actions">
-        {actions.map(({ id, label, variant }) => (
-          <Button key={id} variant={variant} disabled={!armed} onClick={() => onDecide(id)}>
+        {actions.map(({ id, label, variant, purpose }) => (
+          <Button key={id} variant={variant} purpose={purpose} disabled={!armed} onClick={() => onDecide(id)}>
             {label}
           </Button>
         ))}
