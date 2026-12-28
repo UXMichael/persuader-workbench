@@ -2,11 +2,11 @@
 //! `servers.json` with the tokens is shared with other persuader tools. The window never sees a token.
 
 use anyhow::{Context, Result};
-use persuader_client::{Answer, Server, Servers, login, server_url};
+use persuader_client::{Answer, LiveConnections, Server, Servers, login, server_url};
 use serde_json::Value;
 use std::path::PathBuf;
 use std::sync::{Mutex, PoisonError};
-use tauri::{State, Url};
+use tauri::{State, Url, ipc::Channel};
 use tauri_plugin_opener::OpenerExt;
 use tokio::sync::Notify;
 
@@ -94,6 +94,31 @@ pub async fn request_server(
     persuader_client::request(&known(&url)?, &method, &path, body.as_ref())
         .await
         .map_err(text)
+}
+
+/// Keeps a connection on which a known server tells what has changed, until it ends or `close_live`. The window
+/// gives it a new name.
+#[tauri::command]
+pub async fn open_live(
+    connections: State<'_, LiveConnections>,
+    url: Url,
+    name: String,
+    texts: Channel<String>,
+) -> Result<(), String> {
+    connections
+        .run(&name, &known(&url)?, |text| texts.send(text).is_ok())
+        .await
+        .map_err(text)
+}
+
+#[tauri::command]
+pub fn send_live(connections: State<'_, LiveConnections>, name: String, text: String) {
+    connections.send(&name, text);
+}
+
+#[tauri::command]
+pub fn close_live(connections: State<'_, LiveConnections>, name: String) {
+    connections.close(&name);
 }
 
 pub fn known(url: &Url) -> Result<Server, String> {

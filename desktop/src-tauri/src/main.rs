@@ -43,6 +43,7 @@ fn main() {
         .manage(agent::AgentState::default())
         .manage(library::Metadata::default())
         .manage(servers::ServerState::default())
+        .manage(persuader_client::LiveConnections::default())
         .manage(settings::Writing::default())
         .manage(terminal::Terminals::default())
         .invoke_handler(tauri::generate_handler![
@@ -89,10 +90,13 @@ fn main() {
             llm::list_providers,
             review::review_message,
             servers::cancel_connect,
+            servers::close_live,
             servers::connect_server,
             servers::forget_server,
             servers::list_servers,
+            servers::open_live,
             servers::request_server,
+            servers::send_live,
             settings::change_settings,
             settings::load_settings,
             terminal::acknowledge_terminal,

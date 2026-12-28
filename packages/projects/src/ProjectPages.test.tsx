@@ -1,13 +1,14 @@
 import { composeStories } from "@storybook/react-vite";
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, expect, test } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 import { PHASES, ROLES, type Me, type WorkItem } from "./api.ts";
 import { ProjectsProvider } from "./context.tsx";
 import artefactsDe from "./locales/artefacts.de.json";
 import artefactsEn from "./locales/artefacts.en.json";
 import de from "./locales/de.json";
 import en from "./locales/en.json";
+import type { Live } from "./live.ts";
 import { moved } from "./pages/BoardPage.tsx";
 import { areaOf, ProjectPages } from "./ProjectPages.tsx";
 import * as stories from "./ProjectPages.stories.tsx";
@@ -28,7 +29,7 @@ const user = userEvent.setup();
 afterEach(cleanup);
 
 /** Opens the pages at an address and says what they asked the server for and where they went. */
-function open(path: string, routes: Routes = {}, me: Me = ADA) {
+function open(path: string, routes: Routes = {}, me: Me = ADA, live?: Live) {
   const { api, calls } = fakeServer(routes);
   const visited: string[] = [];
   const opened: string[] = [];
@@ -37,6 +38,7 @@ function open(path: string, routes: Routes = {}, me: Me = ADA) {
       value={{
         api,
         me,
+        live,
         language: "en",
         openLink: (url) => void opened.push(url),
         navigate: (path) => {
@@ -324,4 +326,40 @@ test("a moved item goes where the server puts it", () => {
   expect(numbers(moved(items, 3, "backlog", 1))).toEqual(["3 backlog", "1 backlog", "2 backlog"]);
   // 1 is in another lane, so it is no place.
   expect(numbers(moved(items, 2, "ready", 1))).toEqual(["1 backlog", "3 backlog", "2 ready"]);
+});
+
+test("a board shows the changes of others at once", async () => {
+  let tell: (revision: number | null) => void = () => {};
+  const stop = vi.fn();
+  const live: Live = {
+    isConnected: () => true,
+    watch: (_, onChange) => {
+      tell = onChange;
+      return stop;
+    },
+  };
+  let answer = { ...BOARD, revision: 1 };
+  const path = `GET /api/v1/boards/${BOARD.id}`;
+  const { calls } = open(`/boards/${BOARD.id}`, { [path]: () => ({ body: answer }) }, ADA, live);
+  const loads = () => calls.filter(([key]) => key === path).length;
+  await screen.findByRole("heading", { name: BOARD.name });
+  // The page knows this one already.
+  tell(1);
+  expect(loads()).toBe(1);
+
+  answer = { ...BOARD, revision: 2, name: "Renamed by somebody" };
+  tell(2);
+  await screen.findByRole("heading", { name: "Renamed by somebody" });
+  expect(loads()).toBe(2);
+
+  // A hidden page loads only when it is shown again.
+  const visibility = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+  tell(3);
+  tell(4);
+  expect(loads()).toBe(2);
+  visibility.mockRestore();
+  document.dispatchEvent(new Event("visibilitychange"));
+  await waitFor(() => expect(loads()).toBe(3));
+  cleanup();
+  expect(stop).toHaveBeenCalledOnce();
 });

@@ -5,6 +5,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { ask, open } from "@tauri-apps/plugin-dialog";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import type { Theme } from "@uxmichael/glut";
+import type { Connect } from "@uxmichael/persuader-projects";
 import type { Change as ConfigChange, Json, JsonObject } from "./config";
 import { t, type LanguageChoice } from "./i18n";
 
@@ -766,6 +767,19 @@ export const forgetServer = (url: string) => invoke<void>("forget_server", { url
 /** Sends a request to the interface of a known server. */
 export const requestServer = (url: string, method: string, path: string, body?: unknown) =>
   invoke<{ status: number; body: unknown }>("request_server", { url, method, path, body });
+
+/** What a persuader-server tells by itself; the Rust side holds the connection and the token. */
+export const connectLive =
+  (url: string): Connect =>
+  (onText, onEnd) => {
+    const name = crypto.randomUUID();
+    const texts = new Channel<string>(onText);
+    invoke("open_live", { url, name, texts }).then(onEnd, onEnd);
+    return {
+      send: (text) => void invoke("send_live", { name, text }),
+      close: () => void invoke("close_live", { name }),
+    };
+  };
 
 /** Opens a link in the browser. */
 export const openLink = (url: string) => openUrl(url);

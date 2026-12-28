@@ -209,6 +209,8 @@ export interface Board extends Named {
   project_id: string;
   team_id: string | null;
   version: number;
+  /** Counts all changes, also those of the work items. Servers before version 0.11 do not send it. */
+  revision?: number;
 }
 
 export interface Project extends Named {

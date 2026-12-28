@@ -7,6 +7,7 @@ import {
   AREAS,
   createApi,
   createCall,
+  createLive,
   isWide,
   ProjectPages,
   ProjectsProvider,
@@ -15,7 +16,7 @@ import {
   type ProjectsContext,
 } from "@uxmichael/persuader-projects";
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
-import { cancelConnect, connectServer, forgetServer, listServers, openLink, requestServer } from "./api";
+import { cancelConnect, connectLive, connectServer, forgetServer, listServers, openLink, requestServer } from "./api";
 import { language, useTexts } from "./i18n";
 import { useSettings } from "./settings";
 
@@ -160,9 +161,9 @@ function Session(props: ServerViewProps & { server: string; onLeave: () => void 
   const { server, path, onPath, onLeave } = props;
   const t = useTexts();
   const shown = language();
-  const { call, api } = useMemo(() => {
+  const { call, api, live } = useMemo(() => {
     const call = createCall((method, path, body) => requestServer(server, method, path, body));
-    return { call, api: createApi(call) };
+    return { call, api: createApi(call), live: createLive(connectLive(server)) };
   }, [server]);
   const [me, setMe] = useState<Account | null>(null);
   const [failure, setFailure] = useState<ApiFailure | null>(null);
@@ -172,8 +173,8 @@ function Session(props: ServerViewProps & { server: string; onLeave: () => void 
   }, [call]);
   useEffect(load, [load]);
   const pages = useMemo<ProjectsContext | null>(
-    () => me && { api, me, language: shown, navigate: onPath, openLink: (url) => void openLink(url) },
-    [api, me, shown, onPath],
+    () => me && { api, me, live, language: shown, navigate: onPath, openLink: (url) => void openLink(url) },
+    [api, me, live, shown, onPath],
   );
   const signOut = async () => {
     try {
