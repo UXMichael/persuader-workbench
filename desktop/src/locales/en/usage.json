@@ -71,6 +71,11 @@
   },
   "context": {
     "label": "Context",
+    "exact": "{{fill}}",
+    "estimated": "about {{fill}}",
+    "estimatedHint": "The server has not reported any tokens yet; the number is estimated.",
+    "unknown": "Context: about {{used}} tokens, size of the window unknown",
+    "unknownHint": "Neither the server nor the model library names the size of the context window. persuader assumes {{size}} tokens and asks the server again as long as it does not answer. You can enter the size on the page “Models”.",
     "normal": "{{share}}% of {{size}}",
     "filling": "{{share}}% of {{size}}, filling up",
     "full": "{{share}}% of {{size}}, almost full",
