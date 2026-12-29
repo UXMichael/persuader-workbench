@@ -59,6 +59,8 @@ pub struct Settings {
     pub projects: Vec<String>,
     /// By the path of a workspace (`projects`): the project on a server that it belongs to.
     pub workspace_projects: BTreeMap<String, ServerProject>,
+    /// By the path of a workspace: the folders its agents work in besides its own, such as libraries.
+    pub workspace_folders: BTreeMap<String, Vec<String>>,
     /// Folders the user does not want to set up.
     pub setup_skipped: Vec<String>,
     pub side_panel_collapsed: bool,
@@ -101,6 +103,12 @@ pub enum Request {
     AssignProject {
         path: String,
         project: Option<ServerProject>,
+    },
+    /// Opens a folder in a workspace besides its own, or takes it out again.
+    WorkspaceFolder {
+        path: String,
+        folder: String,
+        on: bool,
     },
     SkipSetup {
         path: String,
@@ -163,6 +171,13 @@ pub fn change_settings(
     change_file(&settings_path()?, |settings| settings.apply(change))
 }
 
+/// The folders of the workspace `path` besides its own. The agent says when one of them is gone. Only the user names
+/// them, in the app: agents read in them without asking.
+pub fn workspace_folders(path: &Path) -> Result<Vec<PathBuf>, String> {
+    let settings = read(&settings_path()?)?;
+    Ok(settings.folders_of(path))
+}
+
 /// Forgets the preferences about models that start with `prefix`.
 pub fn forget_models(writing: &Writing, prefix: &str) -> Result<(), String> {
     let _lock = writing.0.lock().unwrap_or_else(PoisonError::into_inner);
@@ -214,6 +229,15 @@ fn change_file(path: &Path, change: impl FnOnce(&mut Settings)) -> Result<Settin
 }
 
 impl Settings {
+    fn folders_of(&self, path: &Path) -> Vec<PathBuf> {
+        let folders = self
+            .workspace_folders
+            .iter()
+            .filter(|(workspace, _)| Path::new(workspace) == path)
+            .flat_map(|(_, folders)| folders);
+        folders.map(PathBuf::from).collect()
+    }
+
     fn close(&mut self, path: &str) {
         self.open_projects.retain(|open| open != path);
         if self.project.as_deref() == Some(path) {
@@ -239,6 +263,7 @@ impl Settings {
                 self.projects.retain(|known| *known != path);
                 self.setup_skipped.retain(|known| *known != path);
                 self.workspace_projects.remove(&path);
+                self.workspace_folders.remove(&path);
                 self.close(&path);
             }
             Request::AssignProject { path, project } => {
@@ -246,6 +271,19 @@ impl Settings {
                     Some(project) => self.workspace_projects.insert(path, project),
                     None => self.workspace_projects.remove(&path),
                 };
+            }
+            Request::WorkspaceFolder { path, folder, on } => {
+                let own = folder == path;
+                let folders = self.workspace_folders.entry(path.clone()).or_default();
+                // The order in which they were added stays.
+                if !on {
+                    folders.retain(|other| *other != folder);
+                } else if !own && !folders.contains(&folder) {
+                    folders.push(folder);
+                }
+                if folders.is_empty() {
+                    self.workspace_folders.remove(&path);
+                }
             }
             Request::SkipSetup { path, on } => toggle(&mut self.setup_skipped, path, on),
             Request::CollapseSidePanel { on } => self.side_panel_collapsed = on,
@@ -422,6 +460,34 @@ mod tests {
             json!({"kind": "assignProject", "path": "C:\\shop.web", "project": null}),
         );
         assert!(read(&path).unwrap().workspace_projects.is_empty());
+    }
+
+    #[test]
+    fn a_workspace_has_more_folders_until_it_is_forgotten() {
+        let temp = tempfile::tempdir().unwrap();
+        let path = temp.path().join(SETTINGS_FILE);
+        let (app, glut) = (temp.path().join("app"), temp.path().join("glut"));
+        let gone = temp.path().join("gone");
+        let set = |folder: &Path, on: bool| {
+            change(
+                &path,
+                json!({"kind": "workspaceFolder", "path": app, "folder": folder, "on": on}),
+            )
+        };
+        // Its own folder is no other one, and none is there twice.
+        for folder in [&glut, &gone, &glut, &app] {
+            set(folder, true);
+        }
+        let settings = read(&path).unwrap();
+        let key = app.to_str().unwrap();
+        assert_eq!(json!(settings.workspace_folders[key]), json!([glut, gone]));
+        assert_eq!(settings.folders_of(&app), [glut.clone(), gone.clone()]);
+        assert!(settings.folders_of(&glut).is_empty());
+        set(&glut, false);
+        assert!(set(&gone, false).workspace_folders.is_empty());
+        set(&glut, true);
+        let settings = change(&path, json!({"kind": "forgetProject", "path": app}));
+        assert!(settings.workspace_folders.is_empty());
     }
 
     #[test]

@@ -63,11 +63,11 @@ export function agentTitle(title: string): string {
 const FLUSH_INTERVAL = 50;
 
 /**
- * The agent of `task`; it ends with the component. `revision` changes with the
- * config, of which a running agent still uses the old one. With `board` it leads the
+ * The agent of `task` in `workspace`; it ends with the component. `revision` changes with the
+ * config and the folders of the workspace, of which a running agent still uses the old ones. With `board` it leads the
  * team of that Kanban board.
  */
-export function useAgent(task: string, revision: number, board: string | null = null) {
+export function useAgent(task: string, workspace: string, revision: string, board: string | null = null) {
   const [status, setStatus] = useState<AgentStatus>({ state: "stopped" });
   const [startedWith, setStartedWith] = useState(revision);
   const latest = useRef(revision);
@@ -237,7 +237,7 @@ export function useAgent(task: string, revision: number, board: string | null = 
       };
       let next: AgentStatus;
       try {
-        const info = await startAgent(task, project, open, onEvent, board);
+        const info = await startAgent(task, project, workspace, open, onEvent, board);
         // It may have crashed before this result arrived.
         next = crash ? { state: "failed", error: crash } : { state: "ready", ...info };
       } catch (reason) {
@@ -366,10 +366,10 @@ export function useAgent(task: string, revision: number, board: string | null = 
       setChange(null);
       await update(undoChange(task, undone.id), (next) => {
         const files = undone.files.map(visible).join(", ");
-        const { commit } = undone;
+        const commits = undone.commits.map(({ id }) => id.slice(0, 7)).join(", ");
         note(() =>
-          commit
-            ? t("agent:note.undoneCommit", { commit: commit.id.slice(0, 7), files })
+          commits
+            ? t("agent:note.undoneCommit", { count: undone.commits.length, commits, files })
             : t("agent:note.undone", { files }),
         );
         setChange(next);

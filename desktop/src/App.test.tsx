@@ -143,7 +143,7 @@ async function chat(more: Partial<api.Settings> = {}) {
   vi.mocked(api.startAgent).mockResolvedValue(info);
   await go("Start agent");
   await screen.findByText("ready");
-  const onEvent = vi.mocked(api.startAgent).mock.lastCall![3];
+  const onEvent = vi.mocked(api.startAgent).mock.lastCall![4];
   return (...events: api.AgentEvent[]) => act(() => events.forEach(onEvent));
 }
 
@@ -895,11 +895,14 @@ test("a file that cannot be added is explained and an old CLI is named", async (
 });
 
 test("the last change can be undone, one step per click", async () => {
-  const older: api.Change = { id: 1, files: ["b.txt"], commit: null };
+  const older: api.Change = { id: 1, files: ["b.txt"], commits: [] };
   const newer: api.Change = {
     id: 2,
     files: ["src/a.txt"],
-    commit: { id: "1234567890", message: "persuader: Rename" },
+    commits: [
+      { id: "1234567890", message: "persuader: Rename" },
+      { id: "abcdefabcdef", message: "persuader: Rename in glut" },
+    ],
   };
   const report = await chat();
   expect(screen.queryByRole("button", { name: "Undo change" })).toBeNull();
@@ -911,7 +914,7 @@ test("the last change can be undone, one step per click", async () => {
   vi.mocked(api.undoChange).mockResolvedValue(older);
   await go("Undo change");
   expect(api.undoChange).toHaveBeenCalledWith(ANY, 2);
-  expect(await screen.findByText("Undone (commit 1234567): src/a.txt")).toBeTruthy();
+  expect(await screen.findByText("Undone (commits 1234567, abcdefa): src/a.txt")).toBeTruthy();
   expect(await screen.findByText("b.txt")).toBeTruthy();
 
   // A refused undo names the reason and keeps the change.
@@ -1082,9 +1085,9 @@ test("an earlier chat is opened, continued after a restart and deleted", async (
   ];
   vi.mocked(api.listSessions).mockResolvedValue(chats);
   await chat();
-  expect(api.startAgent).toHaveBeenLastCalledWith(ANY, "/project", null, expect.anything(), null);
+  expect(api.startAgent).toHaveBeenLastCalledWith(ANY, "/project", "/project", null, expect.anything(), null);
   // The conversation arrives while the session is opened.
-  vi.mocked(api.startAgent).mockImplementation((_task, _project, session, onEvent) => {
+  vi.mocked(api.startAgent).mockImplementation((_task, _project, _workspace, session, onEvent) => {
     onEvent({
       type: "update",
       update: { sessionUpdate: "user_message_chunk", content: { type: "text", text: "Old question" } },
@@ -1103,7 +1106,7 @@ test("an earlier chat is opened, continued after a restart and deleted", async (
   await go("Stop agent");
   await go("Start agent");
   await screen.findByText("ready");
-  expect(api.startAgent).toHaveBeenLastCalledWith(ANY, "/project", "old-1", expect.anything(), null);
+  expect(api.startAgent).toHaveBeenLastCalledWith(ANY, "/project", "/project", "old-1", expect.anything(), null);
   expect(log().getAllByText("Old question")).toHaveLength(1);
 
   vi.mocked(api.confirmDelete).mockResolvedValue(true);
@@ -1115,7 +1118,7 @@ test("an earlier chat is opened, continued after a restart and deleted", async (
   vi.mocked(api.startAgent).mockResolvedValue(info);
   await go("New chat");
   await screen.findByText("ready");
-  expect(api.startAgent).toHaveBeenLastCalledWith(ANY, "/project", null, expect.anything(), null);
+  expect(api.startAgent).toHaveBeenLastCalledWith(ANY, "/project", "/project", null, expect.anything(), null);
   expect(screen.queryByText("Old question")).toBeNull();
 });
 
@@ -1128,7 +1131,7 @@ test("a chat that cannot be opened does not block the next start", async () => {
   expect(await screen.findByText("there is no session")).toBeTruthy();
   await go("Try again");
   await screen.findByText("ready");
-  expect(api.startAgent).toHaveBeenLastCalledWith(ANY, "/project", null, expect.anything(), null);
+  expect(api.startAgent).toHaveBeenLastCalledWith(ANY, "/project", "/project", null, expect.anything(), null);
 });
 
 test("the model is changed for the open chat, also by a command", async () => {

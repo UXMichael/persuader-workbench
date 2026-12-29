@@ -118,12 +118,12 @@ export interface BoardOfTask {
  * agent also stops the team, or it would go on at once.
  */
 export function useTeamAgent(
-  { id, board: boardId }: { id: string; board: string | null },
-  revision: number,
+  { id, project: workspace, board: boardId }: { id: string; project: string; board: string | null },
+  revision: string,
   folder: string,
   work: BoardOfTask | null,
 ): Agent {
-  const agent = useAgent(id, revision, boardId);
+  const agent = useAgent(id, workspace, revision, boardId);
   const { status, busy, outdated } = agent;
   // What the running agent was started with.
   const started = useRef({ folder: "", team: "" });

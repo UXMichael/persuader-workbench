@@ -106,6 +106,49 @@ test("adds a workspace, and removing one only takes it off the list", async () =
   expect(api.deleteBoard).not.toHaveBeenCalled();
 });
 
+test("a workspace gets more folders, and its running agent has to start again for them", async () => {
+  vi.mocked(api.startAgent).mockResolvedValue({
+    version: "9.0.0",
+    modes: { availableModes: [], currentModeId: "code" },
+    model: null,
+    options: [],
+    files: false,
+    undo: false,
+    memory: false,
+    docs: false,
+    team: false,
+    sessions: false,
+    sessionId: "1",
+  });
+  render(<App />);
+  await go("Start agent");
+  await screen.findByText("ready");
+  await go("Workspaces");
+  const shop = await workspace("shop");
+  vi.mocked(api.chooseMoreFolder).mockResolvedValue("/w/glut");
+  await go("Add a folder to shop");
+  const folders = within(await shop.findByRole("list", { name: "More folders of shop" }));
+  expect(folders.getByText("/w/glut")).toBeTruthy();
+  expect((await workspace("api")).queryByText("/w/glut")).toBeNull();
+
+  await go("Chat");
+  await go("Restart agent");
+  expect(api.startAgent).toHaveBeenLastCalledWith(expect.anything(), "/w/shop", "/w/shop", null, expect.anything(), null);
+  await waitFor(() => expect(screen.queryByRole("button", { name: "Restart agent" })).toBeNull());
+
+  // The bar leads back to them.
+  await go("1 more folder");
+  await go("Remove glut from shop");
+  await waitFor(() => expect(screen.queryByText("/w/glut")).toBeNull());
+  expect(document.activeElement).toBe(screen.getByRole("button", { name: "Add a folder to shop" }));
+  expect(api.changeSettings).toHaveBeenLastCalledWith({
+    kind: "workspaceFolder",
+    path: "/w/shop",
+    folder: "/w/glut",
+    on: false,
+  });
+});
+
 test("a new board can belong to a workspace that is not open, with an AI Team of it", async () => {
   await open();
   await go("New board for api");

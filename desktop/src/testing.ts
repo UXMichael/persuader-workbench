@@ -34,6 +34,10 @@ export function startWith(start: Partial<api.Settings> = {}) {
       const { [path]: _, ...rest } = settings.workspaceProjects;
       return { workspaceProjects: project ? { ...rest, [path]: project } : rest };
     };
+    const withFolders = (path: string, folders: string[]) => {
+      const { [path]: _, ...rest } = settings.workspaceFolders;
+      return { workspaceFolders: folders.length > 0 ? { ...rest, [path]: folders } : rest };
+    };
     const without = (path: string) => openProjects.filter((other) => other !== path);
     const next: Partial<api.Settings> =
       change.kind === "theme"
@@ -49,9 +53,11 @@ export function startWith(start: Partial<api.Settings> = {}) {
           : change.kind === "closeProject"
             ? { project: without(change.path).at(-1) ?? null, openProjects: without(change.path) }
           : change.kind === "forgetProject"
-            ? { projects: toggle(projects, change.path, false), ...assigned(change.path, null) }
+            ? { projects: toggle(projects, change.path, false), ...assigned(change.path, null), ...withFolders(change.path, []) }
           : change.kind === "assignProject"
             ? assigned(change.path, change.project)
+            : change.kind === "workspaceFolder"
+              ? withFolders(change.path, toggle(settings.workspaceFolders[change.path] ?? [], change.folder, change.on))
             : change.kind === "skipSetup"
               ? { setupSkipped: toggle(setupSkipped, change.path, change.on) }
               : change.kind === "collapseSidePanel"

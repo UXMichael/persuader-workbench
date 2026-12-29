@@ -5,7 +5,7 @@ use super::engine::Answer;
 use crate::agent::{AgentEvent, StepAgent};
 use persuader_workflows::{McpServer, Mode, Transport};
 use serde_json::{Value, json};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use tokio::process::Command;
 use tokio::sync::mpsc;
@@ -109,6 +109,8 @@ fn is_notice(text: &str) -> bool {
 /// What an agent needs to work.
 pub struct Assignment<'a> {
     pub folder: &'a Path,
+    /// Those of the workspace besides `folder`.
+    pub others: &'a [PathBuf],
     pub servers: &'a Value,
     pub mode: Mode,
     pub model: Option<&'a str>,
@@ -125,6 +127,7 @@ pub async fn work(
 ) -> Result<Answer, String> {
     let Assignment {
         folder,
+        others,
         servers,
         mode,
         model,
@@ -137,7 +140,7 @@ pub async fn work(
     })?);
     on_start(Arc::clone(&agent));
     let answer = async {
-        let model = agent.open(servers, mode_name(mode), model).await?;
+        let model = agent.open(others, servers, mode_name(mode), model).await?;
         agent.prompt(prompt)?;
         let mut talk = Talk::default();
         while let Some(event) = events.recv().await {
@@ -248,6 +251,7 @@ mod tests {
         let servers = json!([]);
         let assignment = |prompt| Assignment {
             folder: folder.path(),
+            others: &[],
             servers: &servers,
             mode: Mode::Ask,
             model: Some("openai/x"),

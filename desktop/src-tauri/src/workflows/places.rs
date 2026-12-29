@@ -1,5 +1,6 @@
 //! Where the agents of a run work. One at a time changes the files in the folder of the run. Agents that change files
-//! at the same time get a Git worktree of their own, whose commits are merged before the next step.
+//! at the same time get a Git worktree of their own, whose commits are merged before the next step. The other folders of
+//! a workspace have no worktrees, so with them those agents work one after another.
 
 use crate::worktrees::{self, Worktree, git, git_line};
 use anyhow::{Context, Result};
@@ -100,8 +101,15 @@ impl Places {
         }
     }
 
-    /// `known`: the worktree in which the step has begun before.
-    pub async fn enter(&self, title: &str, writes: bool, known: Option<&Path>) -> Result<Desk> {
+    /// `known`: the worktree in which the step has begun before. `shares`: the agent also changes files in other folders,
+    /// of which there are no copies, so it waits for the others instead of getting a worktree.
+    pub async fn enter(
+        &self,
+        title: &str,
+        writes: bool,
+        shares: bool,
+        known: Option<&Path>,
+    ) -> Result<Desk> {
         if !writes {
             return Ok(Desk::Reads(self.folder.clone()));
         }
@@ -115,7 +123,7 @@ impl Places {
         let entering = self.entering.lock().await;
         let guard = match Arc::clone(&self.main).try_lock_owned() {
             Ok(guard) => guard,
-            Err(_) if self.can_split.load(Ordering::SeqCst) => {
+            Err(_) if !shares && self.can_split.load(Ordering::SeqCst) => {
                 let (base, folder, title) =
                     (self.base.clone(), self.folder.clone(), title.to_owned());
                 let worktree =
@@ -206,19 +214,19 @@ mod tests {
     async fn the_second_writer_gets_a_worktree_that_is_merged() {
         let home = repository();
         let places = places(&home);
-        let first = places.enter("First", true, None).await.unwrap();
+        let first = places.enter("First", true, false, None).await.unwrap();
         assert_eq!(
             (first.folder(), first.worktree()),
             (places.folder.as_path(), None)
         );
-        let reader = places.enter("Reader", false, None).await.unwrap();
+        let reader = places.enter("Reader", false, false, None).await.unwrap();
         assert_eq!(reader.folder(), places.folder);
 
-        let second = places.enter("Second", true, None).await.unwrap();
+        let second = places.enter("Second", true, false, None).await.unwrap();
         let path = second.worktree().unwrap().to_path_buf();
         fs::write(second.folder().join("b.txt"), "two\n").unwrap();
         // Another start goes on in the same one.
-        let again = places.enter("Second", true, Some(&path)).await.unwrap();
+        let again = places.enter("Second", true, false, Some(&path)).await.unwrap();
         assert_eq!(again.worktree(), Some(path.as_path()));
 
         places.leave(first, "First").await.unwrap();
@@ -238,8 +246,8 @@ mod tests {
         let places = places(&home);
         let both = async {
             tokio::try_join!(
-                places.enter("First", true, None),
-                places.enter("Second", true, None)
+                places.enter("First", true, false, None),
+                places.enter("Second", true, false, None)
             )
         };
         let (first, second) = timeout(Duration::from_secs(20), both)
@@ -250,11 +258,26 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn writers_in_other_folders_wait_for_each_other() {
+        let home = repository();
+        let places = places(&home);
+        let first = places.enter("First", true, true, None).await.unwrap();
+        let second = places.enter("Second", true, true, None);
+        assert!(timeout(Duration::from_millis(500), second).await.is_err());
+        // One that only reads does not.
+        let reader = places.enter("Reader", false, true, None).await.unwrap();
+        assert_eq!(reader.folder(), places.folder);
+        places.leave(first, "First").await.unwrap();
+        let second = places.enter("Second", true, true, None).await.unwrap();
+        assert!(second.worktree().is_none());
+    }
+
+    #[tokio::test]
     async fn a_conflict_keeps_the_worktree() {
         let home = repository();
         let places = places(&home);
-        let first = places.enter("First", true, None).await.unwrap();
-        let second = places.enter("Second", true, None).await.unwrap();
+        let first = places.enter("First", true, false, None).await.unwrap();
+        let second = places.enter("Second", true, false, None).await.unwrap();
         fs::write(second.folder().join("a.txt"), "second\n").unwrap();
         fs::write(places.folder.join("a.txt"), "first\n").unwrap();
         commit_all(&places.folder, "First").unwrap();
@@ -266,7 +289,7 @@ mod tests {
 
         // Somebody brings both together, then only the merge is left.
         git(&path, &["merge", "-X", "ours", "--no-edit", "main"]).unwrap();
-        let second = places.enter("Second", true, Some(&path)).await.unwrap();
+        let second = places.enter("Second", true, false, Some(&path)).await.unwrap();
         places.leave(second, "Second").await.unwrap();
         assert_eq!(read(&places, "a.txt"), "second\n");
     }
@@ -276,17 +299,17 @@ mod tests {
         let home = repository();
         let places = places(&home);
         fs::write(places.folder.join("open.txt"), "not committed").unwrap();
-        let first = places.enter("First", true, None).await.unwrap();
+        let first = places.enter("First", true, false, None).await.unwrap();
         let wait = Duration::from_millis(200);
         assert!(
-            timeout(wait, places.enter("Second", true, None))
+            timeout(wait, places.enter("Second", true, false, None))
                 .await
                 .is_err()
         );
         places.leave(first, "First").await.unwrap();
         assert!(
             places
-                .enter("Second", true, None)
+                .enter("Second", true, false, None)
                 .await
                 .unwrap()
                 .worktree()

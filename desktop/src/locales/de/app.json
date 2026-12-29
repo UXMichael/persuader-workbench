@@ -17,6 +17,8 @@
     "settingsUnsaved": "Einstellungen (ungespeichert)"
   },
   "workspace": {
+    "moreFolders_one": "{{count}} weiterer Ordner",
+    "moreFolders_other": "{{count}} weitere Ordner",
     "none": "Kein Arbeitsbereich geöffnet",
     "configured": "Eingerichtet",
     "project": "Projekt {{name}} auf dem Server öffnen",

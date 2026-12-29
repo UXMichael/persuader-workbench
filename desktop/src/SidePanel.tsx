@@ -216,7 +216,9 @@ function LastChange({ agent }: { agent: Agent }) {
       <p className="origin">
         {t("sidebar:changes.last", { count: change.files.length })}
       </p>
-      {change.commit && <p className="commit">{visible(change.commit.message)}</p>}
+      {change.commits.map(({ id, message }) => (
+        <p key={id} className="commit">{visible(message)}</p>
+      ))}
       <FileList>
         {change.files.map((path) => (
           <li key={path}>

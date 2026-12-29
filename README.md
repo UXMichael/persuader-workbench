@@ -22,7 +22,8 @@ tools, prompts and command line, is developed in the repository
 - **Teams and Kanban boards**: a team lead coordinates several agents, which work off the items of a board.
 - **Workflows of agents**: draw freely which agent works when, with parallel branches, decisions, loops and approvals.
   The workflows of a project are on a persuader-server for everybody in it; they run on your computer, under your rules.
-- **Workspaces**: all known folders with their boards, and a guided setup for new ones. A workspace can belong to a
+- **Workspaces**: all known folders with their boards, and a guided setup for new ones. A workspace can take in more
+  folders, such as your own libraries, in which its agents work, too. A workspace can belong to a
   project on a persuader-server.
 - **Portfolios, projects and teams**: sign in at a [persuader-server](https://github.com/UXMichael/persuader-server) and manage portfolios,
   programmes, projects and boards for everybody, with the roles, phases and documents of PM².
