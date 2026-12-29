@@ -30,6 +30,8 @@ const api = createApi(
 - `TodoPage` and `MyTeamPage` show the work items of the signed-in user on all boards and the boards of their teams.
   They have no address: an application that wants them renders them inside the provider, as the dashboard of
   persuader-workbench does. `useOwnItems` and `useTeamBoards` give it the same data, for example to count.
+- The page of a project shows its milestones, and a new workflow can begin with a template (`src/templates.ts`). Both need
+  persuader-server 0.21.
 - `/workflows/<id>` draws a workflow of agents and `/workflows/<id>/runs/<run>` shows what happened in one run. The pages run
   nothing. An application that can gives `workflows`, a `WorkflowTool`: a form that starts a run, the runs of this
   computer, how to pause, go on and decide, and what an agent does at the moment.

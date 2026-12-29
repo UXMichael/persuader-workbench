@@ -125,7 +125,7 @@ missing is in [the plan](../docs/gui-implementation-plan.md).
 - "Teams" in the top bar and "Portfolios" and "Projects" on the dashboard show those of a persuader-server, with
   programmes and boards, after PM². These teams consist of people; those of agents are called AI Teams. You sign in in
   your browser; the token stays in `~/.persuader/servers.json`, which only the Rust side reads and which other
-  persuader tools share. These boards are separate from those on the page "Boards": agents do not work on them yet.
+  persuader tools share. These boards are separate from those on the page "Boards": of the agents only those of workflows reach them.
 - The page of a project on the server has its workflows of agents. Everybody who works in the project draws them: steps for
   agents, decisions, approvals and other workflows, and the lines between them. "Start" runs one on this computer
   (`src/workflows.tsx`, `src-tauri/src/workflows/`), in a workspace with its config and your approval rules:
