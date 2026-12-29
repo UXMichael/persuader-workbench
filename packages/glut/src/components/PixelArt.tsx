@@ -45,6 +45,12 @@ export const ChecklistArt = ({ scale }: Pick<PixelArtProps, "scale">) => <PixelA
 /** Three people. */
 export const PeopleArt = ({ scale }: Pick<PixelArtProps, "scale">) => <PixelArt rows={PEOPLE} scale={scale} />;
 
+/** Folders that lie on each other. */
+export const FoldersArt = ({ scale }: Pick<PixelArtProps, "scale">) => <PixelArt rows={FOLDERS} scale={scale} />;
+
+/** A flag on a hill. */
+export const FlagArt = ({ scale }: Pick<PixelArtProps, "scale">) => <PixelArt rows={FLAG} scale={scale} />;
+
 const CHECKLIST = [
   "....#..#..#..#..#..#....",
   "..####################..",
@@ -88,4 +94,52 @@ const PEOPLE = [
   "#oo#oooo#**#******#**#oooo#oo#",
   "#oo#oooo#**#******#**#oooo#oo#",
   "##############################",
+];
+
+const FOLDERS = [
+  "........########............",
+  "........#oooooo#............",
+  "........#oooooo#############",
+  "....########ooooooooooooooo#",
+  "....#oooooo#ooooooooooooooo#",
+  "....#oooooo#############ooo#",
+  "########ooooooooooooooo#ooo#",
+  "#******#ooooooooooooooo#ooo#",
+  "#******#############ooo#ooo#",
+  "#******************#ooo#ooo#",
+  "#******************#ooo#ooo#",
+  "#***############***#ooo#ooo#",
+  "#***#oooooooooo#***#ooo#ooo#",
+  "#***#o########o#***#ooo#ooo#",
+  "#***#oooooooooo#***#ooo#####",
+  "#***#oooooooooo#***#ooo#....",
+  "#***############***#ooo#....",
+  "#******************#####....",
+  "#******************#........",
+  "#******************#........",
+  "####################........",
+];
+
+const FLAG = [
+  "......###...............",
+  "......#o#####........###",
+  "......#o#****##....##**#",
+  "......#o#******####****#",
+  "......#o#**************#",
+  "......#o#**************#",
+  "......#o#**************#",
+  "......#o#**************#",
+  "......#o#**************#",
+  "......#o#**************#",
+  "......#o#####********###",
+  "......#o#....##****##...",
+  "......#o#......####.....",
+  "......#o#...............",
+  "......#o#...............",
+  "......#o#...............",
+  "....###o#######.........",
+  "..##ooo#ooooooo##.......",
+  ".#ooooooooooooooo#......",
+  "#ooooooooooooooooo#.....",
+  "###################.....",
 ];

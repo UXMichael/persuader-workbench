@@ -114,7 +114,7 @@ export {
 } from "./components/Navigation.tsx";
 export { Notice, type NoticeProps } from "./components/Notice.tsx";
 export { Panel, type PanelProps } from "./components/Panel.tsx";
-export { ChecklistArt, PeopleArt, PixelArt, type PixelArtProps } from "./components/PixelArt.tsx";
+export { ChecklistArt, FlagArt, FoldersArt, PeopleArt, PixelArt, type PixelArtProps } from "./components/PixelArt.tsx";
 export { Rule, RuleList, type RuleProps } from "./components/RuleList.tsx";
 export { Segment, type Choice, type SegmentProps } from "./components/Segment.tsx";
 export { ShareBar, StepBar, type Share, type StepBarProps } from "./components/ShareBar.tsx";

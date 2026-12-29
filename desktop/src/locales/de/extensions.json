@@ -39,7 +39,7 @@
     "title": "Von {{server}}",
     "subtitle": "Ihr persuader-server bietet sie an. Sie werden für alle Arbeitsbereiche installiert und wirken erst, wenn Sie sie erlauben.",
     "empty": "Dieser Server bietet Ihnen keine Erweiterungen an.",
-    "signedOut": "Sie sind nicht angemeldet. Melden Sie sich auf der Seite „Portfolios“ an.",
+    "signedOut": "Sie sind nicht angemeldet. Melden Sie sich auf der Seite „Teams“ an.",
     "unreachable": "Der Server hat keine Liste geliefert",
     "otherVersion": "Andere Version installiert",
     "fromElsewhere": "Aus anderer Quelle installiert",

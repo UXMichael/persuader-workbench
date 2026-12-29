@@ -113,7 +113,7 @@ missing is in [the plan](../docs/gui-implementation-plan.md).
 
 - "Extensions" installs packages of MCP servers, skills, commands, agent profiles and prompts from the
   catalog, a folder, a Git repository or the [persuader-servers](https://github.com/UXMichael/persuader-server) you are
-  signed in to on the page "Portfolios", shows what they contain, and allows, updates, turns off or
+  signed in to on the page "Teams", shows what they contain, and allows, updates, turns off or
   removes them. A new version has to be allowed again. A running agent takes changes over with the next message;
   only for prompts it has to be started again. The chat
   asks about an extension the project brings. See [Extensions](https://github.com/UXMichael/persuader#extensions).
@@ -122,13 +122,14 @@ missing is in [the plan](../docs/gui-implementation-plan.md).
   session and how full the context window is. The numbers in detail appear when the pointer rests on
   them. See [Tokens and costs](https://github.com/UXMichael/persuader#tokens-and-costs).
 
-- "Portfolios", "Projects" and "Teams" show those of a persuader-server, with programmes and boards, after PM². These
-  teams consist of people; those of agents are called AI Teams. You sign in in
+- "Teams" in the top bar and "Portfolios" and "Projects" on the dashboard show those of a persuader-server, with
+  programmes and boards, after PM². These teams consist of people; those of agents are called AI Teams. You sign in in
   your browser; the token stays in `~/.persuader/servers.json`, which only the Rust side reads and which other
   persuader tools share. These boards are separate from those on the page "Boards": agents do not work on them yet.
 - "Dashboard" looks like an early desktop. Its icon "ToDo" opens all work items of the persuader-server that are assigned
-  to you, "My Team" the boards on which your teams work; a click leads to the board on the page "Projects". The server's
-  own interface has no dashboard.
+  to you, "My Team" the boards on which your teams work; a click leads to the board on the page "Projects".
+  The icons "Portfolios" and "Projects" open these pages, which have no entry of their own in the top bar. The
+  server's own interface has no dashboard.
 - "Usage" sums up tokens and costs of app and terminal by day or month, by model and by workspace. The
   numbers come from the log in `~/.persuader/usage/`.
 

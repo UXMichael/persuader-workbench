@@ -3,8 +3,6 @@
     "label": "Main",
     "workspace": "Areas of {{name}}",
     "dashboard": "Dashboard",
-    "portfolios": "Portfolios",
-    "projects": "Projects",
     "teams": "Teams",
     "workspaces": "Workspaces",
     "chat": "Chat",
@@ -25,7 +23,8 @@
     "notSetUp": "Not set up",
     "noRepository": "No Git repository",
     "setUp": "Set up workspace",
-    "open": "Open workspace"
+    "open": "Open workspace",
+    "switch": "Switch workspace"
   },
   "reviewElsewhere": "Review tool call in another task",
   "error": {
