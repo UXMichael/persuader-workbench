@@ -17,8 +17,8 @@ const TYPE = [
   "display", "title-1", "title-2", "title-3", "body", "body-sm", "label", "caption", "figure-xl", "figure", "code",
 ];
 const SPACES = ["space-1", "space-2", "space-3", "space-4", "space-5", "space-6", "space-7", "space-8"];
-/** The two heights of buttons, fields and other controls. */
-const HEIGHTS = ["control-sm", "control-md"];
+/** The heights of controls. Only buttons have the two large ones. */
+const HEIGHTS = ["control-sm", "control-md", "control-lg", "control-xl"];
 
 export const Colors: Story = {
   render: () => (

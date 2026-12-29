@@ -5,6 +5,7 @@ import { afterEach, expect, test, vi } from "vitest";
 import {
   Approval,
   axisSteps,
+  Badge,
   BarChart,
   BottomPanel,
   Button,
@@ -498,6 +499,57 @@ test("the purpose of a button is visible in its class and does not change its na
     </Button>,
   );
   expect(screen.getByRole("button", { name: "Remove" }).className).toContain("g-btn--remove");
+});
+
+test("a loading button ignores clicks, does not submit and keeps the focus and the width", async () => {
+  vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(130);
+  const click = vi.fn();
+  const submit = vi.fn((event: Event) => event.preventDefault());
+  const form = (state?: "loading" | "success" | "error") => (
+    <form onSubmit={(event) => submit(event.nativeEvent)}>
+      <Button type="submit" state={state} onClick={click}>
+        Import
+      </Button>
+    </form>
+  );
+  const { rerender } = render(form());
+  const button = byName("Import");
+  expect(button.style.minWidth).toBe("");
+  await user.click(button);
+  rerender(form("loading"));
+  await user.click(button);
+  await user.keyboard("{Enter}");
+  expect(click).toHaveBeenCalledTimes(1);
+  expect(submit).toHaveBeenCalledTimes(1);
+  expect(document.activeElement).toBe(button);
+  expect(button.getAttribute("aria-busy")).toBe("true");
+  expect(button.style.minWidth).toBe("130px");
+  rerender(form("error"));
+  await user.click(button);
+  expect(click).toHaveBeenCalledTimes(2);
+  expect(button.className).toContain("g-btn--error");
+  rerender(form("success"));
+  await user.click(button);
+  expect(click).toHaveBeenCalledTimes(2);
+  expect(submit).toHaveBeenCalledTimes(2);
+  vi.restoreAllMocks();
+});
+
+test("small is the size sm of a button", () => {
+  render(<Button small>Go</Button>);
+  expect(byName("Go").className).toContain("g-btn--sm");
+});
+
+test("the state of a badge brings color and icon, the word stays its text", () => {
+  const { container } = render(
+    <Badge state="failed" size="lg">
+      failed
+    </Badge>,
+  );
+  const badge = container.firstElementChild!;
+  expect(badge.className).toBe("g-badge g-badge--danger g-badge--icon g-badge--lg");
+  expect(badge.querySelector("svg")).toBeTruthy();
+  expect(badge.textContent).toBe("failed");
 });
 
 test("a bar reads its parts aloud and leaves out empty ones", () => {
