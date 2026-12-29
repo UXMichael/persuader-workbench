@@ -21,7 +21,7 @@ const groups: TaskListGroup[] = [
         value: "2",
         label: "Fix the Safari export",
         detail: "task/fix-the-safari-export",
-        state: { label: "Working", tone: "info" },
+        state: { label: "Working", tone: "info", busy: true },
       },
       {
         value: "3",

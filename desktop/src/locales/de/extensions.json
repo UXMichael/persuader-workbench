@@ -26,8 +26,10 @@
     "turnOff": "Ausschalten",
     "turnOffNamed": "{{name}} ausschalten",
     "install": "Installieren",
+    "installing": "Wird installiert…",
     "installNamed": "{{name}} installieren",
     "update": "Aktualisieren",
+    "updating": "Wird aktualisiert…",
     "updateNamed": "{{name}} aktualisieren"
   },
   "updateFrom": {

@@ -457,17 +457,21 @@ export function AgentBar(props: {
       <div className="row">
         <span className="row" role="status">
           {t("agent:label")}
-          {status.state === "stopped" && <Badge>{t("agent:state.stopped")}</Badge>}
-          {status.state === "starting" && <Badge tone="info">{t("agent:state.starting")}</Badge>}
+          {status.state === "stopped" && <Badge state="paused">{t("agent:state.stopped")}</Badge>}
+          {status.state === "starting" && <Badge state="started">{t("agent:state.starting")}</Badge>}
           {status.state === "ready" && (
             <>
-              <Badge tone="ok">{t("agent:state.running")}</Badge>
+              {agent.busy ? (
+                <Badge state="running">{t("agent:state.running")}</Badge>
+              ) : (
+                <Badge state="done">{t("agent:state.ready")}</Badge>
+              )}
               <span className="origin">persuader {status.version}</span>
             </>
           )}
           {status.state === "failed" && (
             <>
-              <Badge tone="danger">{t("agent:state.failed")}</Badge>
+              <Badge state="failed">{t("agent:state.failed")}</Badge>
               <span>{status.error.message}</span>
             </>
           )}
@@ -494,10 +498,11 @@ export function AgentBar(props: {
             variant="primary"
             purpose="start"
             icon={<PlayIcon />}
+            state={status.state === "failed" ? "error" : undefined}
             title={t("agent:startHint")}
             onClick={() => start(project)}
           >
-            {t("agent:start")}
+            {status.state === "failed" ? t("agent:startAgain") : t("agent:start")}
           </Button>
         )}
       </div>

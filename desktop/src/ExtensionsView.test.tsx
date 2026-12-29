@@ -116,6 +116,22 @@ test("a refused change is explained and the page read again", async () => {
   await waitFor(() => expect(api.listExtensions).toHaveBeenCalledTimes(3));
 });
 
+test("only the button of the installation that is under way shows it", async () => {
+  let finish = (_: api.ExtensionOverview) => {};
+  vi.mocked(api.installExtension).mockReturnValue(new Promise((resolve) => (finish = resolve)));
+  render(<App />);
+  await go(/^Extensions/);
+  await go("Install review");
+  const button = screen.getByRole("button", { name: "Install review" });
+  expect(button.textContent).toBe("Installing…");
+  expect(button.getAttribute("aria-busy")).toBe("true");
+  expect(document.querySelectorAll("[aria-busy=true]")).toHaveLength(1);
+  await user.click(button);
+  expect(api.installExtension).toHaveBeenCalledTimes(1);
+  finish(overview({ ...kit, name: "review", dir: "/user/review" }));
+  await waitFor(() => expect(document.querySelector("[aria-busy=true]")).toBeNull());
+});
+
 test("extensions are installed from the catalog and from elsewhere, and removed after a question", async () => {
   const review: api.Extension = { ...kit, ...manifest, scope: "user", dir: "/user/review", state: "off" };
   vi.mocked(api.installExtension).mockResolvedValue(overview(review));

@@ -32,6 +32,7 @@
     "uncommitted_other": "{{count}} files not committed",
     "theProject": "the workspace",
     "merge": "Merge into {{target}}",
+    "merging": "Merging…",
     "mergeHint": "Takes the commits over into the folder of the workspace",
     "merged_one": "Merged {{count}} commit into {{target}}.",
     "merged_other": "Merged {{count}} commits into {{target}}.",

@@ -6,6 +6,8 @@ export interface TaskState {
   label: string;
   /** Without a tone the dot is neutral. */
   tone?: "ok" | "warn" | "danger" | "info";
+  /** Something works on it right now: a turning ring takes the place of the dot. */
+  busy?: boolean;
 }
 
 export interface TaskListItem {
@@ -69,6 +71,7 @@ export function TaskList({ label, groups, value, onChange }: TaskListProps) {
                           className={classes(
                             "g-tasks__state",
                             item.state.tone && `g-tasks__state--${item.state.tone}`,
+                            item.state.busy && "g-tasks__state--busy",
                           )}
                         >
                           {item.state.label}

@@ -45,7 +45,7 @@ export function WorkspacesView(props: {
         kind={LOOKS.board}
         title={board.name}
         // Nobody works in a closed project.
-        badge={isOpen && <Badge tone={status.tone}>{status.label}</Badge>}
+        badge={isOpen && <Badge state={status.state}>{status.label}</Badge>}
         detail={board.team === null ? t("boards:team.none") : `${t("boards:team.label")}: ${teamName(board.team)}`}
         figures={LANES.map((lane) => ({ label: t(`boards:lane.${lane}`), value: count(lane) }))}
         onOpen={() => onBoard(path, board.id)}
@@ -120,28 +120,36 @@ export function WorkspacesView(props: {
     );
   };
 
+  const isEmpty = projects.length + closed.length === 0;
+  const add = (
+    <Button
+      variant="primary"
+      purpose="start"
+      // The one thing to do on the empty page.
+      size={isEmpty ? "xl" : undefined}
+      icon={<PlusIcon />}
+      onClick={async () => {
+        const chosen = await chooseFolder();
+        if (chosen) onAdd(chosen);
+      }}
+    >
+      {t("workspaces:add")}
+    </Button>
+  );
+
   return (
     <main className="workspaces">
       <Panel
         kind={LOOKS.workspace}
         title={t("workspaces:title")}
         subtitle={t("workspaces:subtitle")}
-        actions={
-          <Button
-            variant="primary"
-            purpose="start"
-            icon={<PlusIcon />}
-            onClick={async () => {
-              const chosen = await chooseFolder();
-              if (chosen) onAdd(chosen);
-            }}
-          >
-            {t("workspaces:add")}
-          </Button>
-        }
+        actions={!isEmpty && add}
       >
-        {projects.length + closed.length === 0 ? (
-          <p className="origin">{t("workspaces:empty")}</p>
+        {isEmpty ? (
+          <div className="workspaces-empty">
+            <p className="origin">{t("workspaces:empty")}</p>
+            {add}
+          </div>
         ) : (
           <EntryList cards>
             {projects.map((path) => entryOf(path, true))}

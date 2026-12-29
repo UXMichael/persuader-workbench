@@ -26,8 +26,10 @@
     "turnOff": "Turn off",
     "turnOffNamed": "Turn off {{name}}",
     "install": "Install",
+    "installing": "Installing…",
     "installNamed": "Install {{name}}",
     "update": "Update",
+    "updating": "Updating…",
     "updateNamed": "Update {{name}}"
   },
   "updateFrom": {

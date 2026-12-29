@@ -631,6 +631,9 @@
 .g-tasks__state--danger { color: var(--danger); }
 .g-tasks__state--danger::before { background: var(--danger); }
 .g-tasks__state--info::before { background: var(--petrol); }
+/* Läuft gerade: der Ring aus dem Badge statt des Punkts. */
+.g-tasks__state--busy::before { box-sizing: border-box; width: 11px; height: 11px; margin-right: 5px; vertical-align: -1px; background: none;
+  border: 1.5px solid color-mix(in srgb, var(--petrol) 28%, transparent); border-top-color: var(--petrol); animation: g-btn-spin .8s linear infinite; }
 
 /* ---------------------------------------------------------------- Denken
    Die einzige Bewegung ohne Handlung: Sie zeigt, dass gearbeitet wird. Bei reduzierter
@@ -661,7 +664,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .g-btn { transition: none; }
-  .g-btn[aria-busy="true"]::before, .g-badge--busy::before { animation: none; }
+  /* Langsamer, aber nie still: Ein stehender Ring sähe aus, als hinge die Anwendung. */
+  .g-btn[aria-busy="true"]::before, .g-badge--busy::before, .g-tasks__state--busy::before { animation-duration: 2.4s; }
   .g-thinking__ember { animation: g-ember-calm 2.4s ease-in-out infinite; }
   .g-forge { --forge-time: 2.4s; --forge-lift: 8deg; }
 }

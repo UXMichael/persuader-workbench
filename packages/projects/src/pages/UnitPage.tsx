@@ -95,7 +95,7 @@ export function UnitPage({ id, tab }: { id: string; tab: Tab }) {
             <Badge kind={MARKS[kind]}>{t(`units.kind.${kind}`)}</Badge>
             {kind !== "portfolio" && <StatusBadge status={unit.status} />}
             {unit.priority !== null && (
-              <Badge>
+              <Badge outline>
                 {t("units.priority")} {unit.priority}
               </Badge>
             )}

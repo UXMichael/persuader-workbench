@@ -65,8 +65,8 @@ export function WorkspaceProject({ workspace, projects, onServer }: WorkspacePro
       ) : (
         <strong>{shown}</strong>
       )}
-      {own && !here && <Badge>{t("workspaces:project.elsewhere", { host: new URL(own.server).host })}</Badge>}
-      {here && projects.value && !found && <Badge tone="warn">{t("workspaces:project.gone")}</Badge>}
+      {own && !here && <Badge outline>{t("workspaces:project.elsewhere", { host: new URL(own.server).host })}</Badge>}
+      {here && projects.value && !found && <Badge state="incomplete">{t("workspaces:project.gone")}</Badge>}
       <Button
         small
         variant="ghost"

@@ -115,6 +115,7 @@
   "move": {
     "hint": "The board moves with all work items and comments. What the team has already changed stays in the old workspace. In the new one it only begins when you start it.",
     "busy": "The team is working. Pause it to change the workspace.",
+    "moving": "Moving…",
     "submit": "Move board"
   }
 }

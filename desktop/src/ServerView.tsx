@@ -140,7 +140,7 @@ function Connect({ onConnected }: { onConnected: (url: string) => void }) {
             />
           )}
         </Field>
-        <Button type="submit" variant="primary" purpose="start">
+        <Button type="submit" variant="primary" purpose="start" size="lg">
           {t("server:connect")}
         </Button>
       </form>
@@ -152,7 +152,7 @@ function Connect({ onConnected }: { onConnected: (url: string) => void }) {
               <Entry
                 key={address}
                 title={name}
-                badges={signedIn && <Badge tone="ok">{t("server:signedIn")}</Badge>}
+                badges={signedIn && <Badge state="done">{t("server:signedIn")}</Badge>}
                 actions={
                   <>
                     <Button

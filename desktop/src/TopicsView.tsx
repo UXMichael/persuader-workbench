@@ -170,15 +170,15 @@ function ConnectedArea(props: {
       meta={t("knowledge:topics.origin", { topic: visible(connection.name), host: hostOf(connection.server) })}
       badges={
         <>
-          <Badge>{t(`scope.${connection.scope}`)}</Badge>
+          <Badge outline>{t(`scope.${connection.scope}`)}</Badge>
           {running ? (
-            <Badge tone="info">{t("knowledge:topics.syncing")}</Badge>
+            <Badge state="running">{t("knowledge:topics.syncing")}</Badge>
           ) : (
             error === null &&
             (open === 0 ? (
-              <Badge tone="ok">{t("knowledge:topics.current")}</Badge>
+              <Badge state="done">{t("knowledge:topics.current")}</Badge>
             ) : (
-              <Badge tone="warn">{t("knowledge:topics.attention", { count: open })}</Badge>
+              <Badge state="incomplete">{t("knowledge:topics.attention", { count: open })}</Badge>
             ))
           )}
         </>
@@ -203,11 +203,11 @@ function ConnectedArea(props: {
           </Button>
           <Button
             small
-            disabled={running}
+            state={running ? "loading" : error !== null ? "error" : undefined}
             aria-label={t("knowledge:topics.syncNamed", { name })}
             onClick={() => props.onSync()}
           >
-            {t("knowledge:topics.sync")}
+            {t(running ? "knowledge:topics.syncing" : error !== null ? "tryAgain" : "knowledge:topics.sync")}
           </Button>
         </>
       }
@@ -277,8 +277,8 @@ function AvailableTopic(props: {
       meta={t("knowledge:topics.documents", { count: topic.documents })}
       badges={
         <>
-          {project !== undefined && <Badge tone="info">{t("knowledge:topics.ofProject", { name: visible(project) })}</Badge>}
-          {topic.can_edit && <Badge>{t("knowledge:topics.canEdit")}</Badge>}
+          {project !== undefined && <Badge outline>{t("knowledge:topics.ofProject", { name: visible(project) })}</Badge>}
+          {topic.can_edit && <Badge outline>{t("knowledge:topics.canEdit")}</Badge>}
         </>
       }
       description={visible(topic.description)}
@@ -308,8 +308,8 @@ function AvailableTopic(props: {
             )}
           </Field>
           <div className="row">
-            <Button type="submit" small variant="primary" disabled={running || !valid}>
-              {t("knowledge:topics.connect")}
+            <Button type="submit" small variant="primary" state={running ? "loading" : undefined} disabled={!running && !valid}>
+              {t(running ? "knowledge:topics.connecting" : "knowledge:topics.connect")}
             </Button>
             <Button small variant="ghost" onClick={() => setOpen(false)}>
               {t("cancel")}

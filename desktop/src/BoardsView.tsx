@@ -18,7 +18,7 @@ import {
   Radio,
   Select,
   Textarea,
-  type BadgeProps,
+  type BadgeState,
   type KanbanCard,
 } from "@uxmichael/glut";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
@@ -66,7 +66,7 @@ function stateOf(board: Board, item: WorkItem, busy: boolean): KanbanCard["state
   if (item.lane !== "in_progress") return undefined;
   if (item.blocked) return { label: t("boards:item.blocked"), tone: "warn" };
   if (board.waiting.includes(item.id)) return { label: t("boards:item.waiting") };
-  return busy ? { label: t("boards:item.working"), tone: "info" } : { label: t("boards:item.paused") };
+  return busy ? { label: t("boards:item.working"), tone: "info", busy: true } : { label: t("boards:item.paused") };
 }
 
 function cardOf(board: Board, item: WorkItem, busy: boolean): KanbanCard {
@@ -86,14 +86,14 @@ function cardOf(board: Board, item: WorkItem, busy: boolean): KanbanCard {
 }
 
 /** The agent of the board, in one word. */
-export function statusOf(board: Board, report: Report): { label: string; tone?: BadgeProps["tone"] } {
-  if (board.team === null) return { label: t("boards:status.noTeam"), tone: "warn" };
-  if (report.waiting) return { label: t("boards:status.decision"), tone: "warn" };
-  if (report.busy) return { label: t("boards:status.working"), tone: "info" };
-  if (board.problem !== null) return { label: t("boards:status.problem"), tone: "danger" };
-  if (!board.active) return { label: t("boards:status.paused") };
-  if (report.state === "starting" || board.hasWork) return { label: t("boards:status.starting"), tone: "info" };
-  return { label: t("boards:status.waiting"), tone: "ok" };
+export function statusOf(board: Board, report: Report): { label: string; state: BadgeState } {
+  if (board.team === null) return { label: t("boards:status.noTeam"), state: "incomplete" };
+  if (report.waiting) return { label: t("boards:status.decision"), state: "incomplete" };
+  if (report.busy) return { label: t("boards:status.working"), state: "running" };
+  if (board.problem !== null) return { label: t("boards:status.problem"), state: "failed" };
+  if (!board.active) return { label: t("boards:status.paused"), state: "paused" };
+  if (report.state === "starting" || board.hasWork) return { label: t("boards:status.starting"), state: "started" };
+  return { label: t("boards:status.waiting"), state: "done" };
 }
 
 export type Open = { kind: "item"; id: number } | { kind: "newItem" } | { kind: "newBoard"; project?: string } | { kind: "board" };
@@ -273,7 +273,7 @@ export function BoardsView(props: {
           />
         </label>
         <span role="status">
-          <Badge tone={status.tone}>{status.label}</Badge>
+          <Badge state={status.state}>{status.label}</Badge>
         </span>
         <div className="row boards-actions">
           {report.waiting && (
@@ -615,8 +615,14 @@ function NewBoard(props: {
       )}
       <PlaceField {...place} />
       <div className="row">
-        <Button type="submit" variant="primary" disabled={creating || name.trim() === ""}>
-          {t("boards:new.create")}
+        <Button
+          type="submit"
+          variant="primary"
+          purpose="start"
+          state={creating ? "loading" : undefined}
+          disabled={!creating && name.trim() === ""}
+        >
+          {creating ? t("creating") : t("boards:new.create")}
         </Button>
       </div>
     </form>
@@ -687,8 +693,8 @@ function MoveBoard(props: {
           </Field>
           <PlaceField {...place} />
           <div className="row">
-            <Button type="submit" variant="primary" disabled={moving}>
-              {t("boards:move.submit")}
+            <Button type="submit" variant="primary" state={moving ? "loading" : undefined}>
+              {moving ? t("boards:move.moving") : t("boards:move.submit")}
             </Button>
           </div>
         </>
@@ -822,8 +828,13 @@ function ItemForm(props: {
       </Field>
       {(!item || isChanged) && (
         <div className="row">
-          <Button type="submit" variant="primary" disabled={saving || draft.title.trim() === ""}>
-            {submit}
+          <Button
+            type="submit"
+            variant="primary"
+            state={saving ? "loading" : undefined}
+            disabled={!saving && draft.title.trim() === ""}
+          >
+            {saving ? t("saving") : submit}
           </Button>
         </div>
       )}
@@ -913,7 +924,7 @@ function ItemDetails(props: {
             ))}
           </Select>
         </label>
-        {state && !item.blocked && <Badge tone={state.tone}>{state.label}</Badge>}
+        {state && !item.blocked && <Badge state={state.busy ? "running" : undefined} tone={state.tone}>{state.label}</Badge>}
         {item.lane === "review" && (
           <Button
             small

@@ -183,7 +183,7 @@ test("a new task gets a worktree and its agent starts there", async () => {
   vi.mocked(api.createWorktree).mockResolvedValue(worktree);
   await user.click(create());
   expect(api.createWorktree).toHaveBeenLastCalledWith("/shop", "Fix export", "It does nothing in Safari.");
-  await screen.findByText("running");
+  await screen.findByText("running", { selector: ".g-badge" });
   expect(api.startAgent).toHaveBeenCalledTimes(1);
   expect(api.startAgent).toHaveBeenLastCalledWith(
     expect.any(String),
@@ -245,7 +245,7 @@ test("without Git a task works in the project folder and can be closed", async (
   const radio = screen.getByRole<HTMLInputElement>("radio", { name: "In a Git worktree of its own" });
   expect(radio.disabled).toBe(true);
   await go("Create and start");
-  await screen.findByText("running");
+  await screen.findByText("ready");
   expect(tasks().getAllByRole("button", { name: /^New chat/ })).toHaveLength(2);
 
   await send("Second");

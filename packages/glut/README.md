@@ -50,6 +50,8 @@ export const App = () => (
 - A `Badge` with a `state` (`done`, `installed`, `started`, `running`, `planned`, `paused`, `incomplete`, `failed`) has
   the same color and icon everywhere; the application passes the word. `outline` is for a property of the content. Its
   sizes `sm` to `xl` go with those of a `Button`.
+- `busy` on the state of a task (`TaskList`, `KanbanBoard`) shows the ring of a running `Badge` instead of the dot. Where the
+  system reduces motion, the rings turn slower but never stand still, which would look as if the application hung.
 - `Select` and `Typeahead` can be `quiet` in toolbars: 32 px high, without a border and as wide as the value.
   They have no visible label there, so pass `aria-label` and `title` (`Select`) or `label` (`Typeahead`).
 - `LanguageSelect` is the choice of the interface language for a `NavBar`. It knows no languages itself: pass their names.

@@ -164,7 +164,7 @@ export function BoardPage({ id, item: first }: { id: string; item?: number }) {
           </TextLink>
           <h2 className="p-board-title">{board.name}</h2>
         </div>
-        {team ? <Badge kind={MARKS.team}>{team.name}</Badge> : <Badge>{t("boards.noTeam")}</Badge>}
+        {team ? <Badge kind={MARKS.team}>{team.name}</Badge> : <Badge outline>{t("boards.noTeam")}</Badge>}
         <div className="p-row p-board-actions">
           <Checkbox checked={mine} onChange={({ target }) => setMine(target.checked)}>
             {t("boards.mine")}
@@ -398,8 +398,8 @@ function ItemForm(props: {
       </div>
       {(!item || changed) && (
         <div className="p-row p-row--end">
-          <Button type="submit" variant="primary" disabled={saving}>
-            {item ? t("save") : t("items.create")}
+          <Button type="submit" variant="primary" state={saving ? "loading" : undefined}>
+            {saving ? t("saving") : t(item ? "save" : "items.create")}
           </Button>
         </div>
       )}
@@ -510,8 +510,14 @@ function ItemDetails(props: {
               )}
             </Field>
             <div className="p-row p-row--end">
-              <Button type="submit" purpose="start" small disabled={sending || text.trim() === ""}>
-                {t("items.send")}
+              <Button
+                type="submit"
+                purpose="start"
+                small
+                state={sending ? "loading" : undefined}
+                disabled={!sending && text.trim() === ""}
+              >
+                {t(sending ? "items.sending" : "items.send")}
               </Button>
             </div>
           </form>

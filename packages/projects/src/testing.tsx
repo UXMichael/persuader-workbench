@@ -281,7 +281,7 @@ const decision = (id: string, decision: Decision["decision"], values: Partial<De
   ...values,
 });
 
-export type Routes = Record<string, (body: unknown) => Partial<Answer>>;
+export type Routes = Record<string, (body: unknown) => Partial<Answer> | Promise<Partial<Answer>>>;
 
 const v1 = "/api/v1";
 const ROUTES: Routes = {
@@ -325,7 +325,7 @@ export function fakeServer(routes: Routes = {}) {
       const key = `${method} ${path}`;
       calls.push([key, body]);
       const known = answers[key];
-      if (known) return { status: 200, body: null, ...known(body) };
+      if (known) return { status: 200, body: null, ...(await known(body)) };
       if (method === "GET") {
         const isList = /\/(comments|decisions)$/.test(path);
         return isList ? { status: 200, body: [] } : { status: 404, body: { error: "not_found" } };

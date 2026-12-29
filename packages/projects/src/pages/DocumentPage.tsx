@@ -217,8 +217,8 @@ function Editor(props: { unit: string; page: Page; start: string; onClose: () =>
       )}
       <div className="p-row p-row--end">
         <Button onClick={() => (content === start ? onClose() : setLeaving(true))}>{t("cancel")}</Button>
-        <Button type="submit" variant="primary" disabled={saving}>
-          {t("save")}
+        <Button type="submit" variant="primary" state={saving ? "loading" : undefined}>
+          {saving ? t("saving") : t("save")}
         </Button>
       </div>
     </form>
@@ -273,8 +273,8 @@ function DecisionForm(props: {
       </Field>
       <div className="p-row p-row--end">
         <Button onClick={onClose}>{t("cancel")}</Button>
-        <Button type="submit" variant="primary" disabled={saving}>
-          {t(`documents.${decision}`)}
+        <Button type="submit" variant="primary" state={saving ? "loading" : undefined}>
+          {saving ? t("saving") : t(`documents.${decision}`)}
         </Button>
       </div>
     </form>

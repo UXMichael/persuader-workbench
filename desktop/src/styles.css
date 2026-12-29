@@ -1043,6 +1043,14 @@ footer {
   max-width: 72ch;
 }
 
+.workspaces-empty {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-5);
+  padding: var(--space-6) 0;
+  text-align: center;
+}
+
 .workspace-main > .workspaces > .g-panel {
   max-width: 1200px;
 }

@@ -82,8 +82,8 @@ export const newReport = (): Report => ({
 export function stateOf({ state, busy, waiting }: Report, finished: boolean): TaskState {
   if (state === "failed") return { label: t("tasks:state.failed"), tone: "danger" };
   if (waiting) return { label: t("tasks:state.waiting"), tone: "warn" };
-  if (state === "starting") return { label: t("tasks:state.starting"), tone: "info" };
-  if (busy) return { label: t("tasks:state.working"), tone: "info" };
+  if (state === "starting") return { label: t("tasks:state.starting"), tone: "info", busy: true };
+  if (busy) return { label: t("tasks:state.working"), tone: "info", busy: true };
   if (finished) return { label: t("tasks:state.done"), tone: "ok" };
   return { label: state === "ready" ? t("tasks:state.ready") : t("tasks:state.stopped") };
 }
@@ -278,6 +278,7 @@ function WorktreeBar(props: {
   const { path } = worktree;
   const [state, setState] = useState<WorktreeState | null>(null);
   const [running, setRunning] = useState(false);
+  const [merging, setMerging] = useState(false);
   const [result, setResult] = useState<{ error: string } | { merged: number; target?: string | null } | null>(null);
   const { busy, change } = agent;
 
@@ -316,12 +317,15 @@ function WorktreeBar(props: {
     }
   };
 
-  const merge = () =>
-    run(async () => {
+  const merge = async () => {
+    setMerging(true);
+    await run(async () => {
       const merged = await mergeWorktree(project, path);
       setResult({ merged, target: state?.target });
       await refresh();
     });
+    setMerging(false);
+  };
 
   const remove = () =>
     run(async () => {
@@ -367,7 +371,7 @@ function WorktreeBar(props: {
       <div className="row">
         <span className="row worktree-state" role="status">
           {t("tasks:worktree.label")}
-          <Badge>{state?.branch ?? worktree.branch ?? t("tasks:list.noBranch")}</Badge>
+          <Badge outline>{state?.branch ?? worktree.branch ?? t("tasks:list.noBranch")}</Badge>
           {state && (
             <span className="origin" title={path}>
               {state.commits === 0
@@ -379,11 +383,12 @@ function WorktreeBar(props: {
         </span>
         <Button
           small
-          disabled={busy || running || blocked !== null}
+          state={merging ? "loading" : undefined}
+          disabled={!merging && (busy || running || blocked !== null)}
           title={blocked ?? t("tasks:worktree.mergeHint")}
           onClick={() => void merge()}
         >
-          {t("tasks:worktree.merge", { target })}
+          {merging ? t("tasks:worktree.merging") : t("tasks:worktree.merge", { target })}
         </Button>
         <Button
           small
@@ -521,10 +526,11 @@ export function NewTask(props: {
               type="submit"
               variant="primary"
               purpose="start"
-              disabled={creating || (separate && description.trim() === "")}
+              state={creating ? "loading" : undefined}
+              disabled={!creating && separate && description.trim() === ""}
               title={t("agent:startHint")}
             >
-              {t("tasks:new.create")}
+              {creating ? t("creating") : t("tasks:new.create")}
             </Button>
             <Button variant="ghost" disabled={creating} onClick={onCancel}>
               {t("cancel")}

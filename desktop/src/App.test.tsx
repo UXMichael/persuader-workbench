@@ -134,7 +134,7 @@ async function chat(more: Partial<api.Settings> = {}) {
   await go("Chat");
   vi.mocked(api.startAgent).mockResolvedValue(info);
   await go("Start agent");
-  await screen.findByText("running");
+  await screen.findByText("ready");
   const onEvent = vi.mocked(api.startAgent).mock.lastCall![3];
   return (...events: api.AgentEvent[]) => act(() => events.forEach(onEvent));
 }
@@ -228,6 +228,18 @@ test("saves only the changed keys to the selected file", async () => {
   ]);
 });
 
+test("saving says for a moment that it worked, and a new change can be saved at once", async () => {
+  await open([layer("user", {})]);
+  await go("Requests");
+  const retries = () => field("llm.max_retries").getByRole("textbox");
+  await user.type(retries(), "5");
+  await go("Save");
+  expect(screen.getByRole("button", { name: "Saved" }).className).toContain("g-btn--success");
+  await user.type(retries(), "6");
+  await go("Save");
+  expect(api.saveConfig).toHaveBeenCalledTimes(2);
+});
+
 test("the search finds settings inside of objects and names their page", async () => {
   await open([layer("user", {})]);
   await user.type(screen.getByRole("searchbox", { name: "Search settings" }), "retries 429");
@@ -260,7 +272,7 @@ test("the side panel offers only what the agent supports", async () => {
   await go("Chat");
   vi.mocked(api.startAgent).mockResolvedValue({ ...info, undo: false, sessions: false });
   await go("Start agent");
-  await screen.findByText("running");
+  await screen.findByText("ready");
   expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["Files"]);
 });
 
@@ -503,12 +515,23 @@ test("the agent starts on request and offers a restart after a config change", a
   expect(screen.queryByRole("button", { name: "Restart agent" })).toBeNull();
 });
 
+test("a tool call shows its state with the icon of Glut, and a working agent a ring", async () => {
+  const report = await chat();
+  const badge = (text: string) => screen.getByText(text, { selector: ".agent .g-badge" });
+  expect(badge("ready").className).toContain("g-badge--icon");
+  await user.type(screen.getByRole("textbox", { name: "Message" }), "hi{Enter}");
+  expect(badge("running").className).toContain("g-badge--busy");
+  report(ended);
+  expect(badge("ready")).toBeTruthy();
+});
+
 test("a crash shows the output of the agent", async () => {
   const report = await chat();
   report({ type: "exited", message: "ended", log: ["panicked"] });
   expect(screen.getByText("ended")).toBeTruthy();
   expect(screen.getByText("panicked")).toBeTruthy();
-  expect(screen.getByRole("button", { name: "Start agent" })).toBeTruthy();
+  await go("Try again");
+  expect(api.startAgent).toHaveBeenCalledTimes(2);
 });
 
 test("a stopped agent has nothing more to say", async () => {
@@ -1071,7 +1094,7 @@ test("an earlier chat is opened, continued after a restart and deleted", async (
 
   await go("Stop agent");
   await go("Start agent");
-  await screen.findByText("running");
+  await screen.findByText("ready");
   expect(api.startAgent).toHaveBeenLastCalledWith(ANY, "/project", "old-1", expect.anything(), null);
   expect(log().getAllByText("Old question")).toHaveLength(1);
 
@@ -1083,7 +1106,7 @@ test("an earlier chat is opened, continued after a restart and deleted", async (
 
   vi.mocked(api.startAgent).mockResolvedValue(info);
   await go("New chat");
-  await screen.findByText("running");
+  await screen.findByText("ready");
   expect(api.startAgent).toHaveBeenLastCalledWith(ANY, "/project", null, expect.anything(), null);
   expect(screen.queryByText("Old question")).toBeNull();
 });
@@ -1095,8 +1118,8 @@ test("a chat that cannot be opened does not block the next start", async () => {
   await openTab(/^Chats 1/);
   await user.click(await screen.findByRole("button", { name: /^Gone/ }));
   expect(await screen.findByText("there is no session")).toBeTruthy();
-  await go("Start agent");
-  await screen.findByText("running");
+  await go("Try again");
+  await screen.findByText("ready");
   expect(api.startAgent).toHaveBeenLastCalledWith(ANY, "/project", null, expect.anything(), null);
 });
 
