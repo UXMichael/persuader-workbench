@@ -5,6 +5,7 @@ import { useMemo } from "react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import * as api from "./api";
 import { App } from "./App";
+import { Question } from "./ChatView";
 import { NO_LIBRARY, type LibraryState } from "./library";
 import { DEFAULTS, SettingsProvider, useSettingsState } from "./settings";
 import { startWith } from "./testing";
@@ -48,7 +49,7 @@ const RUN: api.WorkflowRun = {
   updated_at: "2026-12-29T10:00:00Z",
   records: [],
 };
-const PREPARED: api.PreparedRun = { version: 7, problem: null, servers: [], models: [] };
+const PREPARED: api.PreparedRun = { version: 7, problem: null, servers: [], models: [], changes_project: [] };
 const ISSUES = { name: "issues", command: "npx", args: ["issue server", "--all"], env: ["ISSUE_TOKEN"] };
 
 beforeEach(() => {
@@ -128,6 +129,62 @@ test("new MCP servers are shown and need a yes", async () => {
   await user.click(screen.getByLabelText("I allow these MCP servers"));
   await user.click(start);
   expect(vi.mocked(api.startRun).mock.calls[0]![0].allowed).toEqual([ISSUES]);
+});
+
+test("a folder without Git is fine, and agents that change the project are named", async () => {
+  vi.mocked(api.listWorktrees).mockResolvedValue({ worktrees: [], problem: "This is no Git repository." });
+  vi.mocked(api.prepareRun).mockResolvedValue({ ...PREPARED, changes_project: ["Assistant", "Planner"] });
+  showStart();
+  expect(await screen.findByText("Assistant, Planner may change “Online” on the server")).toBeTruthy();
+  expect(await screen.findByText(/work right in this folder/)).toBeTruthy();
+  expect(screen.queryByRole("checkbox")).toBeNull();
+  await user.click(await startButton());
+  expect(vi.mocked(api.startRun).mock.calls[0]![0].ownWorktree).toBe(false);
+});
+
+const asks = (tool: string, input: unknown): api.Permission => ({
+  id: 1,
+  title: `Tool call: project/${tool}`,
+  kind: "other",
+  input: input as never,
+  content: null,
+  options: [
+    { optionId: "allow_once", name: "Allow", kind: "allow_once" },
+    { optionId: "reject_once", name: "Reject", kind: "reject_once" },
+  ],
+});
+
+test("what an agent wants to create is listed", async () => {
+  const items = [
+    { title: "Sign in", description: "With a password\nor a key", milestone: "Beta" },
+    { title: "Broken\u202elink", kind: "bug", lane: "ready" },
+  ];
+  render(<Question permission={asks("create_items", { board: "Web", items })} onDecide={vi.fn()} />);
+  expect(screen.getByText("Create 2 work items on “Web”")).toBeTruthy();
+  const [first, second] = within(screen.getByRole("list", { name: "What is created" })).getAllByRole("listitem");
+  expect(first!.textContent).toContain("User storyBetaWith a password\nor a key");
+  expect(second!.textContent).toContain("BugReady");
+  expect(second!.textContent).not.toContain("\u202e");
+  cleanup();
+
+  const milestones = [{ name: "Beta", due: "2027-03-31" }, { name: "Launch" }];
+  render(<Question permission={asks("create_milestones", { milestones })} onDecide={vi.fn()} />);
+  expect(screen.getByText("Create 2 milestones")).toBeTruthy();
+  expect(screen.getByRole("list").textContent).toContain("Beta2027-03-31LaunchNo date");
+  cleanup();
+  render(<Question permission={asks("create_board", { name: "Web" })} onDecide={vi.fn()} />);
+  expect(screen.getByText("Create the board “Web”")).toBeTruthy();
+});
+
+test.each([
+  { board: "Web", items: [{ title: "One", hidden: "x" }] },
+  { board: "Web", items: [{ title: "One" }], more: 1 },
+  { board: "Web", items: [{ title: "One", kind: "wish" }] },
+  { board: "Web", items: '[{"title":"One"}]' },
+])("what has another form is shown as it is: %j", (input) => {
+  render(<Question permission={asks("create_items", input)} onDecide={vi.fn()} />);
+  expect(screen.queryByRole("list")).toBeNull();
+  expect(screen.getByText(/One/).textContent).toContain("items");
 });
 
 test("models that the user does not have are named and replaced", async () => {

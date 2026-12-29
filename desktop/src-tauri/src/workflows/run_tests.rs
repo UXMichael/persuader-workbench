@@ -129,9 +129,12 @@ impl Setting {
     }
 
     fn begin(&self, plan: Plan) -> Arc<Run> {
-        self.runs.begin(self.start(), plan, me()).unwrap()
+        self.runs.begin(self.start(), plan, PROJECT, me()).unwrap()
     }
 }
+
+/// The project of the workflow.
+const PROJECT: Uuid = Uuid::from_u128(6);
 
 fn me() -> Me {
     Me {
@@ -278,7 +281,12 @@ async fn a_run_in_a_worktree_of_its_own() {
         ..setting.start()
     };
     let plan = plan_of(vec![agent("A")], "start>a", None);
-    assert!(setting.runs.begin(start(), plan.clone(), me()).is_err());
+    assert!(
+        setting
+            .runs
+            .begin(start(), plan.clone(), PROJECT, me())
+            .is_err()
+    );
     for args in [
         &["init", "--quiet"][..],
         &[
@@ -295,7 +303,11 @@ async fn a_run_in_a_worktree_of_its_own() {
     ] {
         worktrees::git(&app, args).unwrap();
     }
-    let kept = setting.runs.begin(start(), plan, me()).unwrap().kept();
+    let kept = setting
+        .runs
+        .begin(start(), plan, PROJECT, me())
+        .unwrap()
+        .kept();
     assert!(kept.folder.is_dir() && kept.folder != app);
     assert_eq!(kept.worktree.as_deref(), Some(kept.folder.as_path()));
 }
@@ -318,7 +330,7 @@ fn servers_run_only_as_the_user_has_allowed_them() {
     let plan = |command| plan_of(vec![agent("A")], "start>a", Some(server(command)));
     let error = setting
         .runs
-        .begin(setting.start(), plan("npx"), me())
+        .begin(setting.start(), plan("npx"), PROJECT, me())
         .err()
         .unwrap();
     assert!(
@@ -332,21 +344,29 @@ fn servers_run_only_as_the_user_has_allowed_them() {
         allowed: vec![server("other")],
         ..setting.start()
     };
-    assert!(setting.runs.begin(start, plan("npx"), me()).is_err());
+    assert!(
+        setting
+            .runs
+            .begin(start, plan("npx"), PROJECT, me())
+            .is_err()
+    );
     let start = Start {
         allowed: vec![server("npx")],
         ..setting.start()
     };
-    setting.runs.begin(start, plan("npx"), me()).unwrap();
+    setting
+        .runs
+        .begin(start, plan("npx"), PROJECT, me())
+        .unwrap();
     // It is remembered, until the definition changes.
     setting
         .runs
-        .begin(setting.start(), plan("npx"), me())
+        .begin(setting.start(), plan("npx"), PROJECT, me())
         .unwrap();
     assert!(
         setting
             .runs
-            .begin(setting.start(), plan("npx2"), me())
+            .begin(setting.start(), plan("npx2"), PROJECT, me())
             .is_err()
     );
 
@@ -355,6 +375,65 @@ fn servers_run_only_as_the_user_has_allowed_them() {
     assert_eq!(shown.servers.len(), 1);
     assert!(shown.servers[0].allowed && shown.servers[0].missing == ["TOKEN"]);
     assert_eq!((shown.problem, shown.models.len()), (None, 1));
+    assert!(shown.changes_project.is_empty());
+}
+
+#[tokio::test]
+async fn the_user_hears_which_agents_may_change_the_project() {
+    let setting = setting();
+    let mut plan = plan_of(vec![agent("Plan")], "start>plan", None);
+    let access = |plan: &mut Plan, access| {
+        let agent = plan.agents.values_mut().next().unwrap();
+        agent.definition.project = access;
+        agent.clone()
+    };
+    let reader = access(&mut plan, ProjectAccess::Read);
+    assert!(
+        prepared(&plan, 1, &BTreeSet::new(), |_| true)
+            .changes_project
+            .is_empty()
+    );
+    let mut writer = access(&mut plan, ProjectAccess::Write);
+    assert_eq!(
+        prepared(&plan, 1, &BTreeSet::new(), |_| true)
+            .changes_project
+            .len(),
+        1
+    );
+
+    // Nothing is asked for before an agent works, and without access not even then.
+    let mut kept = setting.begin(plan).kept();
+    assert_eq!(kept.project, Some(PROJECT));
+    assert!(
+        project_of(
+            &kept,
+            &Named {
+                name: "X".into(),
+                definition: Agent::default()
+            },
+            false
+        )
+        .await
+        .unwrap()
+        .is_none()
+    );
+    // A run of an earlier version.
+    kept.project = None;
+    let error = project_of(&kept, &reader, false).await.err().unwrap();
+    assert!(error.to_string().contains("before its agents"), "{error}");
+    let transport = Transport::Http {
+        url: "https://x.example".into(),
+        token_env: None,
+    };
+    writer.definition.servers = vec![McpServer {
+        name: "project".into(),
+        transport,
+    }];
+    let error = project_of(&kept, &writer, false).await.err().unwrap();
+    assert!(
+        error.to_string().contains("has the name `project`"),
+        "{error}"
+    );
 }
 
 #[test]

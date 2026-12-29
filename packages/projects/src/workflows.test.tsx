@@ -255,3 +255,62 @@ test("an agent that a workflow uses stays, and the page says where", async () =>
   await answer("Delete agent");
   expect(await screen.findByText("Still used in: Build a feature. Remove it there first.")).toBeTruthy();
 });
+
+test("an agent gets access to the project, which then needs the name of the server", async () => {
+  const { changes } = open("/projects/x1");
+  await user.click(await screen.findByRole("button", { name: "New agent" }));
+  await user.type(screen.getByLabelText("Name"), "Planner 2");
+  await user.type(screen.getByLabelText("Role"), "You plan.");
+  await user.click(button("Reads and changes"));
+  await user.click(button("Add MCP server"));
+  await user.type(screen.getByLabelText("Name of the server"), "project");
+  await user.type(screen.getByLabelText("Command"), "npx");
+  await user.click(button("Save"));
+  expect(screen.getByText(/is the name of the access to the project/)).toBeTruthy();
+  await user.click(button("No access"));
+  await user.click(button("Save"));
+  await waitFor(() => expect(changes()).toHaveLength(1));
+  expect(changes()[0]![1]).not.toHaveProperty("definition.project");
+});
+
+test("the planner comes with its agents, under names that are free", async () => {
+  let id = 0;
+  const agents = "POST /api/v1/projects/x1/agents";
+  const { visited, changes } = open("/projects/x1", {
+    [agents]: () => ({ status: 201, body: { id: `new${++id}` } }),
+    "GET /api/v1/projects/x1/workflows": () => ({
+      body: { ...WORKFLOWS, agents: [{ ...WORKFLOWS.agents[0]!, name: "project planner" }] },
+    }),
+  });
+  await user.click(await screen.findByRole("button", { name: "New workflow" }));
+  await user.click(button("Project planner"));
+  expect(screen.getByLabelText("Name")).toHaveProperty("value", "Project planner");
+  await user.click(button("Save"));
+  await waitFor(() => expect(visited).toEqual(["/workflows/x1"]));
+  const [planner, assistant, workflow] = changes();
+  expect(planner).toMatchObject([agents, { name: "Project planner 2", definition: { mode: "ask", project: "read" } }]);
+  expect(assistant).toMatchObject([agents, { name: "Project assistant", definition: { project: "write" } }]);
+  const { definition } = workflow![1] as { definition: Definition };
+  expect(problemsOf(definition)).toEqual([]);
+  expect(definition.steps.map((step) => "agent" in step && step.agent)).toEqual(["new1", false, "new2"]);
+  expect(placeholders(definition.steps[0]!.task)).toEqual(["input", "Plan"]);
+  // The plan is there where the user decides about it.
+  expect(placeholders(definition.steps[1]!.task)).toEqual(["Plan"]);
+  expect(placeholders(definition.steps[2]!.task)).toEqual(["Plan"]);
+});
+
+test("a template that fails leaves no agents, and an older server offers none", async () => {
+  const { changes } = open("/projects/x1", {
+    "POST /api/v1/projects/x1/workflows": () => ({ status: 409, body: { error: "name_taken" } }),
+  });
+  await user.click(await screen.findByRole("button", { name: "New workflow" }));
+  await user.click(button("Project planner"));
+  await user.click(button("Save"));
+  await waitFor(() => expect(changes().filter(([key]) => key.startsWith("DELETE"))).toHaveLength(2));
+  cleanup();
+  open("/projects/x1", {
+    "GET /api/v1/projects/x1/workflows": () => ({ body: { ...WORKFLOWS, project_access: undefined } }),
+  });
+  await user.click(await screen.findByRole("button", { name: "New workflow" }));
+  expect(screen.queryByRole("button", { name: "Project planner" })).toBeNull();
+});

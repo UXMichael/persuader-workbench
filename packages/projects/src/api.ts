@@ -223,17 +223,37 @@ export interface Board extends Named {
   revision?: number;
 }
 
+/** What is to be reached in a project by when. */
+export interface Milestone extends Named {
+  description: string;
+  /** A day as in `2027-03-31`, without a time zone. */
+  due: string | null;
+  reached_at: string | null;
+  version: number;
+}
+
+export interface MilestoneDraft {
+  name: string;
+  description: string;
+  due: string | null;
+  reached: boolean;
+}
+
 export interface Project extends Named {
   description: string;
   version: number;
   updated_at: string;
   teams: ProjectTeam[];
   boards: (Board & { open: number; done: number })[];
+  /** In the order in which they are due. Servers before version 0.21 have none. */
+  milestones?: (Milestone & { open: number; done: number })[];
   parent: Parent | null;
   status: Status;
   phase: Phase;
   priority: number | null;
   manage: boolean;
+  /** Whether the user may change its milestones, workflows and work items. */
+  work?: boolean;
   can_delete: boolean;
 }
 
@@ -258,6 +278,8 @@ export interface ItemDraft {
   title: string;
   description: string;
   assignee_id: string | null;
+  /** Servers before version 0.21 do not send it. */
+  milestone_id?: string | null;
 }
 
 export interface WorkItem extends ItemDraft {
@@ -279,6 +301,8 @@ export interface OpenBoard extends Board {
   roles: RoleHolder[];
   /** In their order, all lanes together. */
   items: WorkItem[];
+  /** Those of the project. */
+  milestones?: Milestone[];
   manage: boolean;
   /** Whether the user may change the work items. */
   work: boolean;
@@ -403,6 +427,12 @@ export function createApi(call: Call) {
     updateProject: (id: string, version: number, draft: ProjectDraft) =>
       call<null>("PUT", `${v1}/projects/${id}`, { ...draft, version }),
     deleteProject: (id: string) => call<null>("DELETE", `${v1}/projects/${id}`),
+
+    createMilestone: (project: string, draft: MilestoneDraft) =>
+      call<{ id: string }>("POST", `${v1}/projects/${project}/milestones`, draft),
+    updateMilestone: (id: string, version: number, draft: MilestoneDraft) =>
+      call<null>("PUT", `${v1}/milestones/${id}`, { ...draft, version }),
+    deleteMilestone: (id: string) => call<null>("DELETE", `${v1}/milestones/${id}`),
 
     getBoard: (id: string) => call<OpenBoard>("GET", `${v1}/boards/${id}`),
     createBoard: (project: string, draft: BoardDraft) =>

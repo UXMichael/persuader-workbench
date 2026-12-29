@@ -455,7 +455,8 @@ function Editor({ page, onChanged }: { page: Page; onChanged: () => void }) {
             <AgentForm
               project={project.id}
               agent={all.agents.find((agent) => agent.id === agentSide.agent) ?? null}
-              models={modelsOf(all.agents)}
+              projectAccess={!!all.project_access}
+            models={modelsOf(all.agents)}
               onDone={(agent) => {
                 // A new one is for the step that asked for it.
                 if (!agentSide.agent) {

@@ -130,6 +130,10 @@ missing is in [the plan](../docs/gui-implementation-plan.md).
   agents, decisions, approvals and other workflows, and the lines between them. "Start" runs one on this computer
   (`src/workflows.tsx`, `src-tauri/src/workflows/`), in a workspace with its config and your approval rules:
   - Each step is an agent of its own, which gets the role, the task and the results of the steps before it as its first message.
+  - An agent can get access to the project: it reads boards, work items and milestones, or also creates and changes them,
+    after asking you (`src-tauri/src/workflows/tools.rs`). It cannot delete, and only you move an item to Done. "Project
+    planner" is a workflow to begin with: one agent proposes milestones and stories, you approve, another creates them.
+  - The folder needs no Git. With Git, a run can work in a worktree of its own.
   - MCP servers of a workflow run only after you have allowed exactly their definition. It names environment variables,
     never their values. Its agents ask before they edit, run or call something, just like in a chat.
   - Steps next to each other work at the same time. Those that edit files get a Git worktree each if the folder is

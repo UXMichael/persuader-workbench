@@ -14,6 +14,7 @@ import {
   MountainIcon,
   PeopleIcon,
   PersonIcon,
+  TargetIcon,
   type KindMark,
 } from "@uxmichael/glut";
 import type { Kind } from "./api.ts";
@@ -24,6 +25,7 @@ export const MARKS = {
   // The same family as the portfolios, which it belongs to.
   programme: { accent: "violet", icon: <BranchesIcon /> },
   project: { accent: "blue", icon: <FlagIcon /> },
+  milestone: { accent: "blue", icon: <TargetIcon />, round: true },
   board: { accent: "petrol", icon: <BoardIcon /> },
   team: { accent: "magenta", icon: <PeopleIcon />, round: true },
   document: { accent: "slate", icon: <BookIcon /> },

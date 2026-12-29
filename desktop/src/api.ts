@@ -815,6 +815,8 @@ export interface PreparedRun {
     missing: string[];
   }[];
   models: string[];
+  /** The names of the agents that may create and change boards, work items and milestones. */
+  changes_project: string[];
 }
 
 export interface RunStart {

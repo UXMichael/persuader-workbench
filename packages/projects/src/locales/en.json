@@ -143,6 +143,27 @@
     "gone": "Somebody has deleted this work item.",
     "commentsTitle": "Comments"
   },
+  "milestones": {
+    "title": "Milestones",
+    "subtitle": "What the project wants to reach by when.",
+    "one": "Milestone",
+    "new": "New milestone",
+    "none": "This project has no milestones yet.",
+    "noneChosen": "No milestone",
+    "until": "{{name}}, by {{day}}",
+    "noDue": "No date",
+    "due": "Date",
+    "dueHint": "Can stay empty until one is certain.",
+    "descriptionExample": "How can you tell that it is reached?",
+    "reached": "Reached",
+    "late": "Overdue",
+    "next": "Next",
+    "isReached": "This milestone is reached",
+    "editTitle": "Milestone “{{name}}”",
+    "deleteAction": "Delete milestone",
+    "deleteQuestion": "Delete the milestone “{{name}}”?",
+    "deleteNote": "Its work items stay, without a milestone then."
+  },
   "units": {
     "title": "Portfolios",
     "subtitle": "Which programmes and projects there are, how far they are and who decides about them, following PM².",
@@ -572,7 +593,43 @@
     "urlBad": "An address that begins with https:// or http://.",
     "tokenEnv": "Variable with the token",
     "tokenEnvHint": "Only the name of the environment variable, never the token itself.",
-    "commandMissing": "The command is missing."
+    "commandMissing": "The command is missing.",
+    "project": "Project",
+    "access": {
+      "none": "No access",
+      "read": "Reads",
+      "write": "Reads and changes"
+    },
+    "accessHint": {
+      "none": "The agent does not see the boards, work items and milestones of the project.",
+      "read": "The agent sees the boards, work items and milestones of the project.",
+      "write": "The agent also creates and changes boards, work items and milestones. The workbench asks before. It can neither delete nor move to Done."
+    },
+    "accessBadge": {
+      "read": "Reads the project",
+      "write": "Changes the project"
+    },
+    "serverNameProject": "“project” is the name of the access to the project. Choose another one."
+  },
+  "template": {
+    "title": "Begin with",
+    "empty": "Empty",
+    "planner": "Project planner",
+    "about": {
+      "empty": "You draw the workflow yourself.",
+      "planner": "One agent proposes milestones and first stories. Once you agree, a second one creates them, with a board if there is none yet. You can change both afterwards."
+    },
+    "plannerAbout": "Proposes milestones and stories",
+    "assistant": "Project assistant",
+    "assistantAbout": "Creates in the project what is decided",
+    "plannerRole": "You plan projects. You split an undertaking into few milestones and into small stories that are each useful on their own. What you do not know you name as an open question instead of making it up. You change nothing, you only propose.",
+    "assistantRole": "You look after the boards of a project. You create exactly what is decided and add nothing of your own.",
+    "plan": "Plan",
+    "approval": "Check the plan",
+    "create": "Create",
+    "planTask": "Propose milestones and the first stories for this undertaking:\n\n{{input}}\n\nFirst look at what the project already has, and propose nothing twice. Answer in this order:\n1. Milestones: name, date (only if there is a reason for it) and how one can tell that it is reached.\n2. Stories, twelve at most: title, two to four sentences of description with acceptance criteria, and the milestone it belongs to.\n3. Open questions.\n\nYour last proposal, if there is one already:\n\n{{plan}}\n\nIf it was returned, revise it according to the remarks and give the whole of it again.",
+    "approvalTask": "Shall these milestones and stories be created? If something should be different, return the plan with a remark.\n\n{{plan}}",
+    "createTask": "Create this approved plan in the project:\n\n{{plan}}\n\n1. If the project has no board yet, create one with a fitting name.\n2. Create the milestones, all of them in one call.\n3. Create the stories in the lane Backlog, all of them in one call and each with its milestone.\n\nDo not create again what already exists. At the end say briefly what you have created and what not."
   },
   "runs": {
     "none": "No runs yet.",

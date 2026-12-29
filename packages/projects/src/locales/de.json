@@ -143,6 +143,27 @@
     "gone": "Jemand hat dieses Workitem gelöscht.",
     "commentsTitle": "Kommentare"
   },
+  "milestones": {
+    "title": "Meilensteine",
+    "subtitle": "Was das Projekt bis wann erreichen will.",
+    "one": "Meilenstein",
+    "new": "Neuer Meilenstein",
+    "none": "Dieses Projekt hat noch keine Meilensteine.",
+    "noneChosen": "Kein Meilenstein",
+    "until": "{{name}}, bis {{day}}",
+    "noDue": "Ohne Termin",
+    "due": "Termin",
+    "dueHint": "Kann leer bleiben, solange noch keiner feststeht.",
+    "descriptionExample": "Woran erkennt man, dass er erreicht ist?",
+    "reached": "Erreicht",
+    "late": "Überfällig",
+    "next": "Als Nächstes",
+    "isReached": "Dieser Meilenstein ist erreicht",
+    "editTitle": "Meilenstein „{{name}}“",
+    "deleteAction": "Meilenstein löschen",
+    "deleteQuestion": "Meilenstein „{{name}}“ löschen?",
+    "deleteNote": "Seine Workitems bleiben, dann ohne Meilenstein."
+  },
   "units": {
     "title": "Portfolios",
     "subtitle": "Welche Programme und Projekte es gibt, wie weit sie sind und wer über sie entscheidet, nach PM².",
@@ -572,7 +593,43 @@
     "urlBad": "Eine Adresse, die mit https:// oder http:// beginnt.",
     "tokenEnv": "Variable mit dem Token",
     "tokenEnvHint": "Nur der Name der Umgebungsvariable, niemals das Token selbst.",
-    "commandMissing": "Der Befehl fehlt."
+    "commandMissing": "Der Befehl fehlt.",
+    "project": "Projekt",
+    "access": {
+      "none": "Kein Zugriff",
+      "read": "Liest",
+      "write": "Liest und ändert"
+    },
+    "accessHint": {
+      "none": "Der Agent sieht Boards, Workitems und Meilensteine des Projekts nicht.",
+      "read": "Der Agent sieht Boards, Workitems und Meilensteine des Projekts.",
+      "write": "Der Agent legt auch Boards, Workitems und Meilensteine an und ändert sie. Die Workbench fragt vorher. Löschen und auf Done schieben kann er nicht."
+    },
+    "accessBadge": {
+      "read": "Liest das Projekt",
+      "write": "Ändert das Projekt"
+    },
+    "serverNameProject": "„project“ ist der Name des Zugangs zum Projekt. Wähle einen anderen."
+  },
+  "template": {
+    "title": "Beginnen mit",
+    "empty": "Leer",
+    "planner": "Projektplaner",
+    "about": {
+      "empty": "Du zeichnest den Ablauf selbst.",
+      "planner": "Ein Agent schlägt Meilensteine und erste Stories vor. Wenn du zustimmst, legt ein zweiter sie an, samt Board, falls es noch keines gibt. Beide kannst du danach ändern."
+    },
+    "plannerAbout": "Schlägt Meilensteine und Stories vor",
+    "assistant": "Projektassistent",
+    "assistantAbout": "Legt im Projekt an, was beschlossen ist",
+    "plannerRole": "Du planst Projekte. Du zerlegst ein Vorhaben in wenige Meilensteine und in kleine Stories, die jede für sich einen Nutzen haben. Was du nicht weißt, nennst du als offene Frage, statt es zu erfinden. Du änderst nichts, du schlägst nur vor.",
+    "assistantRole": "Du pflegst die Boards eines Projekts. Du legst genau das an, was beschlossen ist, und denkst dir nichts dazu.",
+    "plan": "Plan",
+    "approval": "Plan prüfen",
+    "create": "Anlegen",
+    "planTask": "Schlage für dieses Vorhaben Meilensteine und die ersten Stories vor:\n\n{{input}}\n\nSchau zuerst, was es im Projekt schon gibt, und schlage nichts doppelt vor. Beantworte in dieser Reihenfolge:\n1. Meilensteine: Name, Termin (nur wenn er sich begründen lässt) und woran man erkennt, dass er erreicht ist.\n2. Stories, höchstens zwölf: Titel, zwei bis vier Sätze Beschreibung mit Abnahmekriterien und der Meilenstein, zu dem sie gehört.\n3. Offene Fragen.\n\nDein letzter Vorschlag, falls es schon einen gibt:\n\n{{plan}}\n\nWurde er zurückgegeben, überarbeite ihn nach den Anmerkungen und gib ihn wieder vollständig aus.",
+    "approvalTask": "Sollen diese Meilensteine und Stories angelegt werden? Wenn etwas anders sein soll, gib den Plan mit einer Anmerkung zurück.\n\n{{plan}}",
+    "createTask": "Lege diesen freigegebenen Plan im Projekt an:\n\n{{plan}}\n\n1. Hat das Projekt noch kein Board, lege eines mit einem passenden Namen an.\n2. Lege die Meilensteine an, alle zusammen in einem Aufruf.\n3. Lege die Stories in der Lane Backlog an, alle zusammen in einem Aufruf und jede mit ihrem Meilenstein.\n\nWas es schon gibt, legst du nicht noch einmal an. Nenne am Ende kurz, was du angelegt hast und was nicht."
   },
   "runs": {
     "none": "Noch kein Durchlauf.",

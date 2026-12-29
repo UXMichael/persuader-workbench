@@ -8,6 +8,7 @@ import {
   cancelRun,
   chooseFolder,
   decideRun,
+  listWorktrees,
   pauseRun,
   prepareRun,
   resumeRun,
@@ -191,6 +192,17 @@ function StartForm({ workflow, onStarted }: { workflow: OpenWorkflow; onStarted:
     return own?.server === server && own.project === workflow.project.id;
   });
   const [workspace, setWorkspace] = useState(assigned[0] ?? "");
+  // A folder without Git is fine, too; then the agents work right in it.
+  const [splittable, setSplittable] = useState(true);
+  useEffect(() => {
+    if (workspace === "") return;
+    let isCurrent = true;
+    listWorktrees(workspace).then(
+      (found) => isCurrent && setSplittable(!found?.problem),
+      () => isCurrent && setSplittable(false),
+    );
+    return () => void (isCurrent = false);
+  }, [workspace]);
   const folders = [...new Set([...assigned, ...projects, workspace])].filter((path) => path !== "");
 
   const prepare = useCallback(() => {
@@ -242,7 +254,7 @@ function StartForm({ workflow, onStarted }: { workflow: OpenWorkflow; onStarted:
         version: workflow.version,
         workspace,
         task,
-        ownWorktree,
+        ownWorktree: ownWorktree && splittable,
         replaced: missingModels,
         allowed: allowed ? unknown.map((entry) => entry.server) : [],
       });
@@ -289,18 +301,34 @@ function StartForm({ workflow, onStarted }: { workflow: OpenWorkflow; onStarted:
           </Select>
         )}
       </Field>
-      <div className="p-stack p-stack--close">
-        <Checkbox
-          checked={ownWorktree}
-          aria-describedby={hint}
-          onChange={({ target }) => setOwnWorktree(target.checked)}
+      {splittable ? (
+        <div className="p-stack p-stack--close">
+          <Checkbox
+            checked={ownWorktree}
+            aria-describedby={hint}
+            onChange={({ target }) => setOwnWorktree(target.checked)}
+          >
+            {t("workflows:ownWorktree")}
+          </Checkbox>
+          <p className="p-muted" id={hint}>
+            {t("workflows:ownWorktreeHint")}
+          </p>
+        </div>
+      ) : (
+        <p className="p-muted">{t("workflows:noWorktree")}</p>
+      )}
+      {prepared.changes_project.length > 0 && (
+        <Notice
+          kind="info"
+          title={t("workflows:changesProject", {
+            count: prepared.changes_project.length,
+            agents: prepared.changes_project.join(", "),
+            project: workflow.project.name,
+          })}
         >
-          {t("workflows:ownWorktree")}
-        </Checkbox>
-        <p className="p-muted" id={hint}>
-          {t("workflows:ownWorktreeHint")}
-        </p>
-      </div>
+          {t("workflows:changesProjectHint")}
+        </Notice>
+      )}
       {missingModels.length > 0 && (
         <Notice
           kind="warn"

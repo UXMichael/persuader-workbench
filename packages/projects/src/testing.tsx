@@ -11,6 +11,7 @@ import {
   type Me,
   type Member,
   type OpenBoard,
+  type Milestone,
   type Overview,
   type Phase,
   type Project,
@@ -206,6 +207,24 @@ export const HANDBOOK: DocumentPage = {
   can_approve: true,
 };
 
+const milestone = (values: Pick<Milestone, "id" | "name"> & Partial<Milestone>): Milestone => ({
+  description: "",
+  due: null,
+  reached_at: null,
+  version: 1,
+  ...values,
+});
+const MILESTONES = [
+  milestone({ id: "m1", name: "Concept approved", due: "2026-11-30", reached_at: DATE }),
+  milestone({
+    id: "m2",
+    name: "First application online",
+    description: "A resident can apply for a certificate from start to end",
+    due: "2099-03-31",
+  }),
+  milestone({ id: "m3", name: "All offices", description: "Every office works with it" }),
+];
+
 export const PROJECT_ANSWER: Project = {
   ...PROJECT,
   updated_at: DATE,
@@ -214,7 +233,9 @@ export const PROJECT_ANSWER: Project = {
     { id: "b1", name: "Application form", project_id: PROJECT.id, team_id: TEAM.id, version: 1, open: 4, done: 5 },
     { id: "b2", name: "Operations", project_id: PROJECT.id, team_id: null, version: 1, open: 3, done: 0 },
   ],
+  milestones: MILESTONES.map((milestone, index) => ({ ...milestone, open: [0, 4, 0][index]!, done: [3, 2, 0][index]! })),
   manage: true,
+  work: true,
   can_delete: true,
 };
 
@@ -243,11 +264,12 @@ export const BOARD: OpenBoard = {
   teams: [{ id: TEAM.id, name: TEAM.name, members }],
   roles: PROJECT_DETAILS.roles,
   items: [
-    item(1, "Save a draft", { kind: "user_story", comments: 2 }),
+    item(1, "Save a draft", { kind: "user_story", comments: 2, milestone_id: "m2" }),
     item(2, "Upload a certificate", { lane: "ready", assignee_id: ADA.id, assignee: ADA.name }),
     item(3, "Date is wrong in Safari", { lane: "in_progress", kind: "bug", assignee_id: EVE.id, assignee: EVE.name }),
     item(4, "Texts in plain language", { lane: "done" }),
   ],
+  milestones: MILESTONES,
   manage: true,
   work: true,
 };

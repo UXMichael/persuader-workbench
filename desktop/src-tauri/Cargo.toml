@@ -1,6 +1,6 @@
 [package]
 name = "persuader-desktop"
-version = "0.30.0"
+version = "0.31.0"
 edition = "2024"
 description = "persuader workbench: the desktop app for persuader"
 license = "Apache-2.0"
@@ -14,25 +14,28 @@ tauri-build = { version = "2", features = [] }
 # Moves a workflow along its lines, see src/workflows/engine.rs. Pinned: branches, joins and loops must stay as tested.
 adk-graph = { version = "=3.1.0", default-features = false }
 anyhow = "1"
+# Serves an agent of a workflow the tools for its project, see src/workflows/tools.rs.
+axum = { version = "0.8", default-features = false, features = ["http1", "tokio"] }
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
 # The provider list and the model lists of the settings; same version as in core/Cargo.lock.
 liter-llm = "3"
 # The sign-in at persuader-servers and their requests. Pinned, so that an update is a decision.
-persuader-client = { git = "https://github.com/UXMichael/persuader-server", rev = "3d7360e116c19cc5d9959875930c6fffb04a8b33" }
+persuader-client = { git = "https://github.com/UXMichael/persuader-server", rev = "67f55eafad4924922e332b569a55746d459dbd7b" }
 # The format of workflows; the server checks with the same crate. Keep both at the same commit.
-persuader-workflows = { git = "https://github.com/UXMichael/persuader-server", rev = "3d7360e116c19cc5d9959875930c6fffb04a8b33" }
+persuader-workflows = { git = "https://github.com/UXMichael/persuader-server", rev = "67f55eafad4924922e332b569a55746d459dbd7b" }
 persuader-boards = { path = "../../core/crates/persuader-boards" }
 persuader-config = { path = "../../core/crates/persuader-config" }
 persuader-extensions = { path = "../../core/crates/persuader-extensions" }
 persuader-models = { path = "../../core/crates/persuader-models" }
 # The terminal of a task: a pseudo terminal on every system (ConPTY on Windows).
 portable-pty = "0.9"
+rmcp = { version = "3.17", default-features = false, features = ["server", "transport-streamable-http-server"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tauri = { version = "2", features = [] }
 tauri-plugin-dialog = "2"
 tauri-plugin-opener = "2"
-tokio = { version = "1", features = ["io-util", "macros", "process", "rt", "sync", "time"] }
+tokio = { version = "1", features = ["io-util", "macros", "net", "process", "rt", "sync", "time"] }
 uuid = { version = "1", features = ["serde", "v4"] }
 which = "8"
 

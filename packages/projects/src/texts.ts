@@ -34,6 +34,15 @@ export function useTexts(): Translate {
   return useCallback((key, values) => String(texts.getFixedT(language)(key as never, values as never)), [language]);
 }
 
+/** Words a day such as `2027-03-31`, which is the same everywhere. */
+export function useDays(): (day: string) => string {
+  const language = useContext(LanguageContext);
+  return useCallback(
+    (day) => new Intl.DateTimeFormat(language, { dateStyle: "medium", timeZone: "UTC" }).format(new Date(day)),
+    [language],
+  );
+}
+
 export function useDates(): (value: string) => string {
   const language = useContext(LanguageContext);
   return useCallback(

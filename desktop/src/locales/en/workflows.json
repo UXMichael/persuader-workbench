@@ -27,5 +27,18 @@
   "failed": "This did not work.",
   "tool": "At work: {{tool}}",
   "thinking": "The agent is thinking …",
-  "needsYou": "Check workflow"
+  "needsYou": "Check workflow",
+  "noWorktree": "The agents work right in this folder. A separate Git worktree is not possible here, but the workflow does not need one.",
+  "changesProject_one": "{{agents}} may change “{{project}}” on the server",
+  "changesProject_other": "{{agents}} may change “{{project}}” on the server",
+  "changesProjectHint": "This is about boards, work items and milestones. You are asked before each change, unless your approval rules allow it.",
+  "proposal": {
+    "board": "Create the board “{{name}}”",
+    "items_one": "Create {{count}} work item on “{{board}}”",
+    "items_other": "Create {{count}} work items on “{{board}}”",
+    "milestones_one": "Create {{count}} milestone",
+    "milestones_other": "Create {{count}} milestones",
+    "list": "What is created",
+    "noDue": "No date"
+  }
 }
