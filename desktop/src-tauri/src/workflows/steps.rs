@@ -106,6 +106,30 @@ fn is_notice(text: &str) -> bool {
     text.starts_with("\n\n> ") && text.ends_with('\n')
 }
 
+/// The access to the project is on this computer. Where a proxy is set with a variable, the agent would send the
+/// requests for it there, with the token.
+pub fn without_proxy(mut command: Command) -> Command {
+    let set = |name: &str| {
+        std::env::var(name)
+            .ok()
+            .filter(|value| !value.trim().is_empty())
+    };
+    if ["HTTP_PROXY", "http_proxy", "ALL_PROXY", "all_proxy"]
+        .iter()
+        .any(|name| set(name).is_some())
+    {
+        let mut hosts = set("NO_PROXY").or(set("no_proxy")).unwrap_or_default();
+        hosts += if hosts.is_empty() {
+            "127.0.0.1"
+        } else {
+            ",127.0.0.1"
+        };
+        command.env("NO_PROXY", &hosts);
+        command.env("no_proxy", &hosts);
+    }
+    command
+}
+
 /// What an agent needs to work.
 pub struct Assignment<'a> {
     pub folder: &'a Path,

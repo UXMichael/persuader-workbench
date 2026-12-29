@@ -1,0 +1,99 @@
+// What an agent of a workflow wants to create in its project, worded for the question to the user. The tools are in
+// src-tauri/src/workflows/tools.rs. Whatever does not have exactly their form is shown as it is, so nothing is left out.
+import { Badge, Entry, EntryList } from "@uxmichael/glut";
+import { ITEM_MARKS, MARKS } from "@uxmichael/persuader-projects";
+import type { ReactNode } from "react";
+import type { Permission } from "./api";
+import { visible, visibleFile } from "./chat";
+import { isObject, type Json } from "./config";
+import { useTexts } from "./i18n";
+
+const LANES = ["backlog", "ready", "in_progress", "review"] as const;
+type Lane = (typeof LANES)[number];
+type ItemKind = keyof typeof ITEM_MARKS;
+
+/** The texts of an object that has no other values and only these keys, or null. */
+function textsOf<K extends string>(value: Json, keys: readonly K[]): Partial<Record<K, string>> | null {
+  if (!isObject(value)) return null;
+  const isFine = Object.entries(value).every(([key, text]) => keys.includes(key as K) && typeof text === "string");
+  return isFine ? (value as Partial<Record<K, string>>) : null;
+}
+
+/** Those of a list in which each has its name; null when one is not as expected. */
+function allOf<K extends string, N extends K>(list: Json | undefined, keys: readonly K[], name: N) {
+  if (!Array.isArray(list) || list.length === 0) return null;
+  const all = list.map((entry) => textsOf(entry, keys));
+  return all.every((entry) => entry?.[name]) ? (all as (Partial<Record<K, string>> & Record<N, string>)[]) : null;
+}
+
+export interface Proposal {
+  title: string;
+  /** The whole of it, when the title does not say it all. */
+  list?: ReactNode;
+}
+
+/** Null when the question is about something else. */
+export function useProposal({ title, input }: Permission): Proposal | null {
+  const t = useTexts();
+  if (!isObject(input)) return null;
+  // As persuader words it, `src/acp/mod.rs`.
+  const tool = title.replace(/^Tool call: /, "");
+  const count = Object.keys(input).length;
+  const written = (text: string | undefined) => text && <p className="p-written">{visibleFile(text)}</p>;
+
+  if (tool === "project/create_board" && count === 1 && typeof input.name === "string") {
+    return { title: t("workflows:proposal.board", { name: visible(input.name) }) };
+  }
+  if (tool === "project/create_milestones" && count === 1) {
+    const milestones = allOf(input.milestones, ["name", "description", "due"], "name");
+    if (!milestones) return null;
+    return {
+      title: t("workflows:proposal.milestones", { count: milestones.length }),
+      list: (
+        <EntryList aria-label={t("workflows:proposal.list")}>
+          {milestones.map(({ name, description, due }, index) => (
+            <Entry
+              key={index}
+              kind={MARKS.milestone}
+              title={visible(name)}
+              badges={<Badge outline>{due ? visible(due) : t("workflows:proposal.noDue")}</Badge>}
+            >
+              {written(description)}
+            </Entry>
+          ))}
+        </EntryList>
+      ),
+    };
+  }
+  if (tool === "project/create_items" && count === 2 && typeof input.board === "string") {
+    const items = allOf(input.items, ["title", "description", "kind", "milestone", "lane"], "title");
+    const isKnown = items?.every(
+      ({ kind = "user_story", lane = "backlog" }) => Object.hasOwn(ITEM_MARKS, kind) && LANES.includes(lane as Lane),
+    );
+    if (!items || !isKnown) return null;
+    return {
+      title: t("workflows:proposal.items", { count: items.length, board: visible(input.board) }),
+      list: (
+        <EntryList aria-label={t("workflows:proposal.list")}>
+          {items.map(({ title, description, kind = "user_story", milestone, lane = "backlog" }, index) => (
+            <Entry
+              key={index}
+              kind={ITEM_MARKS[kind as ItemKind]}
+              title={visible(title)}
+              badges={
+                <>
+                  <Badge outline>{t(`boards:kind.${kind as ItemKind}`)}</Badge>
+                  {lane !== "backlog" && <Badge outline>{t(`boards:lane.${lane as Lane}`)}</Badge>}
+                  {milestone && <Badge outline>{visible(milestone)}</Badge>}
+                </>
+              }
+            >
+              {written(description)}
+            </Entry>
+          ))}
+        </EntryList>
+      ),
+    };
+  }
+  return null;
+}

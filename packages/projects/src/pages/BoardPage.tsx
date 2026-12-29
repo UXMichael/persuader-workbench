@@ -21,7 +21,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 import { KINDS, LANES, type ItemDraft, type Kind, type Lane, type OpenBoard, type WorkItem } from "../api.ts";
 import { useProjects } from "../context.tsx";
 import { useAction, useFailureText, useLoaded } from "../hooks.ts";
-import { useDates, useTexts } from "../texts.ts";
+import { useDates, useDays, useTexts } from "../texts.ts";
 import { Question } from "../parts/Question.tsx";
 import { BoardForm } from "../parts/BoardForm.tsx";
 import { ITEM_MARKS, MARKS } from "../kinds.tsx";
@@ -116,7 +116,10 @@ export function BoardPage({ id, item: first }: { id: string; item?: number }) {
     kind: <Badge kind={ITEM_MARKS[item.kind]}>{t(`boards.kind.${item.kind}`)}</Badge>,
     title: item.title,
     detail: item.assignee ?? undefined,
-    facts: item.comments > 0 ? [t("items.comments", { count: item.comments })] : [],
+    facts: [
+      ...(board.milestones ?? []).filter(({ id }) => id === item.milestone_id).map(({ name }) => name),
+      ...(item.comments > 0 ? [t("items.comments", { count: item.comments })] : []),
+    ],
   });
   const lanes = LANES.map((lane) => ({
     id: lane,
@@ -285,17 +288,19 @@ export function BoardPage({ id, item: first }: { id: string; item?: number }) {
 }
 
 const EMPTY: ItemDraft = { kind: "user_story", title: "", description: "", assignee_id: null };
-const draftOf = ({ kind, title, description, assignee_id }: ItemDraft): ItemDraft => ({
+const draftOf = ({ kind, title, description, assignee_id, milestone_id }: ItemDraft): ItemDraft => ({
   kind,
   title,
   description,
   assignee_id,
+  milestone_id,
 });
 const isSame = (one: ItemDraft, other: ItemDraft) =>
   one.kind === other.kind &&
   one.title === other.title &&
   one.description === other.description &&
-  one.assignee_id === other.assignee_id;
+  one.assignee_id === other.assignee_id &&
+  one.milestone_id === other.milestone_id;
 
 function ItemForm(props: {
   board: OpenBoard;
@@ -307,6 +312,7 @@ function ItemForm(props: {
 }) {
   const { board, item, onUnsaved, onSave } = props;
   const t = useTexts();
+  const formatDay = useDays();
   const word = useFailureText();
   const version = item?.version ?? 0;
   const [base, setBase] = useState({ version, draft: item ? draftOf(item) : EMPTY });
@@ -396,6 +402,26 @@ function ItemForm(props: {
           )}
         </Field>
       </div>
+      {!!board.milestones?.length && (
+        <Field label={t("milestones.one")} error={own("milestone_id")}>
+          {(control) => (
+            <Select
+              {...control}
+              value={draft.milestone_id ?? ""}
+              onChange={({ target }) => update({ milestone_id: target.value || null })}
+            >
+              <option value="">{t("milestones.noneChosen")}</option>
+              {board.milestones!
+                .filter(({ id, reached_at }) => !reached_at || id === draft.milestone_id)
+                .map(({ id, name, due }) => (
+                  <option key={id} value={id}>
+                    {due ? t("milestones.until", { name, day: formatDay(due) }) : name}
+                  </option>
+                ))}
+            </Select>
+          )}
+        </Field>
+      )}
       {(!item || changed) && (
         <div className="p-row p-row--end">
           <Button type="submit" variant="primary" state={saving ? "loading" : undefined}>

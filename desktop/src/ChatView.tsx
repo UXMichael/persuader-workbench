@@ -32,6 +32,7 @@ import { fromSource, useTexts, wordingOf } from "./i18n";
 import { ModelPicker, type LibraryState } from "./library";
 import { Markdown } from "./markdown";
 import { ReviewContext, ReviewedDiff, ReviewSummary, useReview } from "./review";
+import { useProposal } from "./proposals";
 import { AnswerUsage, SessionUsage } from "./usage";
 import { SidePanel, type ShowChat } from "./SidePanel";
 
@@ -162,11 +163,12 @@ export function Question(props: {
   const nameOf = (name: string) => fromSource("agent", name);
   const diffs = (content ?? []).filter((part) => part.type === "diff");
   const command = commandOf(permission);
+  const proposal = useProposal(permission);
   return (
     <Approval
       className="approval"
       label={t("chat:approval.label")}
-      title={byAgent(permission.agent, command === null ? question : t("chat:approval.runCommand"))}
+      title={byAgent(permission.agent, proposal?.title ?? (command === null ? question : t("chat:approval.runCommand")))}
       kind={t(`chat:approval.kind.${lasting ? "new" : (kind?.label ?? "tool")}`)}
       tone={kind?.tone}
       note={
@@ -198,7 +200,9 @@ export function Question(props: {
         )
       }
     >
-      {diffs.length > 0 ? (
+      {proposal ? (
+        proposal.list
+      ) : diffs.length > 0 ? (
         diffs.map(({ path, oldText, newText }) => (
           <Diff
             key={path}

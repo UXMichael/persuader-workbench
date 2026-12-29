@@ -130,11 +130,15 @@ missing is in [the plan](../docs/gui-implementation-plan.md).
 - "Teams" in the top bar and "Portfolios" and "Projects" on the dashboard show those of a persuader-server, with
   programmes and boards, after PM². These teams consist of people; those of agents are called AI Teams. You sign in in
   your browser; the token stays in `~/.persuader/servers.json`, which only the Rust side reads and which other
-  persuader tools share. These boards are separate from those on the page "Boards": agents do not work on them yet.
+  persuader tools share. These boards are separate from those on the page "Boards": of the agents only those of workflows reach them.
 - The page of a project on the server has its workflows of agents. Everybody who works in the project draws them: steps for
   agents, decisions, approvals and other workflows, and the lines between them. "Start" runs one on this computer
   (`src/workflows.tsx`, `src-tauri/src/workflows/`), in a workspace with its config and your approval rules:
   - Each step is an agent of its own, which gets the role, the task and the results of the steps before it as its first message.
+  - An agent can get access to the project: it reads boards, work items and milestones, or also creates and changes them,
+    after asking you (`src-tauri/src/workflows/tools.rs`). It cannot delete, and only you move an item to Done. "Project
+    planner" is a workflow to begin with: one agent proposes milestones and stories, you approve, another creates them.
+  - The folder needs no Git. With Git, a run can work in a worktree of its own.
   - MCP servers of a workflow run only after you have allowed exactly their definition. It names environment variables,
     never their values. Its agents ask before they edit, run or call something, just like in a chat.
   - Steps next to each other work at the same time. Those that edit files get a Git worktree each if the folder is

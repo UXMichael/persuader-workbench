@@ -21,6 +21,7 @@ import { useAction, useFailureText, useLoaded } from "../hooks.ts";
 import { MARKS } from "../kinds.tsx";
 import { useNews } from "../news.ts";
 import { BoardForm } from "../parts/BoardForm.tsx";
+import { Milestones } from "../parts/Milestones.tsx";
 import { Documents } from "../parts/Documents.tsx";
 import { History } from "../parts/History.tsx";
 import { Question } from "../parts/Question.tsx";
@@ -241,6 +242,7 @@ function ProjectParts({ project, onChanged }: { project: Project; onChanged: () 
           ))}
         </SummaryGrid>
       </Panel>
+      <Milestones project={project} onChanged={onChanged} />
       <Workflows project={project.id} />
       {projectExtra?.(project, onChanged)}
       <Panel small kind={MARKS.team} title={t("projects.teams")}>

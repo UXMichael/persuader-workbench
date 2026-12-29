@@ -17,6 +17,7 @@ const agent = (id: string, name: string, description: string, definition: Partia
 export const AGENTS: WorkflowAgent[] = [
   agent("a1", "Architect", "Plans changes before anybody writes code", { mode: "ask", model: "local/qwen3-coder" }),
   agent("a2", "Developer", "Writes code and its tests", { model: "local/qwen3-coder" }),
+  agent("a4", "Planner", "Proposes milestones and stories", { mode: "ask", project: "read" }),
   agent("a3", "Reviewer", "Looks for mistakes", {
     mode: "ask",
     servers: [{ name: "issues", command: "npx", args: ["issue-server"], env: ["ISSUE_TOKEN"] }],
@@ -62,6 +63,7 @@ const { project: _, work: __, ...SAVED } = WORKFLOW;
 export const WORKFLOWS: ProjectWorkflows = {
   project,
   work: true,
+  project_access: true,
   agents: AGENTS,
   workflows: [
     SAVED,

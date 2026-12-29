@@ -1,6 +1,6 @@
 //! Runs workflows of agents that a persuader-server keeps. `engine.rs` goes along the lines, `steps.rs` lets agents
-//! work, `places.rs` keeps those apart that change files, `run.rs` holds a run and its file. Here are the commands of
-//! the window and what goes to the server.
+//! work, `tools.rs` gives them the boards of the project, `places.rs` keeps those apart that change files, `run.rs`
+//! holds a run and its file. Here are the commands of the window and what goes to the server.
 //!
 //! A workflow comes from others: nothing of it runs before the user starts it, and its MCP servers only after the user
 //! has allowed exactly their definition. What its agents do asks as in a chat, by the user's own rules.
@@ -13,13 +13,16 @@ mod run;
 #[cfg(test)]
 mod run_tests;
 mod steps;
+mod tools;
 
 use crate::{servers, worktrees};
 use anyhow::{Context, Result, bail, ensure};
 use chrono::Utc;
 use engine::{Named, Plan};
 use persuader_client::Server;
-use persuader_workflows::{Agent, MAX_TEXT, McpServer, RunState, Transport, Workflow};
+use persuader_workflows::{
+    Agent, MAX_TEXT, McpServer, PROJECT_SERVER, ProjectAccess, RunState, Transport, Workflow,
+};
 use run::{Kept, News, Persuader, Run, Worker};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeSet, HashMap, HashSet};
@@ -200,6 +203,43 @@ async fn known(url: &Url) -> Result<Server> {
     Ok(server)
 }
 
+/// What an agent may do with the project of a run; None when it has no access.
+async fn project_of(
+    kept: &Kept,
+    agent: &Named<Agent>,
+    decides: bool,
+) -> Result<Option<tools::Project>> {
+    let access = agent.definition.project;
+    if access == ProjectAccess::None {
+        return Ok(None);
+    }
+    ensure!(
+        agent
+            .definition
+            .servers
+            .iter()
+            .all(|server| server.name != PROJECT_SERVER),
+        "an MCP server of `{}` has the name `{PROJECT_SERVER}`, which is that of the access to the project",
+        agent.name
+    );
+    let id = kept
+        .project
+        .context("the run was started before its agents could work with the project")?;
+    let server = Arc::new(known(&kept.server).await?);
+    Ok(Some(tools::Project {
+        id,
+        agent: agent.name.clone(),
+        // Who only decides where it goes on changes nothing, as with files.
+        writes: access == ProjectAccess::Write && !decides,
+        send: Arc::new(move |method, path, body| {
+            let server = Arc::clone(&server);
+            Box::pin(async move {
+                persuader_client::request(&server, method, &path, body.as_ref()).await
+            })
+        }),
+    }))
+}
+
 async fn send(kept: &Kept) -> Result<()> {
     let server = known(&kept.server).await?;
     let path = format!("/api/v1/runs/{}", kept.id);
@@ -260,8 +300,8 @@ struct InProject {
     workflows: Vec<Entry<Workflow>>,
 }
 
-/// The workflow with all it uses, and its version.
-async fn fetch(server: &Server, workflow: Uuid) -> Result<(Plan, i64)> {
+/// The workflow with all it uses, its version and its project.
+async fn fetch(server: &Server, workflow: Uuid) -> Result<(Plan, i64, Uuid)> {
     let found: Found = get(server, &format!("/api/v1/workflows/{workflow}")).await?;
     ensure!(found.work, "you may only look at this workflow");
     let all: InProject = get(
@@ -269,7 +309,8 @@ async fn fetch(server: &Server, workflow: Uuid) -> Result<(Plan, i64)> {
         &format!("/api/v1/projects/{}/workflows", found.project.id),
     )
     .await?;
-    plan(all, workflow)
+    let (plan, version) = plan(all, workflow)?;
+    Ok((plan, version, found.project.id))
 }
 
 fn plan(all: InProject, root: Uuid) -> Result<(Plan, i64)> {
@@ -371,6 +412,8 @@ pub struct Prepared {
     servers: Vec<WantedServer>,
     /// The models that its agents name.
     models: BTreeSet<String>,
+    /// The names of the agents that may create and change boards, work items and milestones.
+    changes_project: BTreeSet<String>,
 }
 
 #[derive(Debug, Serialize)]
@@ -418,6 +461,12 @@ fn prepared(
             .values()
             .filter_map(|agent| agent.definition.model.clone())
             .collect(),
+        changes_project: plan
+            .agents
+            .values()
+            .filter(|agent| agent.definition.project == ProjectAccess::Write)
+            .map(|agent| agent.name.clone())
+            .collect(),
     }
 }
 
@@ -428,7 +477,7 @@ pub async fn prepare_run(
     workflow: Uuid,
 ) -> Result<Prepared, String> {
     let prepare = async {
-        let (plan, version) = fetch(&known(&server).await?, workflow).await?;
+        let (plan, version, _) = fetch(&known(&server).await?, workflow).await?;
         let allowed = load_allowed(&runs.dirs()?.allowed)?;
         Ok(prepared(&plan, version, &allowed, |name| {
             std::env::var_os(name).is_some()
@@ -460,13 +509,13 @@ pub async fn start_run(runs: State<'_, Runs>, start: Start) -> Result<Uuid, Stri
     let runs = runs.inner().clone();
     let begin = async {
         let server = known(&start.server).await?;
-        let (plan, version) = fetch(&server, start.workflow).await?;
+        let (plan, version, project) = fetch(&server, start.workflow).await?;
         ensure!(
             version == start.version,
             "the workflow was changed meanwhile; look at it again"
         );
         let me: Me = get(&server, "/api/v1/me").await?;
-        tokio::task::spawn_blocking(move || runs.begin(start, plan, me)).await?
+        tokio::task::spawn_blocking(move || runs.begin(start, plan, project, me)).await?
     };
     let run = begin.await.map_err(text)?;
     run.go();
@@ -475,7 +524,7 @@ pub async fn start_run(runs: State<'_, Runs>, start: Start) -> Result<Uuid, Stri
 
 impl Runs {
     /// Makes the run; it does not go yet.
-    fn begin(&self, start: Start, plan: Plan, me: Me) -> Result<Arc<Run>> {
+    fn begin(&self, start: Start, plan: Plan, project: Uuid, me: Me) -> Result<Arc<Run>> {
         plan.check()?;
         crate::config::ensure_project(&start.workspace)?;
         ensure!(
@@ -502,6 +551,7 @@ impl Runs {
             server: start.server,
             user_id: me.id,
             user: me.name,
+            project: Some(project),
             workflow: start.workflow,
             version: start.version,
             plan,

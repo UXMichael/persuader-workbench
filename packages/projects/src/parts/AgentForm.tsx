@@ -4,7 +4,7 @@ import type { AgentDraft } from "../api.ts";
 import { useProjects } from "../context.tsx";
 import { useAction, useFailureText } from "../hooks.ts";
 import { useTexts, type Key } from "../texts.ts";
-import type { AgentServer, WorkflowAgent } from "../workflows.ts";
+import { PROJECT_ACCESS, PROJECT_SERVER, type AgentServer, type WorkflowAgent } from "../workflows.ts";
 import { isAtField, NameFields } from "./NameFields.tsx";
 import { Question } from "./Question.tsx";
 import { useUsedBy } from "./usedBy.ts";
@@ -47,10 +47,11 @@ const serverOf = (text: ServerText): AgentServer =>
 type ServerField = "name" | "command" | "env" | "url" | "token";
 
 /** What is wrong with a server, by its fields. */
-function faultsOf(server: ServerText, all: readonly ServerText[]): Partial<Record<ServerField, Key>> {
+function faultsOf(server: ServerText, all: readonly ServerText[], isReserved: boolean): Partial<Record<ServerField, Key>> {
   const isTaken = all.some((other) => other !== server && other.name === server.name);
   const faults: Partial<Record<ServerField, Key>> = {};
   if (!/^[A-Za-z0-9_-]{1,80}$/.test(server.name) || isTaken) faults.name = "agents.serverNameBad";
+  else if (isReserved && server.name === PROJECT_SERVER) faults.name = "agents.serverNameProject";
   if (server.kind === "address") {
     if (!/^https?:\/\/\S+$/.test(server.url.trim())) faults.url = "agents.urlBad";
     if (server.token.trim() !== "" && !isVariable(server.token.trim())) faults.token = "agents.envBad";
@@ -68,10 +69,12 @@ export function AgentForm(props: {
   agent: WorkflowAgent | null;
   /** The models of the other agents, for a page without a model library. */
   models: string[];
+  /** Whether the server knows agents that work with the project. */
+  projectAccess: boolean;
   onDone: (id: string) => void;
   onDeleted: () => void;
 }) {
-  const { project, models, onDone, onDeleted } = props;
+  const { project, models, projectAccess, onDone, onDeleted } = props;
   // The page goes on with the changes of others. Saving over them must fail instead of undoing them.
   const [agent] = useState(props.agent);
   const { api, workflows } = useProjects();
@@ -82,6 +85,7 @@ export function AgentForm(props: {
   const [description, setDescription] = useState(agent?.description ?? "");
   const [role, setRole] = useState(agent?.definition.role ?? "");
   const [mode, setMode] = useState(agent?.definition.mode ?? "code");
+  const [access, setAccess] = useState(agent?.definition.project ?? "none");
   const [model, setModel] = useState(agent?.definition.model ?? null);
   const [servers, setServers] = useState(() => (agent?.definition.servers ?? []).map(textOf));
   /** Mistakes show after the first try to save. */
@@ -90,12 +94,18 @@ export function AgentForm(props: {
   const [deleting, setDeleting] = useState(false);
   const { failure, run } = useAction();
 
+  const faults = (server: ServerText) => faultsOf(server, servers, access !== "none");
   const save = async (event: FormEvent) => {
     event.preventDefault();
     setChecked(true);
-    if (servers.some((server) => Object.keys(faultsOf(server, servers)).length > 0)) return;
+    if (servers.some((server) => Object.keys(faults(server)).length > 0)) return;
     setSaving(true);
-    const draft: AgentDraft = { name, description, definition: { role, mode, model, servers: servers.map(serverOf) } };
+    const definition = { role, mode, model, servers: servers.map(serverOf) };
+    const draft: AgentDraft = {
+      name,
+      description,
+      definition: access === "none" ? definition : { ...definition, project: access },
+    };
     const saved = await run(async () => {
       if (agent) await api.updateAgent(project, agent.id, agent.version, draft);
       onDone(agent ? agent.id : (await api.createAgent(project, draft)).id);
@@ -161,6 +171,18 @@ export function AgentForm(props: {
           onChange={setMode}
         />
       </fieldset>
+      {projectAccess && (
+        <fieldset className="p-choices">
+          <legend>{t("agents.project")}</legend>
+          <Segment
+            label={t("agents.project")}
+            options={PROJECT_ACCESS.map((value) => ({ value, label: t(`agents.access.${value}`) }))}
+            value={access}
+            onChange={setAccess}
+          />
+          <p className="p-muted">{t(`agents.accessHint.${access}`)}</p>
+        </fieldset>
+      )}
       <section className="p-stack">
         <h3 className="p-title">{t("agents.servers")}</h3>
         <p className="p-muted">{t("agents.serversHint")}</p>
@@ -168,7 +190,7 @@ export function AgentForm(props: {
           <ServerFields
             key={server.key}
             server={server}
-            faults={checked ? faultsOf(server, servers) : {}}
+            faults={checked ? faults(server) : {}}
             onChange={(values) => change(server, values)}
             onRemove={() => setServers(servers.filter((other) => other !== server))}
           />

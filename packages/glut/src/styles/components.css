@@ -711,6 +711,38 @@
   background: var(--accent-tint, var(--surface-sunken)); }
 .g-entries--cards > .g-entry > .g-entry__head :is(.g-entry__meta) { color: var(--ink); }
 
+/* ---------------------------------------------------------------- Timeline
+   Was nacheinander kommt, an einer Linie. Die Marke wiederholt nur den Zustand, den ein Badge in Worten nennt. */
+.g-timeline { container-type: inline-size; list-style: none; margin: 0; padding: 0; }
+.g-timeline__entry { --mark: var(--line-strong); position: relative; display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 0 var(--space-7);
+  padding-bottom: var(--space-5); }
+.g-timeline__entry:last-child { padding-bottom: 0; }
+.g-timeline__entry--done { --mark: var(--success); }
+.g-timeline__entry--current { --mark: var(--brand); }
+.g-timeline__entry--late { --mark: var(--danger); }
+.g-timeline__entry::before { content: ""; position: absolute; top: 5px; left: calc(104px + var(--space-7) / 2 - 7px); box-sizing: border-box; width: 14px; height: 14px;
+  border: 3px solid var(--mark); border-radius: 50%; background: var(--surface); }
+.g-timeline__entry--done::before { background: var(--mark); }
+.g-timeline__entry:not(:last-child)::after { content: ""; position: absolute; top: 23px; bottom: 0; left: calc(104px + var(--space-7) / 2 - 1px); border-left: 2px solid var(--line); }
+.g-timeline__time { font: 500 12.5px/24px var(--font-text); font-variant-numeric: tabular-nums; color: var(--ink-muted); text-align: right; }
+.g-timeline__body { display: grid; gap: var(--space-2); min-width: 0; }
+.g-timeline__head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); }
+.g-timeline__title { padding: 0; border: 0; background: none; font: 600 16px/24px var(--font-text); color: var(--ink); text-align: left; overflow-wrap: anywhere; }
+button.g-timeline__title { cursor: pointer; }
+button.g-timeline__title:hover { text-decoration: underline; text-underline-offset: 3px; }
+button.g-timeline__title:focus-visible { outline: 2px solid var(--brand-strong); outline-offset: 2px; border-radius: var(--radius-xs); }
+.g-timeline__text { margin: 0; max-width: 72ch; font: 400 14px/21px var(--font-text); color: var(--ink-muted); }
+@container (max-width: 440px) {
+  .g-timeline__entry { grid-template-columns: minmax(0, 1fr); padding-left: var(--space-6); }
+  .g-timeline__entry::before { left: 0; }
+  .g-timeline__entry:not(:last-child)::after { left: 6px; }
+  .g-timeline__time { text-align: left; }
+}
+@media (forced-colors: active) {
+  .g-timeline__entry::before { border-color: CanvasText; }
+  .g-timeline__entry--done::before { background: CanvasText; }
+}
+
 /* ---------------------------------------------------------------- Team
    Ein Baum aus Karten: oben die Leitung, darunter an einer Linie die Mitglieder. Markiert ist, was ein
    Agent für sich allein hat; Geteiltes steht als ruhiger Text daneben. */

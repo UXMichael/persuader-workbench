@@ -36,6 +36,8 @@ import {
   TaskList,
   TeamChart,
   Thinking,
+  Timeline,
+  TimelineEntry,
   TodoList,
   DataTable,
   IconToggle,
@@ -668,4 +670,20 @@ test("a long line back to a lower step runs below the steps, not between the row
   expect(long.back).toBe(true);
   expect(long.y).toBeGreaterThan(120 + FLOW_STEP.height);
   expect(flowPath(at("d", 100, 0), at("e", 100, 200)).back).toBe(false);
+});
+
+test("a timeline says when something is and opens it", async () => {
+  const onOpen = vi.fn();
+  render(
+    <Timeline aria-label="Milestones">
+      <TimelineEntry title="Beta" time="31 Mar" dateTime="2027-03-31" state="late" onOpen={onOpen} />
+      <TimelineEntry title="Release" time="No date" />
+    </Timeline>,
+  );
+  const entries = within(screen.getByRole("list", { name: "Milestones" })).getAllByRole("listitem");
+  expect(entries[0]!.querySelector("time")!.dateTime).toBe("2027-03-31");
+  expect(entries[1]!.querySelector("time")).toBeNull();
+  expect(within(entries[1]!).queryByRole("button")).toBeNull();
+  await user.click(byName("Beta"));
+  expect(onOpen).toHaveBeenCalledOnce();
 });

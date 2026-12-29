@@ -302,7 +302,7 @@ test("a work item is moved, and unsaved text is not lost", async () => {
   expect(screen.getByLabelText("Title")).toHaveProperty("value", "Save a draft!");
   expect(calls).toContainEqual([
     "PUT /api/v1/boards/b1/items/1",
-    { kind: "user_story", title: "Save a draft!", description: "", assignee_id: "3", version: 1 },
+    { kind: "user_story", title: "Save a draft!", description: "", assignee_id: "3", milestone_id: "m2", version: 1 },
   ]);
 
   await user.click(screen.getByRole("button", { name: "Close" }));
@@ -444,4 +444,74 @@ test("a change of others neither touches a text that is being written nor is it 
   expect(changes()).toEqual([[`PUT ${path}`, { content: "Mine", version }]]);
   expect(await screen.findByText(/Somebody else changed the entry/)).toBeTruthy();
   expect(screen.getByLabelText("Text (Markdown)")).toHaveProperty("value", "Mine");
+});
+
+test("milestones show when they are due, and a new one is created", async () => {
+  const late = { ...PROJECT_ANSWER.milestones![1]!, id: "m9", name: "Pilot office", due: "2020-01-31" };
+  const { changes } = open("/projects/x1", {
+    "GET /api/v1/projects/x1": () => ({ body: { ...PROJECT_ANSWER, milestones: [...PROJECT_ANSWER.milestones!, late] } }),
+  });
+  const list = await screen.findByRole("list", { name: "Milestones" });
+  const [reached, , , pilot] = within(list).getAllByRole("listitem");
+  expect(reached!.textContent).toContain("Nov 30, 2026Concept approvedReached");
+  expect(pilot!.textContent).toContain("Overdue");
+
+  await user.click(screen.getByRole("button", { name: "New milestone" }));
+  await user.type(screen.getByLabelText("Name"), "Launch");
+  await user.type(screen.getByLabelText("Date"), "2027-05-01");
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  expect(changes()).toEqual([
+    [
+      "POST /api/v1/projects/x1/milestones",
+      { name: "Launch", description: "", due: "2027-05-01", reached: false },
+    ],
+  ]);
+});
+
+test("a milestone is reached or deleted by whoever works in the project", async () => {
+  const { changes } = open("/projects/x1");
+  await user.click(await screen.findByRole("button", { name: "All offices" }));
+  await user.click(screen.getByLabelText("This milestone is reached"));
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  await user.click(await screen.findByRole("button", { name: "All offices" }));
+  await user.click(screen.getByRole("button", { name: "Delete milestone" }));
+  await answer("Delete milestone");
+  await waitFor(() => expect(changes()).toHaveLength(2));
+  expect(changes()).toEqual([
+    [
+      "PUT /api/v1/milestones/m3",
+      { name: "All offices", description: "Every office works with it", due: null, reached: true, version: 1 },
+    ],
+    ["DELETE /api/v1/milestones/m3", undefined],
+  ]);
+});
+
+test("without milestones of the server and without the right to work nothing is offered", async () => {
+  const { milestones: _, ...older } = PROJECT_ANSWER;
+  open("/projects/x1", { "GET /api/v1/projects/x1": () => ({ body: older }) });
+  await screen.findByRole("button", { name: "New board" });
+  expect(screen.queryByText("Milestones")).toBeNull();
+  cleanup();
+  open("/projects/x1", { "GET /api/v1/projects/x1": () => ({ body: { ...PROJECT_ANSWER, work: false } }) });
+  await screen.findByRole("list", { name: "Milestones" });
+  expect(screen.queryByRole("button", { name: "New milestone" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "All offices" })).toBeNull();
+});
+
+test("a work item belongs to a milestone that is still open", async () => {
+  const { changes } = open("/boards/b1");
+  expect((await screen.findByRole("button", { name: "Save a draft" })).closest("article, li")!.textContent).toContain(
+    "First application online",
+  );
+  await user.click(screen.getByRole("button", { name: "Upload a certificate" }));
+  const select = screen.getByLabelText<HTMLSelectElement>("Milestone");
+  expect([...select.options].map(({ text }) => text)).toEqual([
+    "No milestone",
+    "First application online, by Mar 31, 2099",
+    "All offices",
+  ]);
+  await user.selectOptions(select, "m3");
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(changes()).toHaveLength(1));
+  expect(changes()[0]![1]).toMatchObject({ milestone_id: "m3" });
 });

@@ -104,6 +104,7 @@ export {
   SlidersIcon,
   StarIcon,
   StartedIcon,
+  TargetIcon,
   TilesIcon,
   TrashIcon,
   WarningIcon,
@@ -171,6 +172,7 @@ export {
   type TypeaheadOption,
   type TypeaheadProps,
 } from "./components/Typeahead.tsx";
+export { Timeline, TimelineEntry, type TimelineEntryProps } from "./components/Timeline.tsx";
 export {
   TodoList,
   type TodoItem,

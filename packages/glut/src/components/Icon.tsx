@@ -94,6 +94,15 @@ export const FlagIcon = () => (
   </Icon>
 );
 
+/** A point to be reached. */
+export const TargetIcon = () => (
+  <Icon>
+    <circle cx="10" cy="10" r="7" />
+    <circle cx="10" cy="10" r="3.4" />
+    <path d="M10 10h.01" />
+  </Icon>
+);
+
 /** People who belong together. */
 export const PeopleIcon = () => (
   <Icon>

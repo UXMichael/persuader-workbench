@@ -41,13 +41,14 @@ desktop/              the app, see desktop/README.md
                       DashboardView.tsx (workbench with the user's work items and boards of the server),
                       ServerView.tsx (sign-in at a persuader-server; its portfolios, projects and teams are in packages/projects),
                       workflows.tsx (starts and shows runs of workflows of agents, which packages/projects draws),
+                      proposals.tsx (what such an agent wants to create in its project, in the question to the user),
                       settings.tsx (the app's own settings), i18n.ts + locales/, testing.ts (stand-in for tests)
   src-tauri/src/      agent.rs (runs a `persuader --acp` per task, ACP client), config.rs (config files), llm.rs
                       (providers and model lists of liter-llm), library.rs (`models.json`), settings.rs
                       (`gui.json`), worktrees.rs, terminal.rs (a shell per task), review.rs (words the comments),
                       boards.rs, extensions.rs, usage.rs, servers.rs (sign-in and requests to persuader-servers),
                       workflows/ (runs workflows of agents: engine.rs along the lines with adk-graph, steps.rs a `persuader --acp` per
-                      step, places.rs worktrees, run.rs a run and its file), topics.rs (syncs knowledge with them)
+                      step, tools.rs the boards of the project for an agent, places.rs worktrees, run.rs a run and its file), topics.rs (syncs knowledge with them)
 packages/glut/        `@uxmichael/glut`: React components of the design system Glut with Storybook, also for other
                       applications, see packages/glut/README.md
 packages/projects/    `@uxmichael/persuader-projects`: the pages of a persuader-server for portfolios, programmes,
@@ -132,6 +133,9 @@ pnpm storybook                      # all components; pnpm build-storybook for a
   needs the token of the state the user has seen.
 - A workflow comes from others: it starts only by a click of the user, its MCP servers only after the user has allowed exactly
   their definition (`check_allowed` in `workflows/mod.rs`), and nothing answers the questions of its agents but the user.
+- An agent of a workflow reaches boards, work items and milestones only through `workflows/tools.rs`: an MCP server on
+  127.0.0.1 for one step, with a token of its own, so persuader asks before each call. The token of the server never goes
+  there. It has no tool to delete, and "Done" and "reached" stay with the user.
 - What a run has done is kept as records in the format of `persuader-workflows` (persuader-server), never in that of adk-graph.
   `persuader-client` and `persuader-workflows` are pinned at the same commit.
 - Documents go to a persuader-server only by a click of the user that names them (`TopicsView.tsx`).

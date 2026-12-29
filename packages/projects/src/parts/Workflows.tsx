@@ -1,9 +1,22 @@
-import { Badge, Button, Drawer, Entry, EntryList, Notice, Panel, PlusIcon, SummaryCard, SummaryGrid } from "@uxmichael/glut";
+import {
+  Badge,
+  Button,
+  Drawer,
+  Entry,
+  EntryList,
+  Notice,
+  Panel,
+  PlusIcon,
+  Segment,
+  SummaryCard,
+  SummaryGrid,
+} from "@uxmichael/glut";
 import { useCallback, useState, type FormEvent } from "react";
 import { useProjects } from "../context.tsx";
 import { useAction, useFailureText, useLoaded } from "../hooks.ts";
 import { MARKS } from "../kinds.tsx";
 import { useNews } from "../news.ts";
+import { createPlanner, TEMPLATES, type Template } from "../templates.ts";
 import { useTexts } from "../texts.ts";
 import { emptyDefinition, problemsOf, type WorkflowAgent } from "../workflows.ts";
 import { AgentForm } from "./AgentForm.tsx";
@@ -21,6 +34,7 @@ export function Workflows({ project }: { project: string }) {
   if (!value) return error && error.code !== "not_found" ? <Notice kind="danger" title={word(error)} /> : null;
 
   const { agents, workflows, work } = value;
+  const projectAccess = !!value.project_access;
   return (
     <>
       <Panel
@@ -82,7 +96,14 @@ export function Workflows({ project }: { project: string }) {
               kind={MARKS.agent}
               title={agent.name}
               meta={agent.definition.model ?? t("agents.usualModel")}
-              badges={<Badge outline>{t(`agents.${agent.definition.mode}`)}</Badge>}
+              badges={
+                <>
+                  <Badge outline>{t(`agents.${agent.definition.mode}`)}</Badge>
+                  {agent.definition.project && agent.definition.project !== "none" && (
+                    <Badge outline>{t(`agents.accessBadge.${agent.definition.project}`)}</Badge>
+                  )}
+                </>
+              }
               description={agent.description || undefined}
               actions={
                 work && (
@@ -101,7 +122,11 @@ export function Workflows({ project }: { project: string }) {
       </Panel>
       {open === "workflow" && (
         <Drawer className="p-side" title={t("flow.new")} onClose={() => setOpen(null)}>
-          <NewWorkflow project={project} onDone={(id) => navigate(`/workflows/${id}`)} />
+          <NewWorkflow
+            project={project}
+            agents={agents}
+            projectAccess={projectAccess}
+            onDone={(id) => navigate(`/workflows/${id}`)} />
         </Drawer>
       )}
       {open !== null && open !== "workflow" && (
@@ -114,6 +139,7 @@ export function Workflows({ project }: { project: string }) {
           <AgentForm
             project={project}
             agent={open.agent}
+            projectAccess={projectAccess}
             models={modelsOf(agents)}
             onDone={() => {
               setOpen(null);
@@ -133,10 +159,18 @@ export function Workflows({ project }: { project: string }) {
 export const modelsOf = (agents: readonly WorkflowAgent[]) =>
   agents.flatMap(({ definition }) => (definition.model ? [definition.model] : []));
 
-function NewWorkflow({ project, onDone }: { project: string; onDone: (id: string) => void }) {
+function NewWorkflow(props: {
+  project: string;
+  agents: WorkflowAgent[];
+  /** The templates need agents that work with the project. */
+  projectAccess: boolean;
+  onDone: (id: string) => void;
+}) {
+  const { project, agents, projectAccess, onDone } = props;
   const { api } = useProjects();
   const t = useTexts();
   const word = useFailureText();
+  const [template, setTemplate] = useState<Template>("empty");
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [saving, setSaving] = useState(false);
@@ -144,12 +178,33 @@ function NewWorkflow({ project, onDone }: { project: string; onDone: (id: string
   const save = async (event: FormEvent) => {
     event.preventDefault();
     setSaving(true);
-    const draft = { name, description, definition: emptyDefinition() };
-    if (!(await run(async () => onDone((await api.createWorkflow(project, draft)).id)))) setSaving(false);
+    const create = async () =>
+      template === "planner"
+        ? createPlanner(api, t, project, { name, description }, agents)
+        : (await api.createWorkflow(project, { name, description, definition: emptyDefinition() })).id;
+    if (!(await run(async () => onDone(await create())))) setSaving(false);
   };
   return (
     <form className="p-stack" onSubmit={(event) => void save(event)}>
       {failure && !isAtField(failure) && <Notice kind="danger" title={word(failure)} />}
+      {projectAccess && (
+        <fieldset className="p-choices">
+          <legend>{t("template.title")}</legend>
+          <Segment
+            label={t("template.title")}
+            options={TEMPLATES.map((value) => ({ value, label: t(`template.${value}`) }))}
+            value={template}
+            onChange={(next) => {
+              // The name of the template, as long as nobody has written one.
+              if (name.trim() === "" || name === t(`template.${template}`)) {
+                setName(next === "empty" ? "" : t(`template.${next}`));
+              }
+              setTemplate(next);
+            }}
+          />
+          <p className="p-muted">{t(`template.about.${template}`)}</p>
+        </fieldset>
+      )}
       <NameFields
         name={name}
         onName={setName}

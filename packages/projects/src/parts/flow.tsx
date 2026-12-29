@@ -35,11 +35,13 @@ function detailOf(step: FlowStep, { agents, workflows }: Named, t: Translate): s
   if (step.kind === "decision" && step.by === "rules") return t("flow.byRules");
   const agent = agents.find(({ id }) => id === step.agent);
   if (!agent) return "";
-  const { model, mode } = agent.definition;
+  const { model, mode, project } = agent.definition;
+  // What it changes in the project is worth more than that it reads files.
+  const does = project === "write" && mode === "ask" ? t("agents.access.write") : t(`agents.${mode}`);
   const parts =
     step.kind === "decision"
       ? [agent.name]
-      : [agent.name === step.name ? (model ?? t("agents.usualModel")) : agent.name, t(`agents.${mode}`)];
+      : [agent.name === step.name ? (model ?? t("agents.usualModel")) : agent.name, does];
   return parts.join(" · ");
 }
 

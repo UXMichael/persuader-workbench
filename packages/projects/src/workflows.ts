@@ -68,6 +68,11 @@ export interface Definition {
   max_rounds: number;
 }
 
+export const PROJECT_ACCESS = ["none", "read", "write"] as const;
+export type ProjectAccess = (typeof PROJECT_ACCESS)[number];
+/** The name of the MCP server that gives an agent the tools for the project; no other may have it then. */
+export const PROJECT_SERVER = "project";
+
 /** It never holds a secret, only the names of the environment variables that do. */
 export type AgentServer = { name: string } & (
   | { command: string; args?: string[]; env?: string[] }
@@ -79,6 +84,8 @@ export interface AgentDefinition {
   /** From the model library of whoever runs it; without it their usual one. */
   model?: string | null;
   mode: "code" | "ask";
+  /** What it may do with the boards, work items and milestones of the project; nothing without the key. */
+  project?: ProjectAccess;
   servers?: AgentServer[];
 }
 
@@ -107,6 +114,8 @@ export interface OpenWorkflow extends Workflow {
 export interface ProjectWorkflows {
   project: Named;
   work: boolean;
+  /** Whether the server knows `AgentDefinition.project`; those before version 0.21 do not. */
+  project_access?: boolean;
   agents: WorkflowAgent[];
   workflows: Workflow[];
 }
@@ -258,10 +267,16 @@ export const emptyDefinition = (): Definition => ({
 });
 
 /** A name that no step has: "Agent", "Agent 2", ... */
-export function freeName(steps: readonly FlowStep[], name: string): string {
+export const freeName = (steps: readonly FlowStep[], name: string) =>
+  freeWord(
+    steps.map((step) => step.name),
+    name,
+  );
+
+export function freeWord(taken: readonly string[], word: string): string {
   for (let number = 1; ; number++) {
-    const next = number === 1 ? name : `${name} ${number}`;
-    if (!steps.some((step) => sameWord(step.name, next))) return next;
+    const next = number === 1 ? word : `${word} ${number}`;
+    if (!taken.some((other) => sameWord(other, next))) return next;
   }
 }
 
