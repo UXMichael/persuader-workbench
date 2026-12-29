@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { fn } from "storybook/test";
 import { Notice } from "./Notice.tsx";
-import { ChecklistArt, PeopleArt, PixelArt } from "./PixelArt.tsx";
+import { ChecklistArt, FlagArt, FoldersArt, PeopleArt, PixelArt } from "./PixelArt.tsx";
 import { Workbench, WorkbenchIcon, WorkbenchIcons, WorkbenchWindow } from "./Workbench.tsx";
 
 const FLOPPY = [
@@ -42,6 +42,8 @@ export const Icons: Story = {
       <WorkbenchIcons>
         <WorkbenchIcon label="ToDo" detail="3 open" picture={<ChecklistArt />} onOpen={fn()} />
         <WorkbenchIcon label="My Team" detail="2 boards" picture={<PeopleArt />} onOpen={fn()} />
+        <WorkbenchIcon label="Portfolios" picture={<FoldersArt />} onOpen={fn()} />
+        <WorkbenchIcon label="Projects" picture={<FlagArt />} onOpen={fn()} />
         <WorkbenchIcon label="Archive" picture={<PixelArt rows={FLOPPY} />} onOpen={fn()} />
       </WorkbenchIcons>
     ),

@@ -5,6 +5,10 @@
     "todo": "ToDo",
     "team": "My Team"
   },
+  "area": {
+    "portfolios": "Portfolios",
+    "projects": "Projekte"
+  },
   "open_one": "{{count}} offen",
   "open_other": "{{count}} offen",
   "boards_one": "{{count}} Board",

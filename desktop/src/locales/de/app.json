@@ -3,8 +3,6 @@
     "label": "Hauptnavigation",
     "workspace": "Bereiche von {{name}}",
     "dashboard": "Dashboard",
-    "portfolios": "Portfolios",
-    "projects": "Projekte",
     "teams": "Teams",
     "workspaces": "Arbeitsbereiche",
     "chat": "Chat",
@@ -25,7 +23,8 @@
     "notSetUp": "Nicht eingerichtet",
     "noRepository": "Kein Git-Repository",
     "setUp": "Arbeitsbereich einrichten",
-    "open": "Arbeitsbereich öffnen"
+    "open": "Arbeitsbereich öffnen",
+    "switch": "Arbeitsbereich wechseln"
   },
   "reviewElsewhere": "Rückfrage in anderer Aufgabe",
   "error": {

@@ -21,7 +21,7 @@ import {
   TrashIcon,
   type KindMark,
 } from "@uxmichael/glut";
-import { AREAS, areaOf, type Area } from "@uxmichael/persuader-projects";
+import { areaOf } from "@uxmichael/persuader-projects";
 import logo from "../app-icon.svg";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -43,7 +43,7 @@ import {
   type Snapshot,
   type Worktree,
 } from "./api";
-import { DashboardView, type DashboardPage } from "./DashboardView";
+import { DashboardView, isOnDashboard, type DashboardPage } from "./DashboardView";
 import { DEFAULT_TEAM, useBoards, type BoardOfTask } from "./boards";
 import { boardKey, BoardsView, type Open } from "./BoardsView";
 import {
@@ -85,7 +85,7 @@ import { UsageView } from "./UsageView";
 import { WorkspacesView } from "./WorkspacesView";
 import { isWithin, problemsOf, profileNames, sameProblem, type Problem } from "./validation";
 
-/** "server" are the pages of the persuader-server, see `AREAS`. */
+/** "server" are the pages of the persuader-server, see `Area` of @uxmichael/persuader-projects. */
 type View = "dashboard" | "server" | "workspaces" | "chat" | "boards" | "knowledge" | "team" | "models" | "extensions" | "usage" | "settings";
 /** They work without a workspace. */
 const GLOBAL: View[] = ["dashboard", "server", "workspaces", "models", "extensions", "usage"];
@@ -97,11 +97,6 @@ const LOCAL_LOOKS = {
   knowledge: LOOKS.knowledge,
   team: LOOKS.aiTeam,
 } satisfies Record<(typeof LOCAL)[number], KindMark>;
-const AREA_LOOKS: Record<Area, KindMark> = {
-  portfolios: LOOKS.portfolio,
-  projects: LOOKS.project,
-  teams: LOOKS.team,
-};
 type Drafts = Partial<Record<LayerId, JsonObject>>;
 
 /** Where the config of a task is: a board belongs to the project, wherever its team works. */
@@ -689,13 +684,14 @@ function Window({ loaded }: { loaded: LoadedSettings }) {
           !settingUp
             ? [
                 { value: "dashboard" as const, label: t("app:nav.dashboard"), kind: { icon: <TilesIcon /> }, group: "home" },
-                ...AREAS.map((value) => ({
-                  value,
-                  label: t(`app:nav.${value}`),
-                  kind: AREA_LOOKS[value],
-                  group: "server",
-                })),
-                { value: "workspaces", label: t("app:nav.workspaces"), kind: LOOKS.workspace, group: "computer" },
+                { value: "workspaces", label: t("app:nav.workspaces"), kind: LOOKS.workspace, group: "work" },
+                { value: "teams", label: t("app:nav.teams"), kind: LOOKS.team, group: "work" },
+                {
+                  value: "settings",
+                  label: dirty ? t("app:nav.settingsUnsaved") : t("app:nav.settings"),
+                  kind: { accent: "slate", icon: <SlidersIcon /> },
+                  group: "app",
+                },
                 { value: "models", label: t("app:nav.models"), kind: LOOKS.model, group: "app" },
                 {
                   value: "extensions",
@@ -706,24 +702,17 @@ function Window({ loaded }: { loaded: LoadedSettings }) {
                   group: "app",
                 },
                 { value: "usage", label: t("app:nav.usage"), kind: { accent: "slate", icon: <ChartIcon /> }, group: "app" },
-                {
-                  value: "settings",
-                  label: dirty ? t("app:nav.settingsUnsaved") : t("app:nav.settings"),
-                  kind: { accent: "slate", icon: <SlidersIcon /> },
-                  group: "app",
-                },
               ]
             : []
         }
-        value={area === "server" ? serverArea : area}
-        onChange={(next: View | Area) => {
-          const page = AREAS.find((known) => known === next);
-          if (page) {
-            // Back at the server, the page that was open is still there.
-            showServer(area !== "server" && serverArea === page ? undefined : `/${page}`);
+        // The dashboard leads to the portfolios and projects.
+        value={area !== "server" ? area : isOnDashboard(serverArea) ? "dashboard" : serverArea}
+        onChange={(next: View | "teams") => {
+          if (next === "teams") {
+            showServer("/teams");
           } else {
             setDescribing(null);
-            setView(next as View);
+            setView(next);
           }
         }}
       >
@@ -786,7 +775,7 @@ function Window({ loaded }: { loaded: LoadedSettings }) {
             const chosen = await chooseFolder();
             if (chosen) await openProject(chosen);
           }}>
-            {t("app:workspace.open")}
+            {t(project === null ? "app:workspace.open" : "app:workspace.switch")}
           </Button>
       </ContextBar>
       <div className="workspace">

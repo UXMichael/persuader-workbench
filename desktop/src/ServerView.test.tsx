@@ -16,6 +16,11 @@ vi.mock("./api", async (original) => {
 
 const user = userEvent.setup();
 const click = async (name: string) => user.click(await screen.findByRole("button", { name }));
+/** The dashboard leads there. */
+const open = async (area: "Portfolios" | "Projects") => {
+  await click("Dashboard");
+  await click(area);
+};
 const SERVER = "https://persuader.example.com/";
 /** The answers of the server by method and path. */
 let routes: Record<string, { status?: number; body?: unknown }>;
@@ -57,7 +62,7 @@ test("after the sign-in in the browser the portfolios of the server are there", 
   vi.mocked(api.connectServer).mockResolvedValue(SERVER);
   vi.mocked(api.listServers).mockResolvedValue([]);
   render(<App />);
-  await click("Portfolios");
+  await open("Portfolios");
   expect(api.requestServer).not.toHaveBeenCalled();
   await user.type(await screen.findByLabelText("Address of the server"), "persuader.example.com");
   await click("Connect");
@@ -72,7 +77,7 @@ test("a sign-in can be cancelled, and a failed one says why", async () => {
   let fail = (_: string) => {};
   vi.mocked(api.connectServer).mockImplementation(() => new Promise((_, reject) => (fail = reject)));
   render(<App />);
-  await click("Portfolios");
+  await open("Portfolios");
   await click("Sign in at persuader.example.com again");
   await click("Cancel");
   expect(api.cancelConnect).toHaveBeenCalled();
@@ -84,20 +89,40 @@ test("a sign-in can be cancelled, and a failed one says why", async () => {
   expect(await screen.findByText("could not reach the server")).toBeTruthy();
 });
 
-test("the open page stays while the user is elsewhere in the app", async () => {
+test("the dashboard leads to portfolios and projects, the top bar to the teams", async () => {
   render(<App />);
-  await click("Portfolios");
+  await open("Portfolios");
   await screen.findByText("There are no portfolios yet.");
-  await click("Projects");
+  const bar = within(screen.getByRole("navigation", { name: "Main" }));
+  expect(bar.getAllByRole("button").map(({ textContent }) => textContent)).toEqual([
+    "Dashboard",
+    "Workspaces",
+    "Teams",
+    "Settings",
+    "Models",
+    "Extensions",
+    "Usage",
+  ]);
+  const current = () => bar.getByRole("button", { current: "page" }).textContent;
+  expect(current()).toBe("Dashboard");
+  await open("Projects");
   await screen.findByText("There are no projects yet.");
-  await click("Models");
-  await click("Projects");
-  expect(await screen.findByText("There are no projects yet.")).toBeTruthy();
+  expect(current()).toBe("Dashboard");
+  await click("Teams");
+  expect(current()).toBe("Teams");
+});
+
+test("the button for another workspace says whether one is open", async () => {
+  render(<App />);
+  vi.mocked(api.chooseFolder).mockResolvedValue("/w/shop");
+  await click("Open workspace");
+  expect(await screen.findByRole("button", { name: "Switch workspace" })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Open workspace" })).toBeNull();
 });
 
 test("who signs out is forgotten on the server and here, but the server stays known", async () => {
   render(<App />);
-  await click("Portfolios");
+  await open("Portfolios");
   await click("Sign out");
   await screen.findByLabelText("Address of the server");
   expect(api.requestServer).toHaveBeenCalledWith(SERVER, "DELETE", "/api/v1/session", undefined);
@@ -114,7 +139,7 @@ test("the server that is shown can be removed, also when it does not answer", as
     workspaceProjects: { "/w/shop": { server: SERVER, project: "x1", name: "Portal" } },
   });
   render(<App />);
-  await click("Portfolios");
+  await open("Portfolios");
   await screen.findByText("The server cannot be reached.");
 
   vi.mocked(api.confirmRemoveServer).mockResolvedValueOnce(false);
@@ -141,7 +166,7 @@ test("a server is removed from the list of known ones", async () => {
   vi.mocked(api.listServers).mockResolvedValueOnce([[SERVER, true], [other, false]]);
   vi.mocked(api.confirmRemoveServer).mockResolvedValue(true);
   render(<App />);
-  await click("Portfolios");
+  await open("Portfolios");
   await click("Remove other.example.com");
   await waitFor(() => expect(screen.queryByRole("listitem", { name: "other.example.com" })).toBeNull());
   expect(api.removeServer).toHaveBeenCalledWith(other);
@@ -152,7 +177,7 @@ test("an ended session leads to the sign-in, a server that is away can be asked 
   vi.mocked(api.requestServer).mockRejectedValueOnce("timeout");
   routes["GET /api/v1/me"] = { status: 401, body: { error: "sign_in_required" } };
   render(<App />);
-  await click("Portfolios");
+  await click("Teams");
   await screen.findByText("The server cannot be reached.");
   await click("Try again");
   await screen.findByText("Your session has ended.");
@@ -163,7 +188,7 @@ test("an ended session leads to the sign-in, a server that is away can be asked 
 test("an account that waits sees no pages", async () => {
   routes["GET /api/v1/me"] = { body: { id: "1", name: "Ada", role: "user", state: "pending" } };
   render(<App />);
-  await click("Portfolios");
+  await click("Teams");
   expect(await screen.findByText("An administrator has to activate your account.")).toBeTruthy();
   expect(api.requestServer).toHaveBeenCalledTimes(1);
 });
@@ -185,7 +210,7 @@ test("the page of a project shows its workspaces on this computer and takes more
   routes["GET /api/v1/projects/x1"] = { body: project };
   routes["GET /api/v1/units/x1"] = { body: { ...project, roles: [], assign: [], steps: [], documents: [] } };
   render(<App />);
-  await click("Projects");
+  await open("Projects");
   await click("Portal");
   const list = within(await screen.findByRole("list", { name: "Workspaces on this computer" }));
   expect(list.getAllByRole("listitem").map((entry) => entry.querySelector("strong")!.textContent)).toEqual(["shop"]);

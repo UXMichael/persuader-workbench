@@ -39,7 +39,7 @@
     "title": "From {{server}}",
     "subtitle": "Your persuader-server offers them. They are installed for all workspaces and do nothing until you allow them.",
     "empty": "This server offers you no extensions.",
-    "signedOut": "You are not signed in. Sign in on the page “Portfolios”.",
+    "signedOut": "You are not signed in. Sign in on the page “Teams”.",
     "unreachable": "The server gave no list",
     "otherVersion": "Other version installed",
     "fromElsewhere": "Installed from elsewhere",

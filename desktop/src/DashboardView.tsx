@@ -1,9 +1,12 @@
 // The page "Dashboard": a small workbench whose icons lead to the user's own work on the persuader-server, their
-// work items ("ToDo") and the boards of their teams ("My Team"). Both pages come from @uxmichael/persuader-projects.
+// work items ("ToDo") and the boards of their teams ("My Team"), and to its portfolios and projects, which have no other
+// entry in the navigation. All these pages come from @uxmichael/persuader-projects.
 // Only this app has the dashboard, the server's own interface does not.
 import {
   Button,
   ChecklistArt,
+  FlagArt,
+  FoldersArt,
   Notice,
   PeopleArt,
   Workbench,
@@ -11,7 +14,7 @@ import {
   WorkbenchIcons,
   WorkbenchWindow,
 } from "@uxmichael/glut";
-import { MyTeamPage, ProjectsProvider, TodoPage, useOwnItems, useTeamBoards } from "@uxmichael/persuader-projects";
+import { MyTeamPage, ProjectsProvider, TodoPage, useOwnItems, useTeamBoards, type Area } from "@uxmichael/persuader-projects";
 import type { ReactNode } from "react";
 import { useTexts } from "./i18n";
 import { SessionNotice, useServerSession } from "./ServerView";
@@ -19,6 +22,10 @@ import { useSettings } from "./settings";
 
 const PAGES = { todo: { Page: TodoPage, Picture: ChecklistArt }, team: { Page: MyTeamPage, Picture: PeopleArt } };
 export type DashboardPage = keyof typeof PAGES;
+/** They open outside of the dashboard, as they are when something else leads there. */
+const AREAS = { portfolios: FoldersArt, projects: FlagArt } satisfies Partial<Record<Area, unknown>>;
+export type DashboardArea = keyof typeof AREAS;
+export const isOnDashboard = (area: Area): area is DashboardArea => area in AREAS;
 
 export interface DashboardViewProps {
   /** The open page, null for the icons; it stays while the user is elsewhere in the app. */
@@ -72,7 +79,7 @@ function SignedIn(props: DashboardViewProps & { server: string; onSignIn: () => 
   }
   return (
     <ProjectsProvider value={pages}>
-      <Desk {...props} detail={detail} icons={<CountedIcons onPage={props.onPage} />}>
+      <Desk {...props} detail={detail} icons={<CountedIcons {...props} />}>
         {(Page) => <Page />}
       </Desk>
     </ProjectsProvider>
@@ -104,7 +111,7 @@ function Desk(
           </WorkbenchWindow>
         ) : (
           <>
-            {icons ?? <Icons onPage={onPage} />}
+            {icons ?? <Icons {...props} />}
             {problem && (
               <WorkbenchWindow className="dashboard-message" title={t("dashboard:connection")}>
                 {problem}
@@ -117,7 +124,9 @@ function Desk(
   );
 }
 
-function Icons({ onPage, details }: { onPage: (page: DashboardPage) => void; details?: Record<DashboardPage, string | undefined> }) {
+type IconsProps = Pick<DashboardViewProps, "onPage" | "onServer">;
+
+function Icons({ onPage, onServer, details }: IconsProps & { details?: Record<DashboardPage, string | undefined> }) {
   const t = useTexts();
   return (
     <WorkbenchIcons aria-label={t("dashboard:icons")}>
@@ -133,19 +142,30 @@ function Icons({ onPage, details }: { onPage: (page: DashboardPage) => void; det
           />
         );
       })}
+      {(Object.keys(AREAS) as DashboardArea[]).map((area) => {
+        const Picture = AREAS[area];
+        return (
+          <WorkbenchIcon
+            key={area}
+            label={t(`dashboard:area.${area}`)}
+            picture={<Picture />}
+            onOpen={() => onServer(`/${area}`)}
+          />
+        );
+      })}
     </WorkbenchIcons>
   );
 }
 
 /** Without an answer there are no numbers; the page behind the icon says why. */
-function CountedIcons({ onPage }: { onPage: (page: DashboardPage) => void }) {
+function CountedIcons(props: IconsProps) {
   const t = useTexts();
   const { value: own } = useOwnItems();
   const { value: teams } = useTeamBoards();
   const boards = teams?.reduce((sum, { boards }) => sum + boards.length, 0);
   return (
     <Icons
-      onPage={onPage}
+      {...props}
       details={{
         todo: own ? t("dashboard:open", { count: own.items.length }) : undefined,
         team: boards === undefined ? undefined : t("dashboard:boards", { count: boards }),
