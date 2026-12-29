@@ -278,7 +278,7 @@ function WorktreeBar(props: {
   const { path } = worktree;
   const [state, setState] = useState<WorktreeState | null>(null);
   const [running, setRunning] = useState(false);
-  const [result, setResult] = useState<{ text: string; error: boolean } | null>(null);
+  const [result, setResult] = useState<{ error: string } | { merged: number; target?: string | null } | null>(null);
   const { busy, change } = agent;
 
   const refresh = useCallback(async () => {
@@ -286,7 +286,7 @@ function WorktreeBar(props: {
       setState(await worktreeState(project, path));
     } catch (reason) {
       setState(null);
-      setResult({ text: String(reason), error: true });
+      setResult({ error: String(reason) });
     }
   }, [project, path]);
   // An undone change takes its commit back, too.
@@ -310,7 +310,7 @@ function WorktreeBar(props: {
     try {
       await work();
     } catch (reason) {
-      setResult({ text: String(reason), error: true });
+      setResult({ error: String(reason) });
     } finally {
       setRunning(false);
     }
@@ -319,7 +319,7 @@ function WorktreeBar(props: {
   const merge = () =>
     run(async () => {
       const merged = await mergeWorktree(project, path);
-      setResult({ text: t("tasks:worktree.merged", { count: merged, target: state?.target }), error: false });
+      setResult({ merged, target: state?.target });
       await refresh();
     });
 
@@ -397,8 +397,8 @@ function WorktreeBar(props: {
         </Button>
       </div>
       {result && (
-        <Notice kind={result.error ? "danger" : "ok"} title={result.error ? t("failed") : t("done")}>
-          {result.text}
+        <Notice kind={"error" in result ? "danger" : "ok"} title={"error" in result ? t("failed") : t("done")}>
+          {"error" in result ? result.error : t("tasks:worktree.merged", { count: result.merged, target: result.target })}
         </Notice>
       )}
     </section>

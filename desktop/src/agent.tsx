@@ -32,7 +32,7 @@ import {
 } from "./api";
 import { applyEvents, visible, type Item } from "./chat";
 import { Badge, Button, CodeBlock, Disclosure, PlayIcon } from "@uxmichael/glut";
-import { fromSource, t, useTexts } from "./i18n";
+import { fromSource, t, useTexts, type Wording } from "./i18n";
 
 export type AgentStatus =
   | { state: "stopped" }
@@ -104,7 +104,7 @@ export function useAgent(task: string, revision: number, board: string | null = 
   }, []);
 
   const note = useCallback(
-    (text: string, error = false) => {
+    (text: Wording, error = false) => {
       flush();
       setItems((current) => [...current, { kind: "note", text, error }]);
     },
@@ -270,7 +270,7 @@ export function useAgent(task: string, revision: number, board: string | null = 
           ? current
           : [
               ...current,
-              { kind: "note", text: t("agent:note.newSession") },
+              { kind: "note", text: () => t("agent:note.newSession") },
             ],
       );
       return true;
@@ -318,8 +318,10 @@ export function useAgent(task: string, revision: number, board: string | null = 
       try {
         await answerPermission(task, id, option?.optionId ?? null);
         // The first line is the question, the others are its details.
-        const answer = option ? fromSource("agent", option.name) : t("agent:note.rejected");
-        note(`${answer}: ${visible(agentTitle(title.split("\n", 1)[0]!))}`);
+        note(() => {
+          const answer = option ? fromSource("agent", option.name) : t("agent:note.rejected");
+          return `${answer}: ${visible(agentTitle(title.split("\n", 1)[0]!))}`;
+        });
       } catch (reason) {
         note(String(reason), true);
       }
@@ -364,9 +366,10 @@ export function useAgent(task: string, revision: number, board: string | null = 
       setChange(null);
       await update(undoChange(task, undone.id), (next) => {
         const files = undone.files.map(visible).join(", ");
-        note(
-          undone.commit
-            ? t("agent:note.undoneCommit", { commit: undone.commit.id.slice(0, 7), files })
+        const { commit } = undone;
+        note(() =>
+          commit
+            ? t("agent:note.undoneCommit", { commit: commit.id.slice(0, 7), files })
             : t("agent:note.undone", { files }),
         );
         setChange(next);

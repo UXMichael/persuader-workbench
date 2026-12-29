@@ -141,7 +141,7 @@ missing is in [the plan](../docs/gui-implementation-plan.md).
 - Asks before the agent calls an external tool. "Always allow" lasts until the agent stops; without a
   decision the tool does not run. `yes-always` and `brave` in the config switch most questions off, the page “Tools and approvals” sets it for each tool.
 
-- Speaks English and German. "This app" in the settings changes the language at once; without a choice
+- Speaks English and German. The box in the top bar and "This app" in the settings change it at once; without a choice
   the app follows the system. Names of options, answers of the model and messages of persuader itself
   (errors, output of commands) stay as they are.
 
@@ -154,6 +154,8 @@ The texts are in `src/locales/<language>/` (i18next with react-i18next), a file 
 
 - A component gets its texts with `const t = useTexts()` and `t("chat:composer.send")`, other code with `t` from
   `src/i18n.ts`. The compiler knows the keys. Numbers and dates go through `formatNumber` and `formatDate`.
+- State keeps no finished texts, or they stay behind when the language changes: keep what the text is about, or a
+  function (`Wording`) that words it when it is shown.
 - Texts that come from persuader in English have their translation in `locales/de/sources/`, with the English text
   as the key: descriptions of the config schema (`config.json`), names of modes, commands and answers
   (`agent.json`) and the extension catalog (`catalog.json`). An unknown text is shown in English. After a change of

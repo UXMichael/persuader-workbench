@@ -65,7 +65,7 @@ import { useLibrary, type LibraryState } from "./library";
 import { ModelsView } from "./ModelsView";
 import { nodeOf, pageOf, pages, splitKey, type Part } from "./sections";
 import { SERVER_START, ServerView } from "./ServerView";
-import { AppSettings, DEFAULTS, SettingsError, SettingsProvider, useSettingsState } from "./settings";
+import { AppSettings, DEFAULTS, LanguageChoiceBox, SettingsError, SettingsProvider, useSettingsState } from "./settings";
 import { NoProject, projectState, Setup } from "./Setup";
 import {
   CloseIcon,
@@ -155,7 +155,7 @@ function Window({ loaded }: { loaded: LoadedSettings }) {
   const [layerId, setLayerId] = useState<LayerId | "app">("user");
   const [page, setPage] = useState(pages[0]!.id);
   const [query, setQuery] = useState("");
-  const [error, setError] = useState<{ title: string; text: string } | null>(null);
+  const [error, setError] = useState<{ failed: "readConfig" | "saveConfig" | "setUp"; text: string } | null>(null);
   const [saving, setSaving] = useState(false);
   const [invalid, setInvalid] = useState<Record<string, string>>({});
   // Remounts the fields when their text has to follow the file again.
@@ -215,7 +215,7 @@ function Window({ loaded }: { loaded: LoadedSettings }) {
       setError(null);
       return true;
     } catch (reason) {
-      setError({ title: t("app:error.readConfig"), text: String(reason) });
+      setError({ failed: "readConfig", text: String(reason) });
       return false;
     }
   }, []);
@@ -487,7 +487,7 @@ function Window({ loaded }: { loaded: LoadedSettings }) {
       configChanged(layer.id);
       setError(null);
     } catch (reason) {
-      setError({ title: t("app:error.saveConfig"), text: String(reason) });
+      setError({ failed: "saveConfig", text: String(reason) });
     } finally {
       setSaving(false);
     }
@@ -519,7 +519,7 @@ function Window({ loaded }: { loaded: LoadedSettings }) {
       configChanged(target);
       setError(null);
     } catch (reason) {
-      setError({ title: t("app:error.setUp"), text: String(reason) });
+      setError({ failed: "setUp", text: String(reason) });
     } finally {
       setSaving(false);
     }
@@ -726,7 +726,9 @@ function Window({ loaded }: { loaded: LoadedSettings }) {
             setView(next as View);
           }
         }}
-      />
+      >
+        <LanguageChoiceBox />
+      </NavBar>
       <ContextBar
         label={t("app:nav.workspace", { name: project ? folderName(project) : "" })}
         title={project ? folderName(project) : t("app:workspace.none")}
@@ -829,7 +831,7 @@ function Window({ loaded }: { loaded: LoadedSettings }) {
       )}
       {error && (
         <div className="notices">
-          <Notice kind="danger" title={error.title}>
+          <Notice kind="danger" title={t(`app:error.${error.failed}`)}>
             {error.text}
           </Notice>
         </div>

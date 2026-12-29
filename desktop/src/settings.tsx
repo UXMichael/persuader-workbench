@@ -3,6 +3,8 @@
 import {
   applyTheme,
   Field,
+  LanguageSelect,
+  type LanguageOption,
   Notice,
   Panel,
   Segment,
@@ -11,7 +13,7 @@ import {
 } from "@uxmichael/glut";
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useState } from "react";
 import { changeSettings, type LoadedSettings, type Settings, type SettingsChange } from "./api";
-import { applyLanguage, LANGUAGES, systemLanguage, useTexts, type LanguageChoice } from "./i18n";
+import { applyLanguage, language as shownLanguage, LANGUAGES, systemLanguage, useTexts, type LanguageChoice } from "./i18n";
 
 export const DEFAULTS: Settings = {
   theme: "system",
@@ -67,9 +69,34 @@ export function useSettingsState(loaded: LoadedSettings): SettingsState {
 
 const THEMES: Theme[] = ["system", "light", "dark"];
 
+/** The languages to choose from, with the one that the system decides on. */
+function useLanguageOptions(): LanguageOption[] {
+  const t = useTexts();
+  return [
+    { value: "system", label: t("settings:app.language.system", { language: LANGUAGES[systemLanguage()] }) },
+    ...Object.entries(LANGUAGES).map(([value, label]) => ({ value, label, lang: value })),
+  ];
+}
+
+/** The language of the app, at hand on every page. */
+export function LanguageChoiceBox() {
+  const t = useTexts();
+  const { settings, change } = useSettings();
+  return (
+    <LanguageSelect
+      label={t("settings:app.language.label")}
+      short={shownLanguage().toUpperCase()}
+      options={useLanguageOptions()}
+      value={settings.language}
+      onChange={(language) => void change({ kind: "language", language: language as LanguageChoice })}
+    />
+  );
+}
+
 export function AppSettings() {
   const t = useTexts();
   const { settings, change } = useSettings();
+  const languages = useLanguageOptions();
   return (
     <main className="app-settings">
       <h2 className="title-2">{t("settings:file.app")}</h2>
@@ -93,12 +120,9 @@ export function AppSettings() {
                 void change({ kind: "language", language: event.target.value as LanguageChoice })
               }
             >
-              <option value="system">
-                {t("settings:app.language.system", { language: LANGUAGES[systemLanguage()] })}
-              </option>
-              {Object.entries(LANGUAGES).map(([value, name]) => (
-                <option key={value} value={value} lang={value}>
-                  {name}
+              {languages.map(({ value, label, lang }) => (
+                <option key={value} value={value} lang={lang}>
+                  {label}
                 </option>
               ))}
             </Select>

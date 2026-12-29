@@ -19,6 +19,14 @@ export function Icon({ children, strokeWidth = 1.5 }: { children: ReactNode; str
   );
 }
 
+/** The language, or the world. */
+export const GlobeIcon = () => (
+  <Icon>
+    <circle cx="10" cy="10" r="7" />
+    <path d="M3 10h14M10 3c2.2 2 3.2 4.3 3.2 7s-1 5-3.2 7c-2.2-2-3.2-4.3-3.2-7s1-5 3.2-7z" />
+  </Icon>
+);
+
 /** A star, for favorites. */
 export function StarIcon() {
   return (

@@ -20,6 +20,7 @@ import {
   LabelsProvider,
   matchingOptions,
   Meter,
+  LanguageSelect,
   NavBar,
   PixelArt,
   Segment,
@@ -506,4 +507,22 @@ test("a bar reads its parts aloud and leaves out empty ones", () => {
   expect(screen.getByRole("img", { name: "Open 2, Done 3" })).toBeTruthy();
   rerender(<ShareBar parts={[{ label: "Open", value: 0 }]} />);
   expect(container.innerHTML).toBe("");
+});
+
+test("the language select shows the short name and offers the full ones", async () => {
+  const choose = vi.fn();
+  render(
+    <LanguageSelect
+      label="Language"
+      short="EN"
+      value="en"
+      options={[{ value: "en", label: "English", lang: "en" }, { value: "de", label: "Deutsch", lang: "de" }]}
+      onChange={choose}
+    />,
+  );
+  screen.getByText("EN");
+  const select = screen.getByRole("combobox", { name: "Language" });
+  expect(screen.getByRole("option", { name: "Deutsch" }).lang).toBe("de");
+  await userEvent.selectOptions(select, "Deutsch");
+  expect(choose).toHaveBeenCalledWith("de");
 });

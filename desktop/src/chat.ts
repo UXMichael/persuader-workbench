@@ -1,12 +1,12 @@
 // The conversation as a list of items, built from the agent's events.
 import type { AgentEvent, FileDiff, SessionUpdate, ToolContent, Usage } from "./api";
 import type { Json } from "./config";
-import { t } from "./i18n";
+import { t, type Wording } from "./i18n";
 
 export type Item =
   | { kind: "user" | "agent" | "thought"; text: string }
   | ToolItem
-  | { kind: "note"; text: string; error?: boolean }
+  | { kind: "note"; text: Wording; error?: boolean }
   /** What the answer above used. */
   | { kind: "usage"; usage: Usage };
 
@@ -41,7 +41,7 @@ export function applyEvents(items: Item[], events: AgentEvent[]): Item[] {
         break;
       case "turnEnded":
         if (event.error) next.push({ kind: "note", text: event.error, error: true });
-        else if (event.stopReason === "cancelled") next.push({ kind: "note", text: t("agent:note.stopped") });
+        else if (event.stopReason === "cancelled") next.push({ kind: "note", text: () => t("agent:note.stopped") });
         break;
     }
   }

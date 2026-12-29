@@ -71,6 +71,11 @@ export const t: Translate = i18next.t;
 /** `t` for a component, which is rendered again when the language changes. */
 export const useTexts = () => useTranslation(AREAS).t as unknown as Translate;
 
+/** A text that is kept, such as a note in the chat: a function words it in the language of the moment. It has to use the
+ *  `t` of this file, because that of a component stays with the language it was rendered in. */
+export type Wording = string | (() => string);
+export const wordingOf = (wording: Wording): string => (typeof wording === "string" ? wording : wording());
+
 const SOURCES: Partial<Record<Language, Record<Source, Record<string, string>>>> = {
   de: { agent: deAgent, catalog: deCatalog, config: deConfig },
 };

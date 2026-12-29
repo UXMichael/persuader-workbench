@@ -243,6 +243,20 @@
 .g-nav__links .g-nav__link--group > .g-nav__divider { position: absolute; top: 25%; bottom: 25%; left: -9px; width: 1px; background: var(--line); }
 .g-nav a:focus-visible, .g-nav__link:focus-visible { outline: 2px solid var(--brand-strong); outline-offset: -4px; border-radius: var(--radius-md); }
 
+/* Sprache der Oberfläche, rechts in der Leiste: Globus und Kürzel. Die Auswahl liegt unsichtbar darüber, damit
+   lange Namen die Leiste nicht verbreitern. */
+.g-language { position: relative; display: inline-flex; flex: none; align-items: center; gap: 6px; height: var(--control-sm);
+  padding: 0 28px 0 var(--space-2); border-radius: var(--radius-md); background: var(--icon-chevron) no-repeat right 8px center / 16px;
+  font: 500 14px/20px var(--font-text); color: var(--ink-muted); }
+.g-language > svg { flex: none; width: 18px; height: 18px; }
+.g-language > select { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; opacity: 0; cursor: pointer;
+  background: var(--surface); color: var(--ink); font: 400 14px/20px var(--font-text); }
+.g-language:hover:not(:has(:disabled)) { background-color: var(--surface-sunken); color: var(--ink); }
+.g-language:has(:focus-visible) { outline: 2px solid var(--brand-strong); outline-offset: 2px; }
+.g-language:has(:disabled) { opacity: .45; }
+.g-language > select:disabled { cursor: not-allowed; }
+.g-nav > .g-language { margin-left: auto; }
+
 /* Zweite Leiste: was im Vordergrund ist, wozu es gehört, und seine Bereiche. Was nicht passt, bricht um. */
 .g-context { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-5); min-height: 48px; padding: 0 var(--space-5);
   background: var(--surface-sunken); border-bottom: 1px solid var(--line); font: 400 14px/20px var(--font-text); }
