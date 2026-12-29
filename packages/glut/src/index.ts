@@ -74,6 +74,7 @@ export {
   ChipIcon,
   FlagIcon,
   FolderIcon,
+  GlobeIcon,
   Icon,
   LayersIcon,
   MountainIcon,
@@ -97,6 +98,7 @@ export {
   type KanbanCard,
   type KanbanLane,
 } from "./components/KanbanBoard.tsx";
+export { LanguageSelect, type LanguageOption, type LanguageSelectProps } from "./components/LanguageSelect.tsx";
 export { Message, type MessageProps } from "./components/Message.tsx";
 export { Meter, type MeterProps } from "./components/Meter.tsx";
 export {

@@ -137,7 +137,7 @@ test("the user changes the language in the settings of the app", async () => {
   const user = userEvent.setup();
   render(<App />);
   await user.click(await screen.findByRole("button", { name: "This app" }));
-  const select = screen.getByLabelText<HTMLSelectElement>("Language");
+  const select = within(screen.getByRole("main")).getByLabelText<HTMLSelectElement>("Language");
   expect(within(select).getAllByRole("option").map((option) => option.textContent)).toEqual([
     "Like the system (English)",
     ...Object.values(LANGUAGES),
@@ -153,4 +153,43 @@ test("the user changes the language in the settings of the app", async () => {
   await user.type(screen.getByRole("searchbox", { name: "Einstellungen durchsuchen" }), "commit every change");
   expect(await screen.findByText("Jede Änderung des LLM automatisch committen.")).toBeTruthy();
   expect(t("save")).toBe("Speichern");
+});
+
+test("the box in the top bar changes the language on any page and loses nothing", async () => {
+  startWith({ project: "/work" });
+  vi.mocked(api.startAgent).mockRejectedValue({ message: "no agent", log: [] });
+  const user = userEvent.setup();
+  render(<App />);
+  const box = await screen.findByRole<HTMLSelectElement>("combobox", { name: "Language" });
+  expect(box.value).toBe("system");
+  const bar = box.closest("header")!;
+  within(bar).getByText("EN");
+  await user.click(within(bar).getByRole("button", { name: "Settings" }));
+  const search = await screen.findByRole<HTMLInputElement>("searchbox");
+  await user.type(search, "commit");
+
+  await user.selectOptions(box, "Deutsch");
+  expect(api.changeSettings).toHaveBeenLastCalledWith({ kind: "language", language: "de" });
+  await within(bar).findByRole("button", { name: "Einstellungen" });
+  within(bar).getByText("DE");
+  expect(screen.getByRole("searchbox", { name: "Einstellungen durchsuchen" })).toBe(search);
+  expect(search.value).toBe("commit");
+  expect(document.documentElement.lang).toBe("de");
+
+  await user.selectOptions(box, "system");
+  await within(bar).findByText("EN");
+});
+
+test("an error on the screen follows the language", async () => {
+  startWith();
+  vi.mocked(api.loadConfig).mockRejectedValue("disk error");
+  const user = userEvent.setup();
+  render(<App />);
+  const title = "app:error.readConfig";
+  await screen.findByText(t(title));
+  const english = t(title);
+  await user.selectOptions(screen.getByRole("combobox", { name: "Language" }), "Deutsch");
+  expect(t(title)).not.toBe(english);
+  await screen.findByText(t(title));
+  expect(screen.queryByText(english)).toBeNull();
 });

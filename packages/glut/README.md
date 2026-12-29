@@ -44,6 +44,7 @@ export const App = () => (
   property `small`) in toolbars, tables and lists. Use one of them per row. The width follows the text.
 - `Select` and `Typeahead` can be `quiet` in toolbars: 32 px high, without a border and as wide as the value.
   They have no visible label there, so pass `aria-label` and `title` (`Select`) or `label` (`Typeahead`).
+- `LanguageSelect` is the choice of the interface language for a `NavBar`. It knows no languages itself: pass their names.
 - A kind of thing has one look everywhere: a `KindMark` with a color (`accent`: `ember`, `blue`, `violet`, `petrol`,
   `magenta`, `olive` or `slate`), an icon and a shape (`round` for people and agents). Define them once in the
   application and pass them as `kind` to `Panel`, `SummaryCard`, `Entry`, `Badge`, `NavBar` and others, or show an

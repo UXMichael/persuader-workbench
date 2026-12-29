@@ -29,7 +29,7 @@ import { agentTitle, type Agent } from "./agent";
 import { reviewMessage, type ApprovalRules, type Command, type Permission } from "./api";
 import { visible, visibleFile, type Item, type ToolItem } from "./chat";
 import { isObject, type Json } from "./config";
-import { fromSource, useTexts } from "./i18n";
+import { fromSource, useTexts, wordingOf } from "./i18n";
 import { ModelPicker, type LibraryState } from "./library";
 import { Markdown } from "./markdown";
 import { ReviewContext, ReviewedDiff, ReviewSummary, useReview } from "./review";
@@ -125,7 +125,7 @@ const Message = memo(function Message({ item }: { item: Item }) {
     case "tool":
       return <ToolCall item={item} />;
     case "note":
-      return <p className={item.error ? "note error" : "note"}>{item.text}</p>;
+      return <p className={item.error ? "note error" : "note"}>{wordingOf(item.text)}</p>;
     case "usage":
       return <AnswerUsage usage={item.usage} />;
   }

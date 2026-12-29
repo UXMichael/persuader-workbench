@@ -1,6 +1,7 @@
 import { expect, test } from "vitest";
 import type { AgentEvent, SessionUpdate } from "./api";
 import { applyEvents, visible, type Item } from "./chat";
+import { applyLanguage, wordingOf } from "./i18n";
 
 const update = (update: SessionUpdate): AgentEvent => ({ type: "update", update });
 const chunk = (kind: "message" | "thought", text: string) =>
@@ -69,7 +70,13 @@ test("the end of a turn is only mentioned when something is unusual", () => {
   const end = (stopReason: string | null, error: string | null) =>
     applyEvents([], [{ type: "turnEnded", stopReason, error }]);
   expect(end("end_turn", null)).toEqual([]);
-  expect(end("cancelled", null)).toEqual([{ kind: "note", text: "Stopped." }]);
+  const [stopped] = end("cancelled", null);
+  // Worded when it is shown: the language can change after it.
+  const shown = () => stopped?.kind === "note" && wordingOf(stopped.text);
+  expect(shown()).toBe("Stopped.");
+  applyLanguage("de");
+  expect(shown()).toBe("Gestoppt.");
+  applyLanguage("en");
   expect(end(null, "no model")).toEqual([{ kind: "note", text: "no model", error: true }]);
 });
 

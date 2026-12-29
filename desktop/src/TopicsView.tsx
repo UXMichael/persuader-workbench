@@ -336,6 +336,7 @@ export function TopicsView({ project, assigned, active }: TopicsViewProps) {
   const [outcomes, setOutcomes] = useState<Record<string, Outcome>>({});
   const [preferred, setPreferred] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
+  /** The area that was disconnected last. */
   const [told, setTold] = useState<string | null>(null);
 
   const reload = useCallback(async () => {
@@ -402,7 +403,7 @@ export function TopicsView({ project, assigned, active }: TopicsViewProps) {
           {visible(error)}
         </Notice>
       )}
-      {told && <Notice kind="info" title={told} />}
+      {told !== null && <Notice kind="info" title={t("knowledge:topics.disconnected", { name: visible(told) })} />}
       <h2 className="topic-heading">{t("knowledge:topics.connected")}</h2>
       {connections?.length === 0 && <p className="origin">{t("knowledge:topics.none")}</p>}
       <EntryList aria-label={t("knowledge:topics.connected")}>
@@ -417,7 +418,7 @@ export function TopicsView({ project, assigned, active }: TopicsViewProps) {
             })}
             onDisconnect={() => void run(async () => {
               await disconnectTopic(project, connection);
-              setTold(t("knowledge:topics.disconnected", { name: visible(connection.area) }));
+              setTold(connection.area);
               await reload();
             })}
           />

@@ -84,6 +84,20 @@ body {
   height: 48px;
 }
 
+/* The language stays in the row of the areas as long as they can move together, then it goes up to the logo. */
+@media (max-width: 1220px) {
+  .g-nav:not(.g-context) > .g-nav__links > .g-nav__link {
+    padding: 0 var(--space-1);
+  }
+}
+
+@media (max-width: 1080px) {
+  .g-nav:not(.g-context) > .g-nav__links {
+    flex-basis: 100%;
+    order: 1;
+  }
+}
+
 .g-context {
   flex: none;
 }
