@@ -126,6 +126,18 @@ missing is in [the plan](../docs/gui-implementation-plan.md).
   programmes and boards, after PM². These teams consist of people; those of agents are called AI Teams. You sign in in
   your browser; the token stays in `~/.persuader/servers.json`, which only the Rust side reads and which other
   persuader tools share. These boards are separate from those on the page "Boards": agents do not work on them yet.
+- The page of a project on the server has its workflows of agents. Everybody who works in the project draws them: steps for
+  agents, decisions, approvals and other workflows, and the lines between them. "Start" runs one on this computer
+  (`src/workflows.tsx`, `src-tauri/src/workflows/`), in a workspace with its config and your approval rules:
+  - Each step is an agent of its own, which gets the role, the task and the results of the steps before it as its first message.
+  - MCP servers of a workflow run only after you have allowed exactly their definition. It names environment variables,
+    never their values. Its agents ask before they edit, run or call something, just like in a chat.
+  - Steps next to each other work at the same time. Those that edit files get a Git worktree each if the folder is
+    clean, and their commits are merged before the next step. A conflict stops the run and keeps the worktree. Without Git, or
+    with open changes, they work one after the other. Branches wait for each other after every step.
+  - A run is in `~/.persuader/runs/` until the server has all of it. When the app closes, it pauses; "Continue" starts
+    interrupted and failed steps again. The server need not be reachable meanwhile.
+  - On request the whole run gets a worktree, which you merge or delete like that of a task.
 - "Dashboard" looks like an early desktop. Its icon "ToDo" opens all work items of the persuader-server that are assigned
   to you, "My Team" the boards on which your teams work; a click leads to the board on the page "Projects".
   The icons "Portfolios" and "Projects" open these pages, which have no entry of their own in the top bar. The

@@ -70,6 +70,8 @@ export const App = () => (
   [xterm.js](https://xtermjs.org): `@uxmichael/glut/terminal` and `@uxmichael/glut/terminal.css`. It draws
   and takes input; the application runs the program behind it. xterm.js writes `<style>` elements, so a
   Content Security Policy needs `style-src 'unsafe-inline'`.
+- `FlowChart` is a canvas with steps and lines between them, which people move, connect and zoom with pointer or keyboard.
+  It knows nothing of what the steps mean: the application passes `steps` and `lines` and keeps what changes.
 - `BarChart` shows one series. Give the numbers in a table, too.
 - `Workbench` with `WorkbenchIcon` and `WorkbenchWindow` is a screen after the desktops of the late eighties. Pictures
   for its icons are `PixelArt`: lines of text with a character for each pixel.

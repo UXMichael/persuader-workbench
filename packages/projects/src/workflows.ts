@@ -1,0 +1,314 @@
+// Workflows of agents: their format, what is missing in one, and how it changes. The format and the rules are those of
+// the crate `persuader-workflows` of persuader-server, which checks again before a workflow is saved and before it runs.
+import type { Named } from "./api.ts";
+
+export const START = "start";
+/** Stands in a text for what the user enters when starting a run. */
+export const INPUT = "input";
+export const FORMAT = 1;
+export const MAX_ROUNDS = 100;
+
+export interface Position {
+  x: number;
+  y: number;
+}
+
+export type StepKind = "agent" | "decision" | "approval" | "workflow";
+export const STEP_KINDS: readonly StepKind[] = ["agent", "decision", "approval", "workflow"];
+
+interface StepBase extends Position {
+  id: string;
+  /** Texts insert the result of the step with `{{name}}`. */
+  name: string;
+  /** What the step does, or the question to a person. */
+  task: string;
+}
+export interface AgentStep extends StepBase {
+  kind: "agent";
+  agent: string | null;
+  /** Runs once more by itself after it failed. */
+  retry: boolean;
+}
+export interface DecisionStep extends StepBase {
+  kind: "decision";
+  by: "rules" | "agent";
+  agent: string | null;
+}
+export interface ApprovalStep extends StepBase {
+  kind: "approval";
+}
+export interface WorkflowStep extends StepBase {
+  kind: "workflow";
+  workflow: string | null;
+}
+export type FlowStep = AgentStep | DecisionStep | ApprovalStep | WorkflowStep;
+
+export type Rule =
+  | { test: "contains" | "lacks"; text: string; step?: string | null }
+  | { test: "round"; at_least: number };
+
+export interface FlowLine {
+  id: string;
+  /** The id of a step, or `START`. */
+  from: string;
+  to: string;
+  name?: string;
+  /** After a decision by rules; the line without one is for everything else. */
+  rule?: Rule | null;
+  /** After an approval; without it for approved. */
+  outcome?: "approved" | "returned" | null;
+}
+
+export interface Definition {
+  format: number;
+  start: Position;
+  steps: FlowStep[];
+  lines: FlowLine[];
+  /** How often a step may run in one run. */
+  max_rounds: number;
+}
+
+/** It never holds a secret, only the names of the environment variables that do. */
+export type AgentServer = { name: string } & (
+  | { command: string; args?: string[]; env?: string[] }
+  | { url: string; token_env?: string | null }
+);
+
+export interface AgentDefinition {
+  role: string;
+  /** From the model library of whoever runs it; without it their usual one. */
+  model?: string | null;
+  mode: "code" | "ask";
+  servers?: AgentServer[];
+}
+
+export interface WorkflowAgent extends Named {
+  description: string;
+  definition: AgentDefinition;
+  version: number;
+  updated_at: string;
+}
+
+export interface Workflow extends Named {
+  description: string;
+  definition: Definition;
+  version: number;
+  updated_at: string;
+  /** Who saved this version, null when the user is gone. */
+  author: string | null;
+}
+
+export interface OpenWorkflow extends Workflow {
+  project: Named;
+  /** Whether the user may change and run it. */
+  work: boolean;
+}
+
+export interface ProjectWorkflows {
+  project: Named;
+  work: boolean;
+  agents: WorkflowAgent[];
+  workflows: Workflow[];
+}
+
+export interface WorkflowVersion {
+  version: number;
+  author: string | null;
+  created_at: string;
+}
+
+export type RunState = "running" | "paused" | "waiting" | "failed" | "done" | "cancelled";
+export const isRunOver = (state: RunState) => state === "done" || state === "cancelled";
+
+/** One time that a step ran. */
+export interface RunRecord {
+  /** The id of the step; inside of another workflow with those around it, as in `build:1/test`. */
+  step: string;
+  round: number;
+  name: string;
+  state: "running" | "waiting" | "done" | "failed";
+  result?: string;
+  /** The ids of the lines along which it went on, when it did not take all. */
+  ways?: string[] | null;
+  message?: string;
+  model?: string | null;
+  tokens?: number | null;
+  /** In US dollars. */
+  cost?: number | null;
+  /** Seconds since 1970. */
+  started_at: number;
+  finished_at?: number | null;
+}
+
+export interface Run {
+  id: string;
+  workflow_id: string;
+  workflow_version: number;
+  user_id: string | null;
+  user: string | null;
+  state: RunState;
+  /** What the user entered. */
+  task: string;
+  started_at: string;
+  updated_at: string;
+}
+export interface OpenRun extends Run {
+  records: RunRecord[];
+}
+
+// What is missing
+
+export type ProblemCode =
+  | "bad_name"
+  | "same_name"
+  | "no_start"
+  | "unreachable"
+  | "no_agent"
+  | "no_task"
+  | "no_workflow"
+  | "unknown_step"
+  | "few_ways"
+  | "unnamed_way"
+  | "no_otherwise"
+  | "empty_rule"
+  | "no_approved";
+/** It cannot even be saved with these. */
+const FAULTS: readonly ProblemCode[] = ["bad_name", "same_name"];
+export const isFault = ({ code }: Problem) => FAULTS.includes(code);
+
+export interface Problem {
+  /** The id of a step or line, or `START`. */
+  at: string;
+  code: ProblemCode;
+  /** Such as the name that no step has. */
+  about?: string;
+}
+
+/** The names between `{{` and `}}`. */
+export const placeholders = (text: string) =>
+  [...text.matchAll(/\{\{([^{}\n]+)\}\}/g)].map((match) => match[1]!.trim()).filter((name) => name !== "");
+export const placeholder = (name: string) => `{{${name}}}`;
+
+const sameWord = (one: string, other: string) => one.trim().toLowerCase() === other.trim().toLowerCase();
+
+export function problemsOf({ steps, lines }: Definition): Problem[] {
+  const problems: Problem[] = [];
+  const add = (at: string, code: ProblemCode, about?: string) => problems.push({ at, code, about });
+  const linesFrom = (id: string) => lines.filter(({ from }) => from === id);
+
+  const reachable = new Set<string>();
+  const open = [START];
+  for (let id = open.pop(); id !== undefined; id = open.pop()) {
+    for (const { to } of linesFrom(id)) {
+      if (!reachable.has(to)) open.push(to);
+      reachable.add(to);
+    }
+  }
+  if (linesFrom(START).length === 0) add(START, "no_start");
+
+  for (const [index, step] of steps.entries()) {
+    const name = step.name.trim();
+    if (name === "" || name.length > 80 || /[{}\n]/.test(name)) add(step.id, "bad_name");
+    else if (sameWord(name, INPUT) || steps.slice(0, index).some((other) => sameWord(other.name, name))) {
+      add(step.id, "same_name", name);
+    }
+    if (!reachable.has(step.id)) add(step.id, "unreachable");
+    for (const used of placeholders(step.task)) {
+      if (used !== INPUT && !steps.some((other) => sameWord(other.name, used))) add(step.id, "unknown_step", used);
+    }
+    const ways = linesFrom(step.id);
+    if (step.kind === "agent") {
+      if (!step.agent) add(step.id, "no_agent");
+      if (step.task.trim() === "") add(step.id, "no_task");
+    } else if (step.kind === "workflow") {
+      if (!step.workflow) add(step.id, "no_workflow");
+    } else if (step.kind === "approval") {
+      if (ways.length > 0 && ways.every(({ outcome }) => outcome === "returned")) add(step.id, "no_approved");
+    } else {
+      if (step.by === "agent" && !step.agent) add(step.id, "no_agent");
+      if (ways.length < 2) add(step.id, "few_ways");
+      if (step.by === "agent") {
+        for (const [index, way] of ways.entries()) {
+          const taken = ways.slice(0, index).some((other) => sameWord(other.name ?? "", way.name ?? ""));
+          if (!way.name?.trim() || taken) add(way.id, "unnamed_way");
+        }
+      } else {
+        if (ways.filter(({ rule }) => !rule).length !== 1) add(step.id, "no_otherwise");
+        for (const { id, rule } of ways) {
+          if (!rule || rule.test === "round") continue;
+          if (rule.text.trim() === "") add(id, "empty_rule");
+          else if (rule.step && !steps.some((other) => other.id === rule.step)) add(id, "unknown_step");
+        }
+      }
+    }
+  }
+  return problems;
+}
+
+// Changes. Each gives a new definition.
+
+const newId = () => crypto.randomUUID().slice(0, 8);
+
+export const emptyDefinition = (): Definition => ({
+  format: FORMAT,
+  start: { x: 40, y: 120 },
+  steps: [],
+  lines: [],
+  max_rounds: 5,
+});
+
+/** A name that no step has: "Agent", "Agent 2", ... */
+export function freeName(steps: readonly FlowStep[], name: string): string {
+  for (let number = 1; ; number++) {
+    const next = number === 1 ? name : `${name} ${number}`;
+    if (!steps.some((step) => sameWord(step.name, next))) return next;
+  }
+}
+
+export function newStep(kind: StepKind, name: string, { x, y }: Position): FlowStep {
+  const base = { id: newId(), name, x, y, task: "" };
+  if (kind === "agent") return { ...base, kind, agent: null, retry: false };
+  if (kind === "decision") return { ...base, kind, by: "rules", agent: null };
+  if (kind === "approval") return { ...base, kind };
+  return { ...base, kind, workflow: null };
+}
+
+/** Draws a line; there is at most one between two steps. */
+export function connected(definition: Definition, from: string, to: string): Definition {
+  if (definition.lines.some((line) => line.from === from && line.to === to)) return definition;
+  return { ...definition, lines: [...definition.lines, { id: newId(), from, to }] };
+}
+
+/** With the lines to it and from it. */
+export const withoutStep = (definition: Definition, id: string): Definition => ({
+  ...definition,
+  steps: definition.steps.filter((step) => step.id !== id),
+  lines: definition.lines.filter(({ from, to }) => from !== id && to !== id),
+});
+
+export const withoutLine = (definition: Definition, id: string): Definition => ({
+  ...definition,
+  lines: definition.lines.filter((line) => line.id !== id),
+});
+
+export const withLine = (definition: Definition, line: FlowLine): Definition => ({
+  ...definition,
+  lines: definition.lines.map((other) => (other.id === line.id ? line : other)),
+});
+
+/** A new name also replaces the old one in the texts that insert the result of the step. */
+export function withStep(definition: Definition, step: FlowStep): Definition {
+  const before = definition.steps.find(({ id }) => id === step.id);
+  const steps = definition.steps.map((other) => (other.id === step.id ? step : other));
+  const isRenamed = before && before.name.trim() !== step.name.trim();
+  // While somebody types, a name can be one that cannot be found again.
+  const isUsable = (name: string) => name.trim() !== "" && !/[{}\n]/.test(name);
+  if (!isRenamed || !isUsable(before.name) || !isUsable(step.name)) return { ...definition, steps };
+  const task = (text: string) =>
+    text.replace(/\{\{([^{}\n]+)\}\}/g, (whole, name: string) =>
+      sameWord(name, before.name) ? placeholder(step.name.trim()) : whole,
+    );
+  return { ...definition, steps: steps.map((other) => ({ ...other, task: task(other.task) })) };
+}
+
+export const isSameDefinition = (one: Definition, other: Definition) => JSON.stringify(one) === JSON.stringify(other);

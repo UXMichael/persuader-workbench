@@ -17,7 +17,10 @@ mod settings;
 mod terminal;
 mod topics;
 mod usage;
+mod workflows;
 mod worktrees;
+
+use tauri::Manager;
 
 /// Keeps the window on the app's own pages. Model output can contain links;
 /// a foreign page must never load where the app's commands are available.
@@ -47,6 +50,12 @@ fn main() {
         .manage(persuader_client::LiveConnections::default())
         .manage(settings::Writing::default())
         .manage(terminal::Terminals::default())
+        .manage(workflows::Runs::default())
+        .setup(|app| {
+            let runs = app.state::<workflows::Runs>().inner().clone();
+            tauri::async_runtime::spawn(runs.serve());
+            Ok(())
+        })
         .invoke_handler(tauri::generate_handler![
             agent::add_files,
             agent::answer_permission,
@@ -111,6 +120,14 @@ fn main() {
             topics::list_topics,
             topics::sync_topic,
             usage::usage_overview,
+            workflows::answer_run,
+            workflows::cancel_run,
+            workflows::decide_run,
+            workflows::pause_run,
+            workflows::prepare_run,
+            workflows::resume_run,
+            workflows::start_run,
+            workflows::watch_runs,
             worktrees::create_worktree,
             worktrees::list_worktrees,
             worktrees::merge_worktree,

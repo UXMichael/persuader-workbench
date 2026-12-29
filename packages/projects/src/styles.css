@@ -257,3 +257,96 @@
 .g-panel .p-stack > .g-segment {
   justify-self: start;
 }
+
+/* A workflow and beside it what is chosen */
+.p-flow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  height: max(460px, calc(100dvh - 260px));
+  gap: var(--space-4);
+}
+
+.p-flow > * {
+  min-width: 0;
+  min-height: 0;
+}
+
+.p-flow--open {
+  grid-template-columns: minmax(0, 1fr) minmax(320px, 400px);
+}
+
+.p-flow > .g-panel {
+  overflow-y: auto;
+}
+
+.p-happened {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.p-happened > li {
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--line);
+}
+
+.p-flow > .g-drawer {
+  position: static;
+  width: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: none;
+}
+
+.p-flow-actions {
+  gap: var(--space-2);
+}
+
+@media (max-width: 900px) {
+  .p-flow--open {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .p-flow:has(> .g-panel) {
+    height: auto;
+  }
+
+  .p-flow:has(> .g-panel) > .g-flow {
+    height: 460px;
+  }
+
+  /* No room beside it */
+  .p-flow > .g-drawer {
+    position: fixed;
+    z-index: 10;
+    width: min(480px, 100%);
+    border-width: 0 0 0 1px;
+    border-radius: 0;
+    box-shadow: var(--shadow-pop);
+  }
+}
+
+.p-stack--close {
+  gap: var(--space-2);
+}
+
+.p-insert {
+  gap: var(--space-1) var(--space-2);
+}
+
+/* One of the ways that leave a decision */
+.p-way {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+}
+
+.p-way legend {
+  padding: 0 var(--space-1);
+  font-weight: 600;
+}

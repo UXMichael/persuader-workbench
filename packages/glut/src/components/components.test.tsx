@@ -2,8 +2,10 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { afterEach, expect, test, vi } from "vitest";
+import { FLOW_STEP, flowPath } from "./flow.ts";
 import {
   Approval,
+  arrangeFlow,
   axisSteps,
   Badge,
   BarChart,
@@ -15,6 +17,7 @@ import {
   EntryList,
   ErrorSummary,
   Field,
+  FlowChart,
   Input,
   KanbanBoard,
   SummaryCard,
@@ -583,4 +586,86 @@ test("the language select shows the short name and offers the full ones", async 
   expect(screen.getByRole("option", { name: "Deutsch" }).lang).toBe("de");
   await userEvent.selectOptions(select, "Deutsch");
   expect(choose).toHaveBeenCalledWith("de");
+});
+
+const flow = {
+  label: "Orders",
+  steps: [
+    { id: "start", title: "Start", x: 0, y: 0, point: true },
+    { id: "a", title: "Check", x: 200, y: 100 },
+    { id: "b", title: "Pack", x: 500, y: 100 },
+  ],
+  lines: [{ id: "1", from: "a", to: "b", label: "Yes" }],
+  value: null,
+};
+
+test("a flow chart opens steps and lines, and shows without editing when nobody listens", async () => {
+  const onChange = vi.fn();
+  render(<FlowChart {...flow} onChange={onChange} />);
+  await user.click(byName("Check"));
+  expect(onChange).toHaveBeenLastCalledWith({ step: "a" });
+  await user.click(byName("Line from Check to Pack: Yes"));
+  expect(onChange).toHaveBeenLastCalledWith({ line: "1" });
+  expect(screen.queryByRole("button", { name: /Draw a line/ })).toBeNull();
+});
+
+test("a flow chart is drawn with the keyboard alone", async () => {
+  const [onChange, onMove, onConnect, onRemove] = [vi.fn(), vi.fn(), vi.fn(), vi.fn()];
+  render(<FlowChart {...flow} onChange={onChange} onMove={onMove} onConnect={onConnect} onRemove={onRemove} />);
+  byName("Check").focus();
+  await user.keyboard("{ArrowRight}");
+  expect(onMove).toHaveBeenLastCalledWith("a", 216, 100);
+  await user.keyboard("{Shift>}{ArrowUp}{/Shift}");
+  expect(onMove).toHaveBeenLastCalledWith("a", 200, 36);
+  await user.keyboard("c");
+  expect(screen.getByRole("status").textContent).toContain("from Check");
+  await user.click(byName("Pack"));
+  expect(onConnect).toHaveBeenCalledExactlyOnceWith("a", "b");
+  expect(onChange).not.toHaveBeenCalled();
+  // Nothing leads to the start, and it stays.
+  byName("Pack").focus();
+  await user.keyboard("c");
+  await user.click(byName("Start"));
+  expect(onConnect).toHaveBeenCalledOnce();
+  byName("Start").focus();
+  await user.keyboard("{Delete}");
+  expect(onRemove).not.toHaveBeenCalled();
+  byName("Pack").focus();
+  await user.keyboard("{Delete}");
+  expect(onRemove).toHaveBeenCalledExactlyOnceWith({ step: "b" });
+});
+
+test("a flow is put in order from left to right, also with a way back", () => {
+  const steps = ["review", "docs", "code", "test", "plan"].map((id) => ({ id, x: 0, y: 0 }));
+  const lines = ["plan-code", "plan-docs", "code-test", "test-review", "docs-review", "review-plan"].map((line) => {
+    const [from, to] = line.split("-");
+    return { from: from!, to: to! };
+  });
+  const places = arrangeFlow([{ id: "start", x: 0, y: 0, point: true }, ...steps], [{ from: "start", to: "plan" }, ...lines]);
+  const x = (id: string) => places.get(id)!.x;
+  expect([x("start"), x("plan"), x("code"), x("test"), x("review")]).toEqual(
+    [x("start"), x("plan"), x("code"), x("test"), x("review")].sort((a, b) => a - b),
+  );
+  expect(x("docs")).toBe(x("code"));
+  expect(places.get("docs")!.y).not.toBe(places.get("code")!.y);
+  expect(new Set([...places.values()].map(({ x, y }) => `${x} ${y}`)).size).toBe(6);
+});
+
+test("a line back goes around a step that is below its end", () => {
+  const at = (id: string, x: number, y: number) => ({ id, x, y });
+  const [first, below, last] = [at("a", 100, 0), at("b", 100, 200), at("c", 500, 0)];
+  const free = flowPath(last, first, [first, last]);
+  expect(free.d.endsWith(`L${100 + FLOW_STEP.width / 2} ${FLOW_STEP.height}`)).toBe(true);
+  const around = flowPath(last, first, [first, below, last]);
+  expect(around.d.endsWith(`L100 ${FLOW_STEP.height / 2}`)).toBe(true);
+  expect(around.y).toBeGreaterThan(200 + FLOW_STEP.height);
+});
+
+test("a long line back to a lower step runs below the steps, not between the rows", () => {
+  const at = (id: string, x: number, y: number) => ({ id, x, y });
+  const [low, last] = [at("a", 100, 120), at("c", 900, 0)];
+  const long = flowPath(last, low, [low, last]);
+  expect(long.back).toBe(true);
+  expect(long.y).toBeGreaterThan(120 + FLOW_STEP.height);
+  expect(flowPath(at("d", 100, 0), at("e", 100, 200)).back).toBe(false);
 });

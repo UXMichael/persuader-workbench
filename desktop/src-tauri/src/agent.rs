@@ -58,6 +58,13 @@ impl AgentError {
             log: Vec::new(),
         }
     }
+
+    /// With the end of the log, which usually has the reason.
+    pub fn in_words(&self) -> String {
+        const LINES: usize = 5;
+        let log = &self.log[self.log.len().saturating_sub(LINES)..];
+        [std::slice::from_ref(&self.message), log].concat().join("\n")
+    }
 }
 
 /// A started agent, ready for prompts.
@@ -396,10 +403,30 @@ impl Agent {
         Ok(agent)
     }
 
+    /// Like [`Self::spawn`], with an error for the user.
+    fn launch(command: Command, project: &Path, on_event: OnEvent) -> Result<Self, AgentError> {
+        let program = command.as_std().get_program().to_os_string();
+        Self::spawn(command, project, on_event).map_err(|error| {
+            let program = program.to_string_lossy();
+            AgentError::new(match error.kind() {
+                std::io::ErrorKind::NotFound => {
+                    format!("`{program}` was not found; install persuader or put it on the PATH")
+                }
+                _ => format!("could not start `{program}`: {error}"),
+            })
+        })
+    }
+
     /// Checks that this is a suitable persuader and opens a session in
     /// `project`: a new one, or the `stored` one, whose conversation then
     /// arrives as events.
-    async fn handshake(&self, project: &Path, stored: Option<&str>) -> Result<AgentInfo, String> {
+    /// `servers` are ACP `mcpServers`, which the agent gets besides those of its config.
+    async fn handshake(
+        &self,
+        project: &Path,
+        stored: Option<&str>,
+        servers: &Value,
+    ) -> Result<AgentInfo, String> {
         let initialize = self.client.request(
             "initialize",
             json!({
@@ -416,7 +443,7 @@ impl Agent {
         let sessions = capabilities["loadSession"] == true
             && capabilities["sessionCapabilities"]["list"].is_object()
             && capabilities["sessionCapabilities"]["delete"].is_object();
-        let mut params = json!({"cwd": project.to_string_lossy(), "mcpServers": []});
+        let mut params = json!({"cwd": project.to_string_lossy(), "mcpServers": servers});
         let method = match stored {
             Some(_) if !sessions => {
                 return Err(format!("persuader {version} cannot continue a chat"));
@@ -558,6 +585,58 @@ impl Agent {
     }
 }
 
+/// An agent that works at one step of a workflow and belongs to no task of the window.
+pub struct StepAgent(Agent);
+
+impl StepAgent {
+    /// Starts the process; [`Self::open`] has to follow. In between `stop` can already end it.
+    pub fn launch(
+        command: Command,
+        folder: &Path,
+        on_event: impl Fn(AgentEvent) + Send + Sync + 'static,
+    ) -> Result<Self, String> {
+        let agent = Agent::launch(command, folder, Arc::new(on_event));
+        Ok(Self(agent.map_err(|error| error.in_words())?))
+    }
+
+    /// Gets it ready and returns the model it answers with.
+    pub async fn open(
+        &self,
+        servers: &Value,
+        mode: &str,
+        model: Option<&str>,
+    ) -> Result<Option<String>, String> {
+        let info = match self.0.handshake(&self.0.project, None, servers).await {
+            Ok(info) => info,
+            Err(message) => return Err(self.0.explain(message).await.in_words()),
+        };
+        self.0.watched.store(true, Ordering::SeqCst);
+        if self.0.exited.borrow().is_some() {
+            return Err(self.0.explain(String::new()).await.in_words());
+        }
+        if info.modes["currentModeId"] != mode {
+            self.0.set_mode(mode).await?;
+        }
+        match model {
+            Some(model) => self.0.set_model(model).await.map(Some),
+            None => Ok(info.model),
+        }
+    }
+
+    /// Its end is a [`AgentEvent::TurnEnded`], or [`AgentEvent::Exited`].
+    pub fn prompt(&self, text: &str) -> Result<(), String> {
+        self.0.prompt(text)
+    }
+
+    pub fn answer(&self, id: u64, option: Option<&str>) -> Result<(), String> {
+        self.0.client.answer(id, option)
+    }
+
+    pub async fn stop(&self) {
+        self.0.stop().await;
+    }
+}
+
 /// The `configOptions` of a result; older versions have none.
 fn options_of(result: &Value) -> Value {
     let options = &result["configOptions"];
@@ -606,7 +685,7 @@ fn parse_version(version: &str) -> Option<(u64, u64, u64)> {
 }
 
 /// The CLI next to the app (bundled, or `target/debug`), else the one on PATH.
-fn program() -> PathBuf {
+pub fn program() -> PathBuf {
     let name = format!("persuader{}", std::env::consts::EXE_SUFFIX);
     std::env::current_exe()
         .ok()
@@ -616,7 +695,7 @@ fn program() -> PathBuf {
 }
 
 /// `board`: the Kanban board its team works on.
-fn command(program: &Path, project: &Path, board: Option<&str>) -> Command {
+pub fn command(program: &Path, project: &Path, board: Option<&str>) -> Command {
     let mut command = Command::new(program);
     // The project folder decides which project config the agent reads.
     command.arg("--acp").current_dir(project);
@@ -703,22 +782,13 @@ impl Slot {
             if let Some((_, old)) = current.take() {
                 old.stop().await;
             }
-            let program = command.as_std().get_program().to_os_string();
-            let agent = Agent::spawn(command, project, on_event).map_err(|error| {
-                let program = program.to_string_lossy();
-                AgentError::new(match error.kind() {
-                    std::io::ErrorKind::NotFound => format!(
-                        "`{program}` was not found; install persuader or put it on the PATH"
-                    ),
-                    _ => format!("could not start `{program}`: {error}"),
-                })
-            })?;
+            let agent = Agent::launch(command, project, on_event)?;
             let agent = Arc::new(agent);
             *current = Some((id, Arc::clone(&agent)));
             agent
         };
         // Not locked here, so `stop` can end an agent that hangs at startup.
-        match agent.handshake(project, session).await {
+        match agent.handshake(project, session, &json!([])).await {
             Ok(info) => {
                 agent.watched.store(true, Ordering::SeqCst);
                 if agent.exited.borrow().is_some() {
@@ -991,6 +1061,9 @@ pub async fn knowledge(
 }
 
 #[cfg(test)]
+pub use tests::fake as fake_agent;
+
+#[cfg(test)]
 mod tests {
     use super::*;
     use std::io::{BufRead, Write};
@@ -1110,7 +1183,7 @@ mod tests {
         std::process::exit(0);
     }
 
-    fn fake(behavior: &str) -> Command {
+    pub fn fake(behavior: &str) -> Command {
         let mut command = Command::new(std::env::current_exe().unwrap());
         command
             .args(["--exact", "agent::tests::fake_agent", "--nocapture"])
@@ -1249,7 +1322,10 @@ mod tests {
         agent.set_mode("ask").await.unwrap();
         assert_eq!(agent.set_model("work/x").await.unwrap(), "work/x");
         let options = agent.set_option(PROFILE_OPTION, "reviewer").await.unwrap();
-        assert_eq!(options[1], json!({"id": "profile", "currentValue": "reviewer"}));
+        assert_eq!(
+            options[1],
+            json!({"id": "profile", "currentValue": "reviewer"})
+        );
         assert_eq!(agent.set_mode("x").await.unwrap_err(), "unknown mode");
         let added = agent
             .extension("files/add", json!({"paths": ["a"]}))

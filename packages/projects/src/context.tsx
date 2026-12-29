@@ -1,8 +1,43 @@
 import { LabelsProvider } from "@uxmichael/glut";
-import { createContext, useContext, useMemo, type ReactNode } from "react";
+import { createContext, useContext, useMemo, type ComponentType, type ReactNode } from "react";
 import type { Api, Me, Project } from "./api.ts";
 import type { Live } from "./live.ts";
 import { LanguageContext, useTexts, type Language } from "./texts.ts";
+import type { OpenRun, OpenWorkflow } from "./workflows.ts";
+
+/** A run on the computer of the user. */
+export interface LocalRun extends OpenRun {
+  /** Why it does not go on, in words. */
+  problem?: string;
+  /** The server does not have its last state yet. */
+  unsent?: boolean;
+  /** The steps whose agent waits for an answer of the user, which `WorkflowTool.Activity` asks for. */
+  asks?: readonly string[];
+}
+
+/** What an application adds that runs agents. Without it the pages draw workflows and show the runs of others. */
+export interface WorkflowTool {
+  /** A field for a model from the library of the user, null for the usual one. */
+  ModelField: ComponentType<{
+    id: string;
+    describedBy?: string;
+    value: string | null;
+    onChange: (model: string | null) => void;
+  }>;
+  /** Asks for what a run needs and starts it. */
+  StartForm: ComponentType<{ workflow: OpenWorkflow; onStarted: (run: string) => void }>;
+  /** Tells the runs of a workflow on this computer now and after each change; returns how to stop. */
+  watchRuns: (workflow: string, onRuns: (runs: LocalRun[]) => void) => () => void;
+  pause: (run: string) => Promise<void>;
+  /** Goes on where it stopped; a step that failed starts again. */
+  resume: (run: string) => Promise<void>;
+  /** Ends it for good. */
+  cancel: (run: string) => Promise<void>;
+  /** Answers an approval; `step` and `round` are those of its record. */
+  decide: (run: string, step: string, round: number, approved: boolean, note: string) => Promise<void>;
+  /** Questions of the agent that works at a step, and what it does at the moment. */
+  Activity: ComponentType<{ run: string; step: string; round: number }>;
+}
 
 /** What the application gives the pages. */
 export interface ProjectsContext {
@@ -17,6 +52,7 @@ export interface ProjectsContext {
   openLink: (url: string) => void;
   /** More about a project, below its boards. `reload` reads the project again. */
   projectExtra?: (project: Project, reload: () => void) => ReactNode;
+  workflows?: WorkflowTool;
 }
 
 const Context = createContext<ProjectsContext | null>(null);
@@ -39,6 +75,17 @@ function Labels({ children }: { children: ReactNode }) {
         empty: t("boards.empty"),
         keys: t("boards.keys"),
         moved: (card: string, lane: string) => t("boards.moved", { card, lane }),
+      },
+      flowChart: {
+        keys: t("flow.keys"),
+        connect: (step: string) => t("flow.connect", { step }),
+        connecting: (step: string) => t("flow.connecting", { step }),
+        cancel: t("cancel"),
+        line: (from: string, to: string, label: string) => t(label ? "flow.lineNamed" : "flow.line", { from, to, label }),
+        moved: (step: string) => t("flow.moved", { step }),
+        zoomIn: t("flow.zoomIn"),
+        zoomOut: t("flow.zoomOut"),
+        fit: t("flow.fit"),
       },
       typeahead: { noMatch: t("noMatch"), more: (count: number) => t("moreMatches", { count }) },
     }),

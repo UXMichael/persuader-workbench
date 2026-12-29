@@ -1,0 +1,153 @@
+// A made-up workflow with its agents and a run, for the stories and tests.
+import { Button, Checkbox, Select } from "@uxmichael/glut";
+import type { LocalRun, WorkflowTool } from "./context.tsx";
+import type { Definition, OpenRun, OpenWorkflow, ProjectWorkflows, WorkflowAgent } from "./workflows.ts";
+
+const DATE = "2026-12-29T10:00:00Z";
+const project = { id: "x1", name: "Online applications" };
+
+const agent = (id: string, name: string, description: string, definition: Partial<WorkflowAgent["definition"]>) => ({
+  id,
+  name,
+  description,
+  definition: { role: `You are the ${name.toLowerCase()} of the team.`, mode: "code" as const, model: null, ...definition },
+  version: 1,
+  updated_at: DATE,
+});
+export const AGENTS: WorkflowAgent[] = [
+  agent("a1", "Architect", "Plans changes before anybody writes code", { mode: "ask", model: "local/qwen3-coder" }),
+  agent("a2", "Developer", "Writes code and its tests", { model: "local/qwen3-coder" }),
+  agent("a3", "Reviewer", "Looks for mistakes", {
+    mode: "ask",
+    servers: [{ name: "issues", command: "npx", args: ["issue-server"], env: ["ISSUE_TOKEN"] }],
+  }),
+];
+
+export const DEFINITION: Definition = {
+  format: 1,
+  start: { x: 24, y: 166 },
+  max_rounds: 3,
+  steps: [
+    { id: "plan", kind: "agent", name: "Plan", x: 200, y: 140, agent: "a1", task: "Plan this: {{input}}", retry: false },
+    { id: "code", kind: "agent", name: "Code", x: 520, y: 40, agent: "a2", task: "Do what the plan says.\n\n{{Plan}}", retry: true },
+    { id: "docs", kind: "agent", name: "Handbook", x: 520, y: 240, agent: "a2", task: "Describe the change for users.", retry: false },
+    { id: "review", kind: "agent", name: "Review", x: 840, y: 140, agent: "a3", task: "Check {{Code}}. End with OK or with what is wrong.", retry: false },
+    { id: "fine", kind: "decision", name: "All fine?", x: 1160, y: 140, by: "rules", agent: null, task: "" },
+    { id: "release", kind: "approval", name: "Release", x: 1480, y: 140, task: "Shall this go live?" },
+  ],
+  lines: [
+    { id: "l1", from: "start", to: "plan" },
+    { id: "l2", from: "plan", to: "code" },
+    { id: "l3", from: "plan", to: "docs" },
+    { id: "l4", from: "code", to: "review" },
+    { id: "l5", from: "docs", to: "review" },
+    { id: "l6", from: "review", to: "fine" },
+    { id: "l7", from: "fine", to: "release", rule: { test: "contains", text: "OK" } },
+    { id: "l8", from: "fine", to: "code", name: "Again" },
+  ],
+};
+
+export const WORKFLOW: OpenWorkflow = {
+  id: "w1",
+  name: "Build a feature",
+  description: "From the wish to the release",
+  definition: DEFINITION,
+  version: 7,
+  updated_at: DATE,
+  author: "Ada Lovelace",
+  project,
+  work: true,
+};
+const { project: _, work: __, ...SAVED } = WORKFLOW;
+export const WORKFLOWS: ProjectWorkflows = {
+  project,
+  work: true,
+  agents: AGENTS,
+  workflows: [
+    SAVED,
+    {
+      ...SAVED,
+      id: "w2",
+      name: "Fix a bug",
+      description: "",
+      version: 1,
+      definition: { ...DEFINITION, steps: DEFINITION.steps.slice(0, 2), lines: DEFINITION.lines.slice(0, 1) },
+    },
+  ],
+};
+
+const at = Date.parse(DATE) / 1000;
+const done = { state: "done" as const, started_at: at, finished_at: at + 60, tokens: 12_400, cost: 0.03 };
+export const RUN: OpenRun = {
+  id: "r1",
+  workflow_id: "w1",
+  workflow_version: 7,
+  user_id: "u1",
+  user: "Ada Lovelace",
+  state: "waiting",
+  task: "Applicants can save a draft.",
+  started_at: DATE,
+  updated_at: DATE,
+  records: [
+    { ...done, step: "plan", round: 1, name: "Plan", model: "local/qwen3-coder", result: "1. Table for drafts\n2. Button **Save draft**" },
+    { ...done, step: "code", round: 1, name: "Code", model: "local/qwen3-coder", result: "Added `drafts.rs` and its tests." },
+    { ...done, step: "docs", round: 1, name: "Handbook", result: "New chapter *Drafts*." },
+    { ...done, step: "review", round: 1, name: "Review", result: "The button has no label for screen readers." },
+    { ...done, step: "fine", round: 1, name: "All fine?", ways: ["l8"], result: "The button has no label." },
+    { ...done, step: "code", round: 2, name: "Code", result: "The button has a label now." },
+    { ...done, step: "review", round: 2, name: "Review", result: "OK" },
+    { ...done, step: "fine", round: 2, name: "All fine?", ways: ["l7"], result: "OK" },
+    { step: "release", round: 1, name: "Release", state: "waiting", message: "Shall this go live?", started_at: at + 300 },
+  ],
+};
+
+/** What the workbench adds, with runs that do not change. */
+export const fakeTool = (runs: LocalRun[] = [], calls: unknown[][] = []): WorkflowTool => {
+  const note =
+    (name: string) =>
+    async (...values: unknown[]) =>
+      void calls.push([name, ...values]);
+  return {
+    ModelField: ({ id, describedBy, value, onChange }) => (
+      <Select
+        id={id}
+        aria-describedby={describedBy}
+        value={value ?? ""}
+        onChange={({ target }) => onChange(target.value || null)}
+      >
+        <option value="">Usual model</option>
+        <option value="local/qwen3-coder">local/qwen3-coder</option>
+      </Select>
+    ),
+    StartForm: ({ onStarted }) => (
+      <div className="p-stack">
+        <Checkbox>In a folder of its own</Checkbox>
+        <Button variant="primary" purpose="start" onClick={() => onStarted("r1")}>
+          Go
+        </Button>
+      </div>
+    ),
+    watchRuns: (workflow, onRuns) => {
+      onRuns(runs.filter((run) => run.workflow_id === workflow));
+      return () => {};
+    },
+    pause: note("pause"),
+    resume: note("resume"),
+    cancel: note("cancel"),
+    decide: note("decide"),
+    Activity: () => <p className="p-muted">Reads files</p>,
+  };
+};
+
+const v1 = "GET /api/v1";
+export const WORKFLOW_ROUTES = {
+  [`${v1}/projects/x1/workflows`]: () => ({ body: WORKFLOWS }),
+  [`${v1}/workflows/w1`]: () => ({ body: WORKFLOW }),
+  [`${v1}/workflows/w1/versions`]: () => ({
+    body: [7, 6].map((version) => ({ version, author: "Ada Lovelace", created_at: DATE })),
+  }),
+  [`${v1}/workflows/w1/versions/7`]: () => ({ body: DEFINITION }),
+  [`${v1}/workflows/w1/versions/6`]: () => ({ body: { ...DEFINITION, max_rounds: 9 } }),
+  [`${v1}/workflows/w1/runs`]: () => ({ body: [RUN] }),
+  [`${v1}/runs/r1`]: () => ({ body: RUN }),
+};

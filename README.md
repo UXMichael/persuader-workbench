@@ -20,6 +20,8 @@ tools, prompts and command line, is developed in the repository
   are set for each tool.
 - **Several tasks at the same time**, each with its own agent and terminal, on request in a Git worktree of its own.
 - **Teams and Kanban boards**: a team lead coordinates several agents, which work off the items of a board.
+- **Workflows of agents**: draw freely which agent works when, with parallel branches, decisions, loops and approvals.
+  The workflows of a project are on a persuader-server for everybody in it; they run on your computer, under your rules.
 - **Workspaces**: all known folders with their boards, and a guided setup for new ones. A workspace can belong to a
   project on a persuader-server.
 - **Portfolios, projects and teams**: sign in at a [persuader-server](https://github.com/UXMichael/persuader-server) and manage portfolios,
@@ -91,7 +93,7 @@ for, such as the appearance, is in the app's own file `gui.json`.
 ```
 desktop/           the app: React in src/, Rust (Tauri) in src-tauri/
 packages/glut/     @uxmichael/glut, the component library with Storybook, also for other applications
-packages/projects/ @uxmichael/persuader-projects, the PM² pages of a persuader-server, also used by the server itself
+packages/projects/ @uxmichael/persuader-projects, the pages of a persuader-server (PM², workflows), also used by the server itself
 core/              submodule: the persuader agent and its crates
 docs/              plan and decisions of the app
 ```

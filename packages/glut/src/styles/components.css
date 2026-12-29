@@ -905,3 +905,75 @@
 .g-workbench__name { display: flex; flex: 1; align-items: center; gap: var(--space-3); min-width: 0; margin: 0; padding: 0 var(--space-3); font: 600 14px/20px var(--font-mono); white-space: nowrap; }
 .g-workbench__name::after { content: ""; flex: 1; height: 14px; background: repeating-linear-gradient(var(--bench) 0 2px, transparent 2px 4px); }
 .g-workbench__body { flex: 1; min-width: 0; min-height: 0; padding: var(--space-5); overflow: auto; }
+
+/* ---------------------------------------------------------------- Ablauf
+   Schritte und Linien auf einer Fläche. Die Größe eines Schritts steht in flow.ts, damit die Linien ohne Messen passen. */
+.g-flow { position: relative; display: flex; overflow: hidden; min-width: 0; min-height: 320px; color: var(--ink); font: 400 14px/21px var(--font-text); }
+.g-flow__view { flex: 1; min-width: 0; overflow: auto; background: var(--surface-page) radial-gradient(circle, var(--line) 1.25px, transparent 1.5px) 0 0 / 24px 24px local; cursor: grab; }
+.g-flow__view--panning { cursor: grabbing; }
+.g-flow__room { position: relative; min-width: 100%; min-height: 100%; overflow: hidden; }
+.g-flow__plane { position: absolute; inset: 0 auto auto 0; transform-origin: 0 0; }
+.g-flow__steps, .g-flow__labels { margin: 0; padding: 0; list-style: none; }
+.g-flow__lines { position: absolute; inset: 0 auto auto 0; overflow: visible; }
+.g-flow__line { --flow: var(--line-strong); cursor: pointer; }
+.g-flow__line--done, .g-flow__tip--done { --flow: var(--success); }
+.g-flow__line--danger, .g-flow__tip--danger { --flow: var(--danger); }
+.g-flow__line--chosen, .g-flow__tip--chosen { --flow: var(--brand); }
+.g-flow__line path { fill: none; stroke: var(--flow); stroke-width: 2; }
+.g-flow__line:hover path:last-child { stroke-width: 3; }
+.g-flow__line--back path:last-child { stroke-dasharray: 7 5; }
+.g-flow__line path.g-flow__hit { stroke: transparent; stroke-width: 16; }
+.g-flow marker path { fill: var(--flow, var(--line-strong)); }
+.g-flow__draft { fill: none; stroke: var(--brand); stroke-width: 2; stroke-dasharray: 4 4; }
+.g-flow__step { position: absolute; display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: 20px 18px 1fr; align-content: start; column-gap: var(--space-3); box-sizing: border-box;
+  padding: 11px var(--space-3); border: 1px solid var(--line-strong); border-radius: var(--radius-lg); background: var(--surface); }
+.g-flow__step > .g-emblem { grid-row: span 2; margin-top: 5px; }
+.g-flow__step:hover { box-shadow: var(--shadow-pop); }
+.g-flow__step--problem { border-style: dashed; border-color: var(--warning); }
+.g-flow__step--chosen { border: 1px solid var(--brand); box-shadow: 0 0 0 1px var(--brand); }
+.g-flow__step--dragged { z-index: 2; box-shadow: var(--shadow-pop); }
+.g-flow__step--closed { opacity: .5; }
+.g-flow__name { overflow: hidden; margin: 0; padding: 0; border: 0; background: none; color: var(--ink); font: 600 14px/20px var(--font-text); text-align: left; text-overflow: ellipsis; white-space: nowrap;
+  cursor: pointer; -webkit-user-select: none; user-select: none; }
+.g-flow__name::after { content: ""; position: absolute; inset: 0; border-radius: var(--radius-lg); touch-action: none; }
+.g-flow__name:focus-visible { outline: none; }
+.g-flow__name:focus-visible::after { outline: 2px solid var(--brand-strong); outline-offset: 2px; }
+.g-flow__detail { overflow: hidden; grid-column: 2; color: var(--ink-muted); font: 450 12.5px/18px var(--font-text); text-overflow: ellipsis; white-space: nowrap; }
+.g-flow__state { grid-column: 2; grid-row: 3; align-self: end; display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.g-flow__state > .g-badge { flex: none; }
+.g-flow__problem { display: flex; align-items: center; gap: var(--space-1); min-width: 0; color: var(--warning); font: 600 12.5px/18px var(--font-text); }
+.g-flow__problem > svg { flex: none; width: 16px; height: 16px; }
+.g-flow__problem > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.g-flow__step--point { display: flex; align-items: center; justify-content: center; padding: 0 var(--space-3); border-radius: var(--radius-pill); }
+.g-flow__step--point .g-flow__name::after { border-radius: var(--radius-pill); }
+.g-flow__step--point > .g-emblem { width: 20px; height: 20px; margin: 0 6px 0 0; }
+.g-flow__step--point > .g-emblem > svg { width: 14px; height: 14px; }
+.g-flow__step--point { column-gap: 0; }
+/* Der Punkt ist klein, die Fläche zum Treffen nicht. */
+.g-flow__port { position: absolute; z-index: 1; top: 50%; right: -14px; width: 28px; height: 28px; margin-top: -14px; padding: 0; border: 0; border-radius: var(--radius-pill); background: none; cursor: crosshair; touch-action: none; }
+.g-flow__port::before { content: ""; position: absolute; inset: 8px; border: 2px solid var(--line-strong); border-radius: var(--radius-pill); background: var(--surface); }
+.g-flow__port:hover::before, .g-flow__port:focus-visible::before { inset: 5px; border-color: var(--brand); background: var(--brand); }
+.g-flow__port:focus-visible { outline: 2px solid var(--brand-strong); }
+.g-flow--connecting .g-flow__port { pointer-events: none; }
+.g-flow--connecting .g-flow__step:not(.g-flow__step--closed):hover { border-color: var(--brand); box-shadow: 0 0 0 1px var(--brand); }
+.g-flow__labels > li { position: absolute; top: 0; left: 0; width: 0; height: 0; }
+.g-flow__label { position: absolute; overflow: hidden; max-width: 200px; padding: 3px 10px; border: 1px solid var(--line-strong); border-radius: var(--radius-pill); background: var(--surface); color: var(--ink);
+  font: 500 12.5px/18px var(--font-text); text-overflow: ellipsis; white-space: nowrap; transform: translate(-50%, -50%); cursor: pointer; }
+.g-flow__label--bare { width: 24px; height: 24px; padding: 0; border-color: transparent; background: none; }
+.g-flow__label--bare::before { content: ""; position: absolute; inset: 7px; border-radius: var(--radius-pill); background: var(--line-strong); opacity: 0; }
+.g-flow__label--bare:hover::before, .g-flow__label--bare:focus-visible::before { opacity: 1; }
+.g-flow__label--chosen { border-color: var(--brand); box-shadow: 0 0 0 1px var(--brand); }
+.g-flow__label--bare.g-flow__label--chosen { border-color: transparent; box-shadow: none; }
+.g-flow__label--chosen::before { background: var(--brand); opacity: 1; }
+.g-flow__label:focus-visible { outline: 2px solid var(--brand-strong); outline-offset: 1px; }
+.g-flow__hint { position: absolute; z-index: 3; top: var(--space-3); left: 50%; display: flex; align-items: center; gap: var(--space-3); max-width: calc(100% - 2 * var(--space-3)); padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+  border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow-pop); transform: translateX(-50%); }
+/* Zwischen den Leisten bleibt die Fläche bedienbar. */
+.g-flow__bar { position: absolute; z-index: 3; right: var(--space-3); bottom: var(--space-3); left: var(--space-3); display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: var(--space-2); pointer-events: none; }
+.g-flow__tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding: var(--space-2); border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow-pop); pointer-events: auto; }
+.g-flow__zoom { gap: 0; margin-left: auto; padding: var(--space-1); font-variant-numeric: tabular-nums; }
+@media (forced-colors: active) {
+  .g-flow__step--chosen, .g-flow__label--chosen { outline: 2px solid Highlight; }
+  .g-flow__line path:last-child { stroke: CanvasText; }
+  .g-flow__line--chosen path:last-child { stroke: Highlight; }
+}
