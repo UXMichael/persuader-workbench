@@ -23,6 +23,7 @@ import {
 } from "./api.ts";
 import { ProjectsProvider, type ProjectsContext } from "./context.tsx";
 import { ProjectPages } from "./ProjectPages.tsx";
+import { WORKFLOW_ROUTES } from "./testing.workflows.tsx";
 
 const DATE = "2026-12-27T10:00:00Z";
 export const ADA: Me = { id: "1", name: "Ada Lovelace", role: "admin" };
@@ -285,6 +286,7 @@ export type Routes = Record<string, (body: unknown) => Partial<Answer> | Promise
 
 const v1 = "/api/v1";
 const ROUTES: Routes = {
+  ...WORKFLOW_ROUTES,
   [`GET ${v1}/directory`]: () => ({ body: DIRECTORY }),
   [`GET ${v1}/teams`]: () => ({ body: [TEAM] }),
   [`GET ${v1}/units`]: () => ({ body: OVERVIEW }),

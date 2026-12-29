@@ -60,6 +60,15 @@ export {
   type FileActionsProps,
   type FileNameProps,
 } from "./components/FileList.tsx";
+export { arrangeFlow, FLOW_POINT, FLOW_STEP } from "./components/flow.ts";
+export {
+  FlowChart,
+  type FlowChartLabels,
+  type FlowChartProps,
+  type FlowLine,
+  type FlowSelection,
+  type FlowStep,
+} from "./components/FlowChart.tsx";
 export { ForgeSymbol, type ForgeSymbolProps } from "./components/ForgeSymbol.tsx";
 export {
   AgentIcon,
@@ -74,8 +83,10 @@ export {
   ChipIcon,
   ClockIcon,
   CrossIcon,
+  DecisionIcon,
   DoneIcon,
   FlagIcon,
+  FlowIcon,
   FolderIcon,
   GlobeIcon,
   Icon,

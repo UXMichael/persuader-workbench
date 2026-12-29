@@ -141,10 +141,11 @@ function commandOf({ kind, input }: Permission): string | null {
 }
 
 /** Shows what the agent wants to do in the way that suits it, and asks. */
-function Question(props: {
+export function Question(props: {
   permission: Permission;
   onDecide: Agent["decide"];
-  onAddRule: (rule: ApprovalRules) => void;
+  /** Without it no rule is offered. */
+  onAddRule?: (rule: ApprovalRules) => void;
 }) {
   const t = useTexts();
   const { permission, onDecide, onAddRule } = props;
@@ -186,7 +187,7 @@ function Question(props: {
         void onDecide(permission, options.find(({ optionId }) => optionId === id) ?? null)
       }
       more={
-        rule && (
+        rule && onAddRule && (
           <Button
             variant="ghost"
             title={t("chat:approval.addRuleHint")}

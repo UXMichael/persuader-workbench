@@ -266,3 +266,20 @@ export const CrossIcon = () => (
     <path d="m5.5 5.5 9 9M14.5 5.5l-9 9" />
   </Icon>
 );
+
+/** A way that divides. */
+export const DecisionIcon = () => (
+  <Icon>
+    <path d="M10 3l7 7-7 7-7-7z" />
+  </Icon>
+);
+
+/** Steps that follow each other. */
+export const FlowIcon = () => (
+  <Icon>
+    <circle cx="4.8" cy="10" r="2.3" />
+    <circle cx="15.2" cy="4.8" r="2.3" />
+    <circle cx="15.2" cy="15.2" r="2.3" />
+    <path d="M6.9 9L13.1 5.9M6.9 11l6.2 3.1" />
+  </Icon>
+);

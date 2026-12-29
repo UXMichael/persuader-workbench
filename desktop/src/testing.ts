@@ -9,7 +9,7 @@ const toggle = (list: string[], entry: string, on: boolean) => [
   ...(on ? [entry] : []),
 ];
 
-/** Needs `loadSettings`, `changeSettings` and `listBoards` of `./api` to be mocks. */
+/** Needs `loadSettings`, `changeSettings`, `listBoards` and `watchRuns` of `./api` to be mocks. */
 export function startWith(start: Partial<api.Settings> = {}) {
   let settings: api.Settings = {
     ...DEFAULTS,
@@ -17,6 +17,8 @@ export function startWith(start: Partial<api.Settings> = {}) {
     ...start,
   };
   vi.mocked(api.listBoards).mockResolvedValue({ boards: [], problems: [] });
+  // A test with runs has set its own.
+  if (!vi.mocked(api.watchRuns).getMockImplementation()) vi.mocked(api.watchRuns).mockResolvedValue();
   // The settings ask for it; a test with models has set its own.
   if (vi.isMockFunction(api.loadLibrary) && !vi.mocked(api.loadLibrary).getMockImplementation()) {
     vi.mocked(api.loadLibrary).mockResolvedValue({ path: "", sources: [], error: null });

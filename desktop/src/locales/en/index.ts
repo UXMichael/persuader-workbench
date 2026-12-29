@@ -19,6 +19,7 @@ import tasks from "./tasks.json";
 import team from "./team.json";
 import usage from "./usage.json";
 import validation from "./validation.json";
+import workflows from "./workflows.json";
 import workspaces from "./workspaces.json";
 
 export default {
@@ -42,5 +43,6 @@ export default {
   team,
   usage,
   validation,
+  workflows,
   workspaces,
 };

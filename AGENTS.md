@@ -39,15 +39,18 @@ desktop/              the app, see desktop/README.md
                       boards.ts (starts a team when its board has work) + BoardsView.tsx, ExtensionsView.tsx,
                       DashboardView.tsx (workbench with the user's work items and boards of the server),
                       ServerView.tsx (sign-in at a persuader-server; its portfolios, projects and teams are in packages/projects),
+                      workflows.tsx (starts and shows runs of workflows of agents, which packages/projects draws),
                       settings.tsx (the app's own settings), i18n.ts + locales/, testing.ts (stand-in for tests)
   src-tauri/src/      agent.rs (runs a `persuader --acp` per task, ACP client), config.rs (config files), llm.rs
                       (providers and model lists of liter-llm), library.rs (`models.json`), settings.rs
                       (`gui.json`), worktrees.rs, terminal.rs (a shell per task), review.rs (words the comments),
-                      boards.rs, extensions.rs, usage.rs, servers.rs (sign-in and requests to persuader-servers), topics.rs (syncs knowledge with them)
+                      boards.rs, extensions.rs, usage.rs, servers.rs (sign-in and requests to persuader-servers),
+                      workflows/ (runs workflows of agents: engine.rs along the lines with adk-graph, steps.rs a `persuader --acp` per
+                      step, places.rs worktrees, run.rs a run and its file), topics.rs (syncs knowledge with them)
 packages/glut/        `@uxmichael/glut`: React components of the design system Glut with Storybook, also for other
                       applications, see packages/glut/README.md
 packages/projects/    `@uxmichael/persuader-projects`: the pages of a persuader-server for portfolios, programmes,
-                      projects, teams and boards (PM²). persuader-server uses the same package through its
+                      projects, teams and boards (PM²), and workflows of agents (`workflows.ts` has the format and its checks). persuader-server uses the same package through its
                       submodule, so its interface must not depend on this app
 docs/gui-implementation-plan.md
                       plan and decisions of the app
@@ -126,6 +129,10 @@ pnpm storybook                      # all components; pnpm build-storybook for a
 - Model output is untrusted: no raw HTML, no images, links only in the browser. Do not loosen the CSP.
 - Removing a worktree (`worktrees.rs`) must never lose uncommitted work without the user's confirmation: it
   needs the token of the state the user has seen.
+- A workflow comes from others: it starts only by a click of the user, its MCP servers only after the user has allowed exactly
+  their definition (`check_allowed` in `workflows/mod.rs`), and nothing answers the questions of its agents but the user.
+- What a run has done is kept as records in the format of `persuader-workflows` (persuader-server), never in that of adk-graph.
+  `persuader-client` and `persuader-workflows` are pinned at the same commit.
 - Documents go to a persuader-server only by a click of the user that names them (`TopicsView.tsx`).
 - Only the user moves a work item to Done.
 - `models.json` and config files never hold an API key, only the name of its environment variable. Never commit

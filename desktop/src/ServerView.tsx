@@ -29,6 +29,8 @@ import {
 import { language, useTexts } from "./i18n";
 import { useSettings } from "./settings";
 import { LocalWorkspaces, type WorkspaceActions } from "./serverProjects";
+import type { LibraryState } from "./library";
+import { WORKFLOW_TOOL, WorkflowSurroundings } from "./workflows";
 
 /** The first page. */
 export const SERVER_START = "/portfolios";
@@ -37,6 +39,8 @@ export interface ServerViewProps extends WorkspaceActions {
   /** The address of the open page on the server; it stays while the user is elsewhere in the app. */
   path: string;
   onPath: (path: string) => void;
+  /** The models that agents of workflows can have. */
+  library: LibraryState;
 }
 
 export function ServerView(props: ServerViewProps) {
@@ -280,10 +284,11 @@ export function SessionNotice({ session, onSignIn }: { session: ServerSession; o
 
 /** The pages of a server for the user who is signed in there. */
 function Session(props: ServerViewProps & { server: string; onLeave: () => void }) {
-  const { server, path, onPath, onLeave, onOpenWorkspace, onAddWorkspace } = props;
+  const { server, path, onPath, library, onLeave, onOpenWorkspace, onAddWorkspace } = props;
   const t = useTexts();
   const session = useServerSession(server, onPath);
   const { me, pages, host } = session;
+  const surroundings = useMemo(() => ({ server, library }), [server, library]);
   const [removing, setRemoving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const askAndRemove = useRemoveServer();
@@ -326,6 +331,7 @@ function Session(props: ServerViewProps & { server: string; onLeave: () => void 
         <ProjectsProvider
           value={{
             ...pages,
+            workflows: WORKFLOW_TOOL,
             projectExtra: ({ id, name }) => (
               <LocalWorkspaces
                 project={{ server, project: id, name }}
@@ -335,7 +341,9 @@ function Session(props: ServerViewProps & { server: string; onLeave: () => void 
             ),
           }}
         >
-          <ProjectPages path={path} />
+          <WorkflowSurroundings value={surroundings}>
+            <ProjectPages path={path} />
+          </WorkflowSurroundings>
         </ProjectsProvider>
       )}
     </>

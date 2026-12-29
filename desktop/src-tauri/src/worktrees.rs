@@ -15,6 +15,7 @@
 
 use crate::agent::AgentState;
 use crate::terminal::Terminals;
+use crate::workflows::Runs;
 use anyhow::{Context, Result, anyhow, bail, ensure};
 use serde::Serialize;
 use std::fs;
@@ -38,7 +39,7 @@ pub struct Worktree {
     /// The root of the worktree; it identifies the task.
     pub path: PathBuf,
     /// The folder in it that matches the project.
-    folder: PathBuf,
+    pub folder: PathBuf,
     title: String,
     /// What the agent is to do; `None` for tasks that only have a title.
     description: Option<String>,
@@ -76,7 +77,7 @@ pub struct State {
 }
 
 /// Runs git in `dir` and returns its output.
-fn git(dir: &Path, args: &[&str]) -> Result<String> {
+pub fn git(dir: &Path, args: &[&str]) -> Result<String> {
     let mut command = Command::new("git");
     command
         // Build output of a project easily exceeds the limit of Windows.
@@ -119,7 +120,7 @@ fn git(dir: &Path, args: &[&str]) -> Result<String> {
     Ok(String::from_utf8_lossy(&output.stdout).into_owned())
 }
 
-fn git_line(dir: &Path, args: &[&str]) -> Result<String> {
+pub fn git_line(dir: &Path, args: &[&str]) -> Result<String> {
     Ok(git(dir, args)?.trim().to_string())
 }
 
@@ -257,7 +258,7 @@ fn folder_in(path: &Path, prefix: &str) -> PathBuf {
 
 /// The worktree of `project` at `path`. Everything below works only on the
 /// worktrees made here, whatever path the page sends.
-fn find(base: &Path, project: &Path, path: &Path) -> Result<Worktree> {
+pub fn find(base: &Path, project: &Path, path: &Path) -> Result<Worktree> {
     list(base, project)?
         .into_iter()
         .find(|worktree| worktree.path == path)
@@ -265,7 +266,7 @@ fn find(base: &Path, project: &Path, path: &Path) -> Result<Worktree> {
 }
 
 /// Without a title the description gives one.
-fn create(base: &Path, project: &Path, title: &str, description: &str) -> Result<Worktree> {
+pub fn create(base: &Path, project: &Path, title: &str, description: &str) -> Result<Worktree> {
     let description = description.replace("\r\n", "\n").trim().to_string();
     ensure!(
         description.len() <= MAX_DESCRIPTION,
@@ -440,7 +441,7 @@ fn remove(project: &Path, worktree: &Worktree, token: &str) -> Result<Option<Str
 
 /// Merges the commits of the worktree into the branch of the project folder;
 /// returns how many. A merge with conflicts is taken back.
-fn merge(project: &Path, worktree: &Worktree) -> Result<usize> {
+pub fn merge(project: &Path, worktree: &Worktree) -> Result<usize> {
     let state = state(project, worktree)?;
     let branch = worktree
         .branch
@@ -493,7 +494,7 @@ fn merge(project: &Path, worktree: &Worktree) -> Result<usize> {
     )
 }
 
-fn base() -> Result<PathBuf> {
+pub fn base() -> Result<PathBuf> {
     let state = persuader_config::state_dir().context("could not find the home directory")?;
     Ok(state.join("worktrees"))
 }
@@ -510,6 +511,16 @@ async fn run<T: Send + 'static>(
     .await
     .map_err(|error| error.to_string())?
     .map_err(|error| format!("{error:#}"))
+}
+
+/// Removes a worktree that has nothing the project does not have; says whether it did.
+pub fn remove_merged(project: &Path, worktree: &Worktree) -> Result<bool> {
+    let state = state(project, worktree)?;
+    if state.commits > 0 || state.file_count > 0 {
+        return Ok(false);
+    }
+    remove(project, worktree, &state.token)?;
+    Ok(true)
 }
 
 /// The worktree of a Kanban board: the one at `path`, or a new one with this title.
@@ -565,11 +576,15 @@ pub async fn worktree_state(project: PathBuf, path: PathBuf) -> Result<State, St
 #[tauri::command]
 pub async fn remove_worktree(
     agents: tauri::State<'_, AgentState>,
+    runs: tauri::State<'_, Runs>,
     terminals: tauri::State<'_, Terminals>,
     project: PathBuf,
     path: PathBuf,
     token: String,
 ) -> Result<Option<String>, String> {
+    if runs.needs(&path) {
+        return Err("a workflow still needs the worktree; end its run first".to_string());
+    }
     if agents.works_in(&path).await {
         return Err("an agent still works in the worktree; stop it first".to_string());
     }

@@ -27,6 +27,7 @@ import { Question } from "../parts/Question.tsx";
 import { Roles } from "../parts/Roles.tsx";
 import { Steps } from "../parts/Steps.tsx";
 import { isOver, linkOf, pathOf, StatusBadge, UnitTable } from "../parts/unit.tsx";
+import { Workflows } from "../parts/Workflows.tsx";
 import { WorkBar } from "../parts/WorkBar.tsx";
 import { UnitForm } from "../parts/UnitForm.tsx";
 import { useTexts } from "../texts.ts";
@@ -240,6 +241,7 @@ function ProjectParts({ project, onChanged }: { project: Project; onChanged: () 
           ))}
         </SummaryGrid>
       </Panel>
+      <Workflows project={project.id} />
       {projectExtra?.(project, onChanged)}
       <Panel small kind={MARKS.team} title={t("projects.teams")}>
         {project.teams.length === 0 && <p className="p-muted">{t("projects.onlyAdmins")}</p>}

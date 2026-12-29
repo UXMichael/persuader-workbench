@@ -5,7 +5,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { ask, open } from "@tauri-apps/plugin-dialog";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import type { Theme } from "@uxmichael/glut";
-import type { Connect } from "@uxmichael/persuader-projects";
+import type { AgentServer, Connect, LocalRun } from "@uxmichael/persuader-projects";
 import type { Change as ConfigChange, Json, JsonObject } from "./config";
 import { t, type LanguageChoice } from "./i18n";
 
@@ -777,6 +777,75 @@ export interface UsageOverview {
 /** The usage of app and terminal, of all projects without `project`. */
 export const usageOverview = (period: UsagePeriod, project: string | null) =>
   invoke<UsageOverview>("usage_overview", { period, project });
+
+// Workflows of agents, see src-tauri/src/workflows/
+
+/** A run on this computer. */
+export interface WorkflowRun extends LocalRun {
+  /** The address of the server that has the workflow. */
+  server: string;
+  /** Of the workflow. */
+  name: string;
+}
+
+/** What an agent does at a step at the moment. */
+export interface RunActivity {
+  /** The end of what it writes. */
+  text: string;
+  tool: string | null;
+  permissions: Permission[];
+}
+
+export type RunNews =
+  | { type: "run"; run: WorkflowRun }
+  | { type: "activity"; run: string; step: string; round: number; activity: RunActivity | null };
+
+/** What the user has to know before a workflow starts. */
+export interface PreparedRun {
+  version: number;
+  /** Why it cannot run. */
+  problem: string | null;
+  servers: {
+    /** The name of an agent that uses it. */
+    agent: string;
+    server: AgentServer;
+    /** Before, with exactly this definition. */
+    allowed: boolean;
+    /** Environment variables that are not set. */
+    missing: string[];
+  }[];
+  models: string[];
+}
+
+export interface RunStart {
+  server: string;
+  workflow: string;
+  /** The one that the user has seen. */
+  version: number;
+  workspace: string;
+  task: string;
+  ownWorktree: boolean;
+  /** Models that the user does not have; the usual one answers instead. */
+  replaced: string[];
+  /** MCP servers that the user has allowed now. */
+  allowed: AgentServer[];
+}
+
+/** Tells all runs of this computer now and what happens from now on. The last caller is the only one who hears it. */
+export const watchRuns = (onNews: (news: RunNews) => void) =>
+  invoke<void>("watch_runs", { news: new Channel(onNews) });
+export const prepareRun = (server: string, workflow: string) =>
+  invoke<PreparedRun>("prepare_run", { server, workflow });
+/** Returns the id of the run. */
+export const startRun = (start: RunStart) => invoke<string>("start_run", { start });
+export const pauseRun = (run: string) => invoke<void>("pause_run", { run });
+export const resumeRun = (run: string) => invoke<void>("resume_run", { run });
+export const cancelRun = (run: string) => invoke<void>("cancel_run", { run });
+export const decideRun = (run: string, step: string, round: number, approved: boolean, note: string) =>
+  invoke<void>("decide_run", { run, step, round, approved, note });
+/** Answers a question of an agent; without an option it is rejected. */
+export const answerRun = (run: string, step: string, round: number, id: number, option: string | null) =>
+  invoke<void>("answer_run", { run, step, round, id, option });
 
 /** The known persuader-servers; see src-tauri/src/servers.rs. */
 export const listServers = () => invoke<[url: string, signedIn: boolean][]>("list_servers");

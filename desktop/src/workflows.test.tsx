@@ -1,0 +1,235 @@
+import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import type { LocalRun, OpenWorkflow } from "@uxmichael/persuader-projects";
+import { useMemo } from "react";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import * as api from "./api";
+import { App } from "./App";
+import { NO_LIBRARY, type LibraryState } from "./library";
+import { DEFAULTS, SettingsProvider, useSettingsState } from "./settings";
+import { startWith } from "./testing";
+import { forgetRuns, WORKFLOW_TOOL, WorkflowSurroundings } from "./workflows";
+
+vi.mock("./api", async (original) => {
+  const real = await original<typeof api>();
+  const mocked = Object.entries(real).map(([name, value]) => [
+    name,
+    typeof value === "function" ? vi.fn(async () => undefined) : value,
+  ]);
+  return Object.fromEntries(mocked);
+});
+
+const SERVER = "https://persuader.example.com/";
+const user = userEvent.setup();
+let tell: (news: api.RunNews) => void;
+
+const WORKFLOW: OpenWorkflow = {
+  id: "w1",
+  name: "Build a feature",
+  description: "",
+  definition: { format: 1, start: { x: 0, y: 0 }, steps: [], lines: [], max_rounds: 3 },
+  version: 7,
+  updated_at: "2026-12-29T10:00:00Z",
+  author: null,
+  project: { id: "x1", name: "Online" },
+  work: true,
+};
+const RUN: api.WorkflowRun = {
+  id: "r1",
+  server: SERVER,
+  name: "Build a feature",
+  workflow_id: "w1",
+  workflow_version: 7,
+  user_id: "1",
+  user: "Ada",
+  state: "running",
+  task: "",
+  started_at: "2026-12-29T10:00:00Z",
+  updated_at: "2026-12-29T10:00:00Z",
+  records: [],
+};
+const PREPARED: api.PreparedRun = { version: 7, problem: null, servers: [], models: [] };
+const ISSUES = { name: "issues", command: "npx", args: ["issue server", "--all"], env: ["ISSUE_TOKEN"] };
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  forgetRuns();
+  vi.mocked(api.watchRuns).mockImplementation(async (onNews) => void (tell = onNews));
+  vi.mocked(api.prepareRun).mockResolvedValue(PREPARED);
+  vi.mocked(api.startRun).mockResolvedValue("r1");
+});
+afterEach(cleanup);
+
+const LIBRARY: LibraryState = {
+  ...NO_LIBRARY,
+  library: { path: "", sources: [{ id: "local", kind: "profile", name: "Local" } as never], error: null },
+  models: { local: { models: [{ id: "local/qwen" } as never], problem: null } },
+};
+
+function Around({ children }: { children: React.ReactNode }) {
+  const state = useSettingsState({
+    path: "",
+    error: null,
+    settings: {
+      ...DEFAULTS,
+      server: SERVER,
+      projects: ["/work/other", "/work/online"],
+      workspaceProjects: { "/work/online": { server: SERVER, project: "x1", name: "Online" } },
+    },
+  });
+  const around = useMemo(() => ({ server: SERVER, library: LIBRARY }), []);
+  return (
+    <SettingsProvider value={state}>
+      <WorkflowSurroundings value={around}>{children}</WorkflowSurroundings>
+    </SettingsProvider>
+  );
+}
+
+const showStart = (onStarted = vi.fn()) => {
+  render(<WORKFLOW_TOOL.StartForm workflow={WORKFLOW} onStarted={onStarted} />, { wrapper: Around });
+  return onStarted;
+};
+const startButton = () => screen.findByRole<HTMLButtonElement>("button", { name: "Start" });
+
+test("a run starts in the workspace of the project", async () => {
+  const onStarted = showStart();
+  await user.type(await screen.findByLabelText("What is it about?"), "Drafts");
+  expect(screen.getByLabelText<HTMLSelectElement>("Workspace").value).toBe("/work/online");
+  await user.click(screen.getByLabelText("Work in a separate Git worktree"));
+  await user.click(await startButton());
+  expect(api.startRun).toHaveBeenCalledWith({
+    server: SERVER,
+    workflow: "w1",
+    version: 7,
+    workspace: "/work/online",
+    task: "Drafts",
+    ownWorktree: true,
+    replaced: [],
+    allowed: [],
+  });
+  expect(onStarted).toHaveBeenCalledWith("r1");
+});
+
+test("new MCP servers are shown and need a yes", async () => {
+  vi.mocked(api.prepareRun).mockResolvedValue({
+    ...PREPARED,
+    servers: [
+      { agent: "Reviewer", server: ISSUES, allowed: false, missing: ["ISSUE_TOKEN"] },
+      { agent: "Reviewer", server: { name: "docs", url: "https://docs.example" }, allowed: true, missing: [] },
+    ],
+  });
+  showStart();
+  const start = await startButton();
+  expect(start.disabled).toBe(true);
+  expect(screen.getByText('npx "issue server" --all')).toBeTruthy();
+  expect(screen.getByText("Gets these environment variables: ISSUE_TOKEN")).toBeTruthy();
+  expect(screen.getByText("Not set: ISSUE_TOKEN")).toBeTruthy();
+  expect(screen.queryByText("https://docs.example")).toBeNull();
+  await user.click(screen.getByLabelText("I allow these MCP servers"));
+  await user.click(start);
+  expect(vi.mocked(api.startRun).mock.calls[0]![0].allowed).toEqual([ISSUES]);
+});
+
+test("models that the user does not have are named and replaced", async () => {
+  vi.mocked(api.prepareRun).mockResolvedValue({ ...PREPARED, models: ["local/qwen", "cloud/big"] });
+  showStart();
+  expect(await screen.findByText("This model is not in your library: cloud/big")).toBeTruthy();
+  await user.click(await startButton());
+  expect(vi.mocked(api.startRun).mock.calls[0]![0].replaced).toEqual(["cloud/big"]);
+});
+
+test("what cannot start says why", async () => {
+  vi.mocked(api.prepareRun).mockRejectedValueOnce("the server is not reachable");
+  showStart();
+  await screen.findByText("the server is not reachable");
+  vi.mocked(api.prepareRun).mockResolvedValue({ ...PREPARED, version: 8 });
+  await user.click(screen.getByRole("button", { name: "Try again" }));
+  expect(await screen.findByText("The workflow was changed meanwhile.")).toBeTruthy();
+  cleanup();
+  vi.mocked(api.prepareRun).mockResolvedValue({ ...PREPARED, problem: "an agent is missing" });
+  showStart();
+  expect(await screen.findByText("an agent is missing")).toBeTruthy();
+  cleanup();
+  vi.mocked(api.prepareRun).mockResolvedValue(PREPARED);
+  vi.mocked(api.startRun).mockRejectedValue("not a Git repository");
+  const onStarted = showStart();
+  await user.click(await startButton());
+  expect(await screen.findByText("not a Git repository")).toBeTruthy();
+  expect(onStarted).not.toHaveBeenCalled();
+});
+
+test("only the runs of the workflow are told, and only when they change", () => {
+  const heard: LocalRun[][] = [];
+  const stop = WORKFLOW_TOOL.watchRuns("w1", (runs) => heard.push(runs));
+  tell({ type: "run", run: RUN });
+  tell({ type: "run", run: { ...RUN, id: "r2", workflow_id: "w2" } });
+  tell({ type: "activity", run: "r1", step: "a", round: 1, activity: { text: "", tool: null, permissions: [] } });
+  tell({ type: "run", run: { ...RUN, state: "done" } });
+  expect(heard.map((runs) => runs.map(({ state }) => state))).toEqual([[], ["running"], ["done"]]);
+  stop();
+  tell({ type: "run", run: RUN });
+  expect(heard.length).toBe(3);
+});
+
+test("the pages hear which steps ask the user", () => {
+  const heard: (readonly string[] | undefined)[] = [];
+  const stop = WORKFLOW_TOOL.watchRuns("w1", ([run]) => run && heard.push(run.asks));
+  const ask = (permissions: api.Permission[]) =>
+    tell({ type: "activity", run: "r1", step: "code", round: 1, activity: { text: "", tool: null, permissions } });
+  tell({ type: "run", run: RUN });
+  ask([permission]);
+  ask([permission]);
+  ask([]);
+  expect(heard).toEqual([undefined, ["code"], undefined]);
+  stop();
+});
+
+const permission: api.Permission = {
+  id: 4,
+  title: "Run command",
+  input: { command: "cargo test" },
+  kind: "execute",
+  rule: { allow_commands: ["cargo test"] },
+  options: [
+    { optionId: "allow_once", name: "Allow", kind: "allow_once" },
+    { optionId: "reject_once", name: "Reject", kind: "reject_once" },
+  ],
+};
+
+test("the agent of a step asks the user", async () => {
+  render(<WORKFLOW_TOOL.Activity run="r1" step="code" round={2} />, { wrapper: Around });
+  act(() =>
+    tell({
+      type: "activity",
+      run: "r1",
+      step: "code",
+      round: 2,
+      activity: { text: "I test it.", tool: "cargo test", permissions: [permission] },
+    }),
+  );
+  expect(screen.getByText("At work: cargo test")).toBeTruthy();
+  expect(screen.getByText("I test it.")).toBeTruthy();
+  const allow = screen.getByRole<HTMLButtonElement>("button", { name: /Allow/ });
+  // It takes a moment, so that nobody clicks without having read it.
+  await waitFor(() => expect(allow.disabled).toBe(false));
+  await user.click(allow);
+  expect(api.answerRun).toHaveBeenCalledWith("r1", "code", 2, 4, "allow_once");
+});
+
+test("a run that needs the user is one click away from everywhere", async () => {
+  startWith({ server: SERVER });
+  vi.mocked(api.guardClose).mockResolvedValue(() => {});
+  vi.mocked(api.listExtensions).mockResolvedValue({ installed: [], problems: [], catalog: [], sources: {} });
+  vi.mocked(api.loadConfig).mockResolvedValue({ layers: [], repository: null, environment: [] });
+  vi.mocked(api.connectLive).mockReturnValue(() => ({ send: () => {}, close: () => {} }));
+  vi.mocked(api.requestServer).mockResolvedValue({ status: 404, body: { error: "not_found" } });
+  render(<App />);
+  await screen.findByRole("navigation", { name: "Main" });
+  act(() => tell({ type: "run", run: RUN }));
+  expect(screen.queryByRole("button", { name: "Check workflow" })).toBeNull();
+  const record = { step: "ok", round: 1, name: "OK?", state: "waiting" as const, started_at: 1 };
+  act(() => tell({ type: "run", run: { ...RUN, state: "waiting", records: [record] } }));
+  await user.click(screen.getByRole("button", { name: "Check workflow" }));
+  expect(screen.queryByRole("button", { name: "Check workflow" })).toBeNull();
+  expect(within(screen.getByRole("main")).getByText("persuader.example.com")).toBeTruthy();
+});

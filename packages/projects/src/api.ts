@@ -1,6 +1,16 @@
 // What the pages ask a persuader-server for. How a request gets there is up to the application: a browser sends
 // the cookie of the session, a desktop app goes through its own process, which holds the token.
 
+import type {
+  AgentDefinition,
+  Definition,
+  OpenRun,
+  OpenWorkflow,
+  ProjectWorkflows,
+  Run,
+  WorkflowVersion,
+} from "./workflows.ts";
+
 export interface Named {
   id: string;
   name: string;
@@ -284,6 +294,18 @@ export interface ItemComment {
 
 // Requests
 
+export interface AgentDraft {
+  name: string;
+  description: string;
+  definition: AgentDefinition;
+}
+
+export interface WorkflowDraft {
+  name: string;
+  description: string;
+  definition: Definition;
+}
+
 export interface Issue {
   path: string;
   message: string;
@@ -401,6 +423,26 @@ export function createApi(call: Call) {
       call<ItemComment[]>("GET", `${item(board, number)}/comments`),
     addComment: (board: string, number: number, text: string) =>
       call<null>("POST", `${item(board, number)}/comments`, { text }),
+
+    getWorkflows: (project: string) => call<ProjectWorkflows>("GET", `${v1}/projects/${project}/workflows`),
+    createAgent: (project: string, draft: AgentDraft) =>
+      call<{ id: string }>("POST", `${v1}/projects/${project}/agents`, draft),
+    updateAgent: (project: string, id: string, version: number, draft: AgentDraft) =>
+      call<null>("PUT", `${v1}/projects/${project}/agents/${id}`, { ...draft, version }),
+    deleteAgent: (project: string, id: string) => call<null>("DELETE", `${v1}/projects/${project}/agents/${id}`),
+    getWorkflow: (id: string) => call<OpenWorkflow>("GET", `${v1}/workflows/${id}`),
+    createWorkflow: (project: string, draft: WorkflowDraft) =>
+      call<{ id: string }>("POST", `${v1}/projects/${project}/workflows`, draft),
+    /** Every change is a new version. */
+    updateWorkflow: (id: string, version: number, draft: WorkflowDraft) =>
+      call<null>("PUT", `${v1}/workflows/${id}`, { ...draft, version }),
+    deleteWorkflow: (id: string) => call<null>("DELETE", `${v1}/workflows/${id}`),
+    listVersions: (workflow: string) => call<WorkflowVersion[]>("GET", `${v1}/workflows/${workflow}/versions`),
+    getVersion: (workflow: string, version: number) =>
+      call<Definition>("GET", `${v1}/workflows/${workflow}/versions/${version}`),
+    listRuns: (workflow: string) => call<Run[]>("GET", `${v1}/workflows/${workflow}/runs`),
+    getRun: (id: string) => call<OpenRun>("GET", `${v1}/runs/${id}`),
+    deleteRun: (id: string) => call<null>("DELETE", `${v1}/runs/${id}`),
   };
 }
 export type Api = ReturnType<typeof createApi>;

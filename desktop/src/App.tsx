@@ -65,6 +65,7 @@ import { useLibrary, type LibraryState } from "./library";
 import { ModelsView } from "./ModelsView";
 import { nodeOf, pageOf, pages, splitKey, type Part } from "./sections";
 import { SERVER_START, ServerView } from "./ServerView";
+import { pathOf, useWaitingRun } from "./workflows";
 import { AppSettings, DEFAULTS, LanguageChoiceBox, SettingsError, SettingsProvider, useSettingsState } from "./settings";
 import { NoProject, projectState, Setup } from "./Setup";
 import {
@@ -582,6 +583,7 @@ function Window({ loaded }: { loaded: LoadedSettings }) {
 
   const listed = projects.length > 0 && !configuring && area !== "boards" && !(area && GLOBAL.includes(area));
   // The list shows it otherwise.
+  const waitingRun = useWaitingRun(settings.server, area === "server" ? serverPath : null);
   const waiting = tasks.find(
     (task) => (task !== active || area === "boards") && reportOf(task).waiting && (!listed || settings.taskListCollapsed),
   );
@@ -764,6 +766,11 @@ function Window({ loaded }: { loaded: LoadedSettings }) {
               }}
             >
               {t("app:reviewElsewhere")}
+            </Button>
+          )}
+          {waitingRun && (
+            <Button small variant="primary" title={waitingRun.name} onClick={() => showServer(pathOf(waitingRun))}>
+              {t("workflows:needsYou")}
             </Button>
           )}
           {project && (
@@ -958,6 +965,7 @@ function Window({ loaded }: { loaded: LoadedSettings }) {
         <ServerView
           path={serverPath}
           onPath={setServerPath}
+          library={library}
           onOpenWorkspace={(path) => {
             setView("chat");
             void openProject(path);

@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { fakeTool, RUN } from "./testing.workflows.tsx";
 import { BOARD, BOB, Demo, HANDBOOK, OVERVIEW, PROJECT_DETAILS } from "./testing.tsx";
 
 const meta = {
@@ -58,3 +59,12 @@ export const BoardToLookAt: Story = {
   },
 };
 export const Teams: Story = { args: { path: "/teams" } };
+
+export const Workflow: Story = { args: { path: "/workflows/w1", workflows: fakeTool() } };
+export const WorkflowInGerman: Story = { args: { ...Workflow.args, language: "de" } };
+/** As the server shows it, which runs nothing. */
+export const WorkflowWithoutTool: Story = { args: { path: "/workflows/w1" } };
+export const WorkflowRun: Story = {
+  args: { path: "/workflows/w1/runs/r1", workflows: fakeTool([RUN]) },
+};
+export const WorkflowRunElsewhere: Story = { args: { path: "/workflows/w1/runs/r1", language: "de" } };
