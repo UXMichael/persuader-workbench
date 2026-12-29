@@ -238,6 +238,7 @@ export function BoardsView(props: {
           </Button>
         </span>
         <Select
+          small
           className="boards-choice"
           aria-label={t("boards:choose")}
           value={shown.key}
@@ -265,6 +266,7 @@ export function BoardsView(props: {
         <label className="row">
           {t("boards:team.label")}
           <TeamSelect
+            small
             teams={teams}
             value={board.team}
             onChange={(team) => void change({ kind: "assign", team })}
@@ -293,7 +295,7 @@ export function BoardsView(props: {
           <Button small onClick={() => onChat(shown.project, board.id)}>
             {t("boards:chat")}
           </Button>
-          <Button small variant="ghost" onClick={() => void show({ kind: "board" })}>
+          <Button small onClick={() => void show({ kind: "board" })}>
             {t("boards:edit")}
           </Button>
           <Button small purpose="start" icon={<PlusIcon />} onClick={() => void show({ kind: "newBoard" })}>
@@ -440,6 +442,7 @@ function useTeams(project: string): string[] | undefined {
 
 function TeamSelect(props: {
   id?: string;
+  small?: boolean;
   teams: string[] | undefined;
   value: string | null;
   onChange: (team: string | null) => void;
@@ -450,6 +453,7 @@ function TeamSelect(props: {
   return (
     <Select
       id={props.id}
+      small={props.small}
       aria-invalid={isGone || undefined}
       value={value ?? ""}
       onChange={({ target }) => onChange(target.value === "" ? null : target.value)}
@@ -896,6 +900,7 @@ function ItemDetails(props: {
         <label className="row">
           {t("boards:item.lane")}
           <Select
+            small
             value={item.lane}
             onChange={({ target }) =>
               void onChange({ kind: "move", item: item.id, lane: target.value as Lane, before: null })

@@ -169,6 +169,17 @@ test("the user writes an item, and the team takes it once it is ready", async ()
   expect(screen.getAllByText("Working").length).toBeGreaterThan(0);
 });
 
+test("all controls above the board have the same height", async () => {
+  board.active = false;
+  render(<App />);
+  await go("Boards");
+  const team = await screen.findByRole("combobox", { name: "AI Team" });
+  const head = team.closest<HTMLElement>(".boards-head")!;
+  const controls = [...within(head).getAllByRole("combobox"), ...within(head).getAllByRole("button")];
+  expect(controls).toHaveLength(7);
+  for (const control of controls) expect(control.className).toMatch(/\bg-(btn|select)--sm\b/);
+});
+
 test("every item is a turn of its own, until nothing is ready", async () => {
   set({ items: [item(1), item(2)] });
   await open();

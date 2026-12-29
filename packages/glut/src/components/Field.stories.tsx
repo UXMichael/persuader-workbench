@@ -95,7 +95,16 @@ export const InARow: Story = {
 };
 /** Lower, for toolbars and above lists. */
 export const Small: Story = {
-  render: () => <Input small type="search" aria-label="Search settings" placeholder="Search settings" />,
+  render: () => (
+    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+      <Input small type="search" aria-label="Search settings" placeholder="Search settings" />
+      <Select small aria-label="Region">
+        <option>Germany</option>
+        <option>France</option>
+      </Select>
+      <Button small>Reset</Button>
+    </div>
+  ),
 };
 /** Without a border and as wide as the value, for toolbars. It still needs a name and a tooltip. */
 export const Quiet: Story = {
