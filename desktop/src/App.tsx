@@ -127,6 +127,7 @@ function Window({ loaded }: { loaded: LoadedSettings }) {
   const project = active?.project ?? null;
   /** The project on a server that the workspace in front belongs to. */
   const ownProject = project === null ? undefined : settings.workspaceProjects[project];
+  const moreFolders = project === null ? [] : (settings.workspaceFolders[project] ?? []);
   const projects = [...new Set(tasks.map((task) => task.project))];
   const boards = useBoards(projects);
   /** The board on the page "Boards", see `boardKey`. */
@@ -777,6 +778,11 @@ function Window({ loaded }: { loaded: LoadedSettings }) {
             <span className="project-path" title={project}>
               <bdi>{project}</bdi>
             </span>
+          )}
+          {moreFolders.length > 0 && (
+            <Button small variant="ghost" title={moreFolders.join("\n")} onClick={() => setView("workspaces")}>
+              {t("app:workspace.moreFolders", { count: moreFolders.length })}
+            </Button>
           )}
           {state === "configured" && <Badge state="done">{t("app:workspace.configured")}</Badge>}
           {state === "repository" && <Badge state="incomplete">{t("app:workspace.notSetUp")}</Badge>}

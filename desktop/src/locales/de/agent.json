@@ -20,7 +20,8 @@
     "stopped": "Gestoppt.",
     "rejected": "Ablehnen",
     "undone": "Rückgängig gemacht: {{files}}",
-    "undoneCommit": "Rückgängig gemacht (Commit {{commit}}): {{files}}"
+    "undoneCommit_one": "Rückgängig gemacht (Commit {{commits}}): {{files}}",
+    "undoneCommit_other": "Rückgängig gemacht (Commits {{commits}}): {{files}}"
   },
   "title": {
     "edit": "{{what}} bearbeiten",

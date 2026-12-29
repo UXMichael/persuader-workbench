@@ -116,7 +116,7 @@ beforeEach(() => {
     }
     return set({});
   });
-  vi.mocked(api.startAgent).mockImplementation(async (task, _, __, onEvent) => {
+  vi.mocked(api.startAgent).mockImplementation(async (task, _, __, ___, onEvent) => {
     agent = { task, report: (...events) => act(() => events.forEach(onEvent)) };
     return {
       version: "0.9.3",
@@ -165,7 +165,7 @@ test("the user writes an item, and the team takes it once it is ready", async ()
   });
   await waitFor(() => expect(prompts()).toEqual(["/board next"]));
   expect(api.startAgent).toHaveBeenCalledTimes(1);
-  expect(api.startAgent).toHaveBeenLastCalledWith(ANY, worktree.folder, null, expect.anything(), "web");
+  expect(api.startAgent).toHaveBeenLastCalledWith(ANY, worktree.folder, "/shop", null, expect.anything(), "web");
   expect(screen.getAllByText("Working").length).toBeGreaterThan(0);
 });
 

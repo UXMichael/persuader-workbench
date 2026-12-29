@@ -69,7 +69,7 @@ beforeEach(() => {
     repository: folder,
     environment: [],
   }));
-  vi.mocked(api.startAgent).mockImplementation(async (task, folder, session, onEvent) => {
+  vi.mocked(api.startAgent).mockImplementation(async (task, folder, _workspace, session, onEvent) => {
     agents[folder] = { task, report: (...events) => act(() => events.forEach(onEvent)) };
     return { ...info, sessionId: session ?? `new-${task}` };
   });
@@ -77,7 +77,11 @@ beforeEach(() => {
 afterEach(cleanup);
 
 async function open(...projects: string[]) {
-  startWith({ project: projects[0]!, openProjects: projects });
+  await openWith({ project: projects[0]!, openProjects: projects });
+}
+
+async function openWith(settings: Partial<api.Settings>) {
+  startWith(settings);
   render(<App />);
   await screen.findByRole("button", { name: "Start agent" });
 }
@@ -170,6 +174,12 @@ test("a question of another task can be reached from the settings", async () => 
   expect(await screen.findByRole("region", { name: "Approval needed" })).toBeTruthy();
 });
 
+test("a new task says that the other folders of the workspace are shared", async () => {
+  await openWith({ project: "/shop", workspaceFolders: { "/shop": ["/lib/glut", "/lib/icons"] } });
+  await go("New task in shop");
+  expect(await screen.findByText(/other folders of the workspace \(glut, icons\) are not copied/)).toBeTruthy();
+});
+
 test("a new task gets a worktree and its agent starts there", async () => {
   await open("/shop");
   await go("New task in shop");
@@ -188,6 +198,7 @@ test("a new task gets a worktree and its agent starts there", async () => {
   expect(api.startAgent).toHaveBeenLastCalledWith(
     expect.any(String),
     worktree.folder,
+    "/shop",
     null,
     expect.anything(),
     null,
@@ -314,7 +325,7 @@ test("a project is closed with its tasks, the next one comes to the front", asyn
 
 test("a chat that is open in another task is shown there", async () => {
   vi.mocked(api.listSessions).mockResolvedValue([{ sessionId: "old", title: "Old chat" }]);
-  vi.mocked(api.startAgent).mockImplementation(async (task, _folder, session) => ({
+  vi.mocked(api.startAgent).mockImplementation(async (task, _folder, _workspace, session) => ({
     ...info,
     sessions: true,
     sessionId: session ?? `new-${task}`,
