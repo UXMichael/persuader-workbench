@@ -115,6 +115,7 @@
   "move": {
     "hint": "Das Board zieht mit allen Workitems und Kommentaren um. Was das Team schon geändert hat, bleibt im alten Arbeitsbereich. Im neuen beginnt es erst, wenn Sie es starten.",
     "busy": "Das Team arbeitet gerade. Pausieren Sie es, um den Arbeitsbereich zu ändern.",
+    "moving": "Wird verschoben…",
     "submit": "Board verschieben"
   }
 }

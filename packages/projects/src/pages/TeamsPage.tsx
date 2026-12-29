@@ -255,8 +255,8 @@ function TeamForm(props: { team: Team | null; onClose: () => void; onDone: () =>
         />
         <div className="p-row p-row--end">
           <Button onClick={onClose}>{t("cancel")}</Button>
-          <Button type="submit" variant="primary" disabled={saving}>
-            {t("save")}
+          <Button type="submit" variant="primary" state={saving ? "loading" : undefined}>
+            {saving ? t("saving") : t("save")}
           </Button>
         </div>
       </form>

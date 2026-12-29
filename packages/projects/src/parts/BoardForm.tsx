@@ -56,8 +56,8 @@ export function BoardForm(props: {
         )}
       </Field>
       <div className="p-row p-row--end">
-        <Button type="submit" variant="primary" disabled={saving}>
-          {t("save")}
+        <Button type="submit" variant="primary" state={saving ? "loading" : undefined}>
+          {saving ? t("saving") : t("save")}
         </Button>
       </div>
     </form>

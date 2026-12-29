@@ -47,7 +47,7 @@ const lanes: KanbanLane[] = [
         kind: task,
         title: "Write the file in the background",
         detail: "Part of #3",
-        state: { label: "The team works on it", tone: "info" },
+        state: { label: "The team works on it", tone: "info", busy: true },
         facts: ["2 comments"],
       },
       { id: "2", number: "#2", kind: story, title: "Sign in with a company account", state: { label: "Needs you", tone: "warn" } },

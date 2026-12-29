@@ -75,6 +75,9 @@ export function useExtensions(project: string | null, revision: string): Extensi
   return { overview, error, reload, show };
 }
 
+/** For the button of an action: whether it is under way, and otherwise whether it can start. */
+const working = (is: boolean, disabled: boolean) => (is ? { state: "loading" as const } : { disabled });
+
 const isOpen = ({ state }: Extension) => state === "new" || state === "changed";
 
 /** How many extensions wait for the user's decision. */
@@ -87,11 +90,11 @@ export const extensionProfiles = ({ overview }: ExtensionsState) =>
     .filter(({ state }) => state === "on")
     .flatMap(({ profiles }) => Object.keys(profiles));
 
-const TONES = {
-  new: "warn",
-  changed: "warn",
-  on: "ok",
-  off: undefined,
+const BADGES = {
+  new: "incomplete",
+  changed: "incomplete",
+  on: "done",
+  off: "paused",
 } as const;
 
 export function ExtensionsView(props: {
@@ -105,7 +108,9 @@ export function ExtensionsView(props: {
   const { overview, error, show } = state;
   const [failure, setFailure] = useState<string | null>(null);
   const [upToDate, setUpToDate] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  /** What is under way, see `run`. */
+  const [doing, setDoing] = useState<string | null>(null);
+  const busy = doing !== null;
   const [offers, setOffers] = useState<ServerOffers[]>([]);
   useEffect(() => {
     let shown = true;
@@ -118,9 +123,12 @@ export function ExtensionsView(props: {
     };
   }, []);
 
-  /** `changed`: the extension whose effect on running agents changes. */
-  const run = async (request: Promise<ExtensionOverview>, changed?: Extension) => {
-    setBusy(true);
+  /**
+   * `what` names the button that shows that it works: the source of an installation, the folder of an update or "form".
+   * `changed`: the extension whose effect on running agents changes.
+   */
+  const run = async (what: string, request: Promise<ExtensionOverview>, changed?: Extension) => {
+    setDoing(what);
     setUpToDate(null);
     try {
       const next = await request;
@@ -135,13 +143,13 @@ export function ExtensionsView(props: {
       void state.reload();
       return null;
     } finally {
-      setBusy(false);
+      setDoing(null);
     }
   };
 
   const update = async (extension: Extension, source: string | null) => {
     const used = extension.state === "on" ? extension : undefined;
-    const next = await run(updateExtension(project, extension.dir, source), used);
+    const next = await run(extension.dir, updateExtension(project, extension.dir, source), used);
     const now = next?.installed.find(({ dir }) => dir === extension.dir);
     if (now?.fingerprint === extension.fingerprint) setUpToDate(extension.name);
     return next !== null;
@@ -195,15 +203,16 @@ export function ExtensionsView(props: {
                 key={`${extension.dir} ${isOpen(extension) ? extension.fingerprint : ""}`}
                 extension={extension}
                 disabled={busy}
+                updating={doing === extension.dir}
                 onAllow={() =>
-                  void run(allowExtension(project, extension.dir, extension.fingerprint), extension)
+                  void run("", allowExtension(project, extension.dir, extension.fingerprint), extension)
                 }
-                onTurnOff={() => void run(turnOffExtension(project, extension.dir), extension)}
+                onTurnOff={() => void run("", turnOffExtension(project, extension.dir), extension)}
                 onUpdate={(source) => update(extension, source)}
                 onRemove={async () => {
                   if (!(await confirmDelete(extension.name))) return;
                   const used = extension.state === "on" ? extension : undefined;
-                  await run(removeExtension(project, extension.dir), used);
+                  await run("", removeExtension(project, extension.dir), used);
                 }}
               />
             ))}
@@ -217,7 +226,8 @@ export function ExtensionsView(props: {
           installed={installed}
           sources={overview?.sources ?? {}}
           disabled={busy || overview === null}
-          onInstall={(source) => void run(installExtension(project, source, "user"))}
+          doing={doing}
+          onInstall={(source) => void run(source, installExtension(project, source, "user"))}
           onUpdate={(extension) => void update(extension, null)}
         />
       ))}
@@ -237,7 +247,7 @@ export function ExtensionsView(props: {
                     })
                   : fromSource("catalog", entry.description)
               }
-              badges={installed.some(({ name }) => name === entry.name) && <Badge>{t("extensions:installed.title")}</Badge>}
+              badges={installed.some(({ name }) => name === entry.name) && <Badge state="installed">{t("extensions:installed.title")}</Badge>}
               actions={
                 !installed.some(({ name }) => name === entry.name) && (
                   <Button
@@ -245,10 +255,10 @@ export function ExtensionsView(props: {
                     purpose="start"
                     icon={<PlusIcon />}
                     aria-label={t("extensions:action.installNamed", { name: entry.name })}
-                    disabled={busy}
-                    onClick={() => void run(installExtension(project, entry.name, "user"))}
+                    {...working(doing === entry.name, busy)}
+                    onClick={() => void run(entry.name, installExtension(project, entry.name, "user"))}
                   >
-                    {t("extensions:action.install")}
+                    {t(doing === entry.name ? "extensions:action.installing" : "extensions:action.install")}
                   </Button>
                 )
               }
@@ -259,7 +269,8 @@ export function ExtensionsView(props: {
       <InstallForm
         project={project}
         busy={busy}
-        onInstall={async (source, scope) => (await run(installExtension(project, source, scope))) !== null}
+        installing={doing === "form"}
+        onInstall={async (source, scope) => (await run("form", installExtension(project, source, scope))) !== null}
       />
     </main>
   );
@@ -271,11 +282,13 @@ function Offered(props: {
   installed: Extension[];
   sources: Record<string, string>;
   disabled: boolean;
+  /** What is under way, see `run`. */
+  doing: string | null;
   onInstall: (source: string) => void;
   onUpdate: (extension: Extension) => void;
 }) {
   const t = useTexts();
-  const { offer, installed, sources, disabled } = props;
+  const { offer, installed, sources, disabled, doing } = props;
   const title = t("extensions:offered.title", { server: new URL(offer.server).host });
   return (
     <Panel small title={title} subtitle={t("extensions:offered.subtitle")}>
@@ -307,11 +320,11 @@ function Offered(props: {
                 }
                 badges={
                   current ? (
-                    <Badge>{t("extensions:installed.title")}</Badge>
+                    <Badge state="installed">{t("extensions:installed.title")}</Badge>
                   ) : older ? (
-                    <Badge tone="warn">{t("extensions:offered.otherVersion")}</Badge>
+                    <Badge state="incomplete">{t("extensions:offered.otherVersion")}</Badge>
                   ) : (
-                    same.length > 0 && <Badge>{t("extensions:offered.fromElsewhere")}</Badge>
+                    same.length > 0 && <Badge outline>{t("extensions:offered.fromElsewhere")}</Badge>
                   )
                 }
                 actions={
@@ -321,10 +334,10 @@ function Offered(props: {
                       purpose="start"
                       icon={<PlusIcon />}
                       aria-label={t("extensions:action.installNamed", { name })}
-                      disabled={disabled}
+                      {...working(doing === source, disabled)}
                       onClick={() => props.onInstall(source)}
                     >
-                      {t("extensions:action.install")}
+                      {t(doing === source ? "extensions:action.installing" : "extensions:action.install")}
                     </Button>
                   ) : (
                     older &&
@@ -332,10 +345,10 @@ function Offered(props: {
                       <Button
                         small
                         aria-label={t("extensions:offered.updateNamed", { name })}
-                        disabled={disabled}
+                        {...working(doing === older.dir, disabled)}
                         onClick={() => props.onUpdate(older)}
                       >
-                        {t("extensions:action.update")}
+                        {t(doing === older.dir ? "extensions:action.updating" : "extensions:action.update")}
                       </Button>
                     )
                   )
@@ -352,6 +365,7 @@ function Offered(props: {
 function Installed(props: {
   extension: Extension;
   disabled: boolean;
+  updating: boolean;
   onAllow: () => void;
   onTurnOff: () => void;
   /** From the known source if null; false if that failed. */
@@ -359,7 +373,7 @@ function Installed(props: {
   onRemove: () => void;
 }) {
   const t = useTexts();
-  const { extension, disabled } = props;
+  const { extension, disabled, updating } = props;
   const { name, state } = extension;
   const [open, setOpen] = useState(isOpen(extension));
   // Asked for once the known source did not work, or none is known.
@@ -373,8 +387,8 @@ function Installed(props: {
       meta={visible(extension.version)}
       badges={
         <>
-          <Badge tone={TONES[state]}>{t(`extensions:state.${state}`)}</Badge>
-          {extension.scope === "project" && <Badge>{t("scope.project")}</Badge>}
+          <Badge state={BADGES[state]}>{t(`extensions:state.${state}`)}</Badge>
+          {extension.scope === "project" && <Badge outline>{t("scope.project")}</Badge>}
         </>
       }
       description={visible(fromSource("catalog", extension.description))}
@@ -399,10 +413,10 @@ function Installed(props: {
           <Button
             small
             aria-label={t("extensions:action.updateNamed", { name })}
-            disabled={disabled}
+            {...working(updating && !asksSource, disabled)}
             onClick={() => void update(null)}
           >
-            {t("extensions:action.update")}
+            {t(updating && !asksSource ? "extensions:action.updating" : "extensions:action.update")}
           </Button>
           <Button
             small
@@ -436,8 +450,8 @@ function Installed(props: {
                   spellCheck={false}
                   onChange={(event) => setSource(event.target.value)}
                 />
-                <Button type="submit" disabled={disabled || source.trim() === ""}>
-                  {t("extensions:action.update")}
+                <Button type="submit" {...working(updating, disabled || source.trim() === "")}>
+                  {t(updating ? "extensions:action.updating" : "extensions:action.update")}
                 </Button>
               </div>
             )}
@@ -523,6 +537,7 @@ const Part = ({ name, children }: { name: string; children: ReactNode }) => (
 function InstallForm(props: {
   project: string | null;
   busy: boolean;
+  installing: boolean;
   onInstall: (source: string, scope: ExtensionScope) => Promise<boolean>;
 }) {
   const t = useTexts();
@@ -572,8 +587,13 @@ function InstallForm(props: {
               onChange={setScope}
             />
           )}
-          <Button type="submit" purpose="start" icon={<PlusIcon />} disabled={props.busy || source.trim() === ""}>
-            {t("extensions:action.install")}
+          <Button
+            type="submit"
+            purpose="start"
+            icon={<PlusIcon />}
+            {...working(props.installing, props.busy || source.trim() === "")}
+          >
+            {t(props.installing ? "extensions:action.installing" : "extensions:action.install")}
           </Button>
         </div>
       </form>

@@ -98,7 +98,7 @@ async function open(shown: api.Team | null) {
   vi.mocked(api.getTeam).mockResolvedValue({ team: shown, teams: shown ? [shown.name] : [] });
   render(<App />);
   await go("Start agent");
-  await screen.findByText("running");
+  await screen.findByText("ready");
   await go("AI Teams");
 }
 
@@ -197,7 +197,7 @@ test("other teams of the config are shown and changed where they are defined", a
   }));
   render(<App />);
   await go("Start agent");
-  await screen.findByText("running");
+  await screen.findByText("ready");
   await go("AI Teams");
   await go("web");
   expect(await screen.findByText("This AI Team works on Kanban boards")).toBeTruthy();

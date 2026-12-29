@@ -15,7 +15,6 @@ import {
   Textarea,
   Thinking,
   TodoList,
-  type BadgeProps,
 } from "@uxmichael/glut";
 import {
   memo,
@@ -43,13 +42,6 @@ const TOOL_STATUS: Record<string, "running" | "done" | "failed"> = {
   failed: "failed",
 };
 
-const TOOL_TONE: Record<string, BadgeProps["tone"]> = {
-  pending: "info",
-  in_progress: "info",
-  completed: "ok",
-  failed: "danger",
-};
-
 /** Arguments as text; see `visible` for why some characters are escaped. */
 const showInput = (input: Json) =>
   visible(typeof input === "string" ? input : JSON.stringify(input, null, 2));
@@ -66,7 +58,8 @@ function ToolCall({ item }: { item: ToolItem }) {
   if (diffs.length > 0 && status !== "failed") {
     return diffs.map((diff) => <ReviewedDiff key={diff.path} title={title} diff={diff} />);
   }
-  const state = <Badge tone={TOOL_TONE[status]}>{TOOL_STATUS[status] ? t(`chat:tool.status.${TOOL_STATUS[status]}`) : status}</Badge>;
+  const known = TOOL_STATUS[status];
+  const state = <Badge state={known}>{known ? t(`chat:tool.status.${known}`) : status}</Badge>;
   const hasInput = input !== undefined && input !== null;
   if (!hasInput && output === "") {
     return (
@@ -383,7 +376,15 @@ export function ChatView(props: {
             }
           >
             <p className="task-prompt">{visibleFile(prompt)}</p>
-            <Button variant="primary" purpose="start" icon={<PlayIcon />} disabled={busy || status.state === "starting"} onClick={props.onBegin}>
+            <Button
+              variant="primary"
+              purpose="start"
+              size="lg"
+              icon={<PlayIcon />}
+              state={status.state === "starting" ? "loading" : undefined}
+              disabled={busy}
+              onClick={props.onBegin}
+            >
               {status.state === "starting" ? t("chat:task.starting") : t("chat:task.start")}
             </Button>
           </Panel>

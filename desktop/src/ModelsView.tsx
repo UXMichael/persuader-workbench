@@ -130,8 +130,8 @@ export function ModelsView({ state }: { state: LibraryState }) {
       cell: (row) => (
         <span className="model-name">
           <code>{source ? row.name : row.id}</code>
-          {row.own && <Badge>{t("models:table.ownValues")}</Badge>}
-          {row.hidden && <Badge>{t("models:table.hidden")}</Badge>}
+          {row.own && <Badge outline>{t("models:table.ownValues")}</Badge>}
+          {row.hidden && <Badge outline>{t("models:table.hidden")}</Badge>}
         </span>
       ),
     },
@@ -423,8 +423,8 @@ function FormPanel(props: {
           </Notice>
         )}
         <div className="row">
-          <Button type="submit" variant="primary" disabled={form.saving}>
-            {t("save")}
+          <Button type="submit" variant="primary" state={form.saving ? "loading" : undefined}>
+            {form.saving ? t("saving") : t("save")}
           </Button>
           <Button variant="ghost" disabled={form.saving} onClick={props.onCancel}>
             {t("cancel")}

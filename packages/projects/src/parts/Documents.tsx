@@ -6,11 +6,11 @@ import { useTexts } from "../texts.ts";
 import { abbreviation } from "./Roles.tsx";
 import { pathOf } from "./unit.tsx";
 
-const TONES: Record<DocumentState, BadgeProps["tone"]> = {
-  draft: undefined,
-  submitted: "warn",
-  approved: "ok",
-  waived: undefined,
+const STATES: Record<DocumentState, Pick<BadgeProps, "state" | "outline">> = {
+  draft: { outline: true },
+  submitted: { state: "started" },
+  approved: { state: "done" },
+  waived: { outline: true },
 };
 
 export function DocumentBadges({ artefact }: { artefact: Artefact }) {
@@ -18,11 +18,11 @@ export function DocumentBadges({ artefact }: { artefact: Artefact }) {
   const { document, log, required } = artefact;
   return (
     <>
-      {required && <Badge tone="brand">{t("documents.required")}</Badge>}
+      {required && <Badge outline>{t("documents.required")}</Badge>}
       {log ? (
-        <Badge>{t("documents.log")}</Badge>
+        <Badge outline>{t("documents.log")}</Badge>
       ) : (
-        document && <Badge tone={TONES[document.state]}>{t(`documents.state.${document.state}`)}</Badge>
+        document && <Badge {...STATES[document.state]}>{t(`documents.state.${document.state}`)}</Badge>
       )}
     </>
   );

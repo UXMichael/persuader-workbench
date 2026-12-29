@@ -152,6 +152,13 @@ function Window({ loaded }: { loaded: LoadedSettings }) {
   const [query, setQuery] = useState("");
   const [error, setError] = useState<{ failed: "readConfig" | "saveConfig" | "setUp"; text: string } | null>(null);
   const [saving, setSaving] = useState(false);
+  /** The settings were saved a moment ago. */
+  const [saved, setSaved] = useState(false);
+  useEffect(() => {
+    if (!saved) return;
+    const timer = setTimeout(() => setSaved(false), 2_000);
+    return () => clearTimeout(timer);
+  }, [saved]);
   const [invalid, setInvalid] = useState<Record<string, string>>({});
   // Remounts the fields when their text has to follow the file again.
   const [revision, setRevision] = useState(0);
@@ -479,6 +486,7 @@ function Window({ loaded }: { loaded: LoadedSettings }) {
         layers: layers.map((other) => (other.id === layer.id && saved ? saved : other)),
       });
       setDrafts(({ [layer.id]: _, ...rest }) => rest);
+      setSaved(true);
       configChanged(layer.id);
       setError(null);
     } catch (reason) {
@@ -763,9 +771,9 @@ function Window({ loaded }: { loaded: LoadedSettings }) {
               <bdi>{project}</bdi>
             </span>
           )}
-          {state === "configured" && <Badge tone="ok">{t("app:workspace.configured")}</Badge>}
-          {state === "repository" && <Badge tone="warn">{t("app:workspace.notSetUp")}</Badge>}
-          {state === "folder" && <Badge>{t("app:workspace.noRepository")}</Badge>}
+          {state === "configured" && <Badge state="done">{t("app:workspace.configured")}</Badge>}
+          {state === "repository" && <Badge state="incomplete">{t("app:workspace.notSetUp")}</Badge>}
+          {state === "folder" && <Badge outline>{t("app:workspace.noRepository")}</Badge>}
           {state === "repository" && !settingUp && (
             <Button small onClick={startSetup}>
               {t("app:workspace.setUp")}
@@ -886,6 +894,8 @@ function Window({ loaded }: { loaded: LoadedSettings }) {
           changeCount={changes.length}
           invalid={invalid}
           saving={saving}
+          // With a new change there is something to save again.
+          saved={saved && changes.length === 0}
           onSave={save}
           onDiscard={discard}
         />
@@ -986,6 +996,7 @@ function Editor(props: {
   changeCount: number;
   invalid: Record<string, string>;
   saving: boolean;
+  saved: boolean;
   onSave: () => void;
   onDiscard: () => void;
 }) {
@@ -1192,12 +1203,13 @@ function Editor(props: {
         </Button>
         <Button
           variant="primary"
+          state={props.saving ? "loading" : props.saved ? "success" : undefined}
           disabled={
-            (changeCount === 0 && Object.keys(invalid).length === 0) || readOnly || props.saving
+            !props.saving && !props.saved && ((changeCount === 0 && Object.keys(invalid).length === 0) || readOnly)
           }
           onClick={save}
         >
-          {t("save")}
+          {props.saving ? t("saving") : props.saved ? t("saved") : t("save")}
         </Button>
       </footer>
     </>

@@ -32,6 +32,7 @@
     "uncommitted_other": "{{count}} Dateien nicht committet",
     "theProject": "den Arbeitsbereich",
     "merge": "In {{target}} mergen",
+    "merging": "Wird gemergt…",
     "mergeHint": "Übernimmt die Commits in den Ordner des Arbeitsbereichs",
     "merged_one": "{{count}} Commit in {{target}} gemergt.",
     "merged_other": "{{count}} Commits in {{target}} gemergt.",

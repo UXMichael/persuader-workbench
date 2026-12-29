@@ -12,21 +12,22 @@ export const isOver = (status: Status) => ["ended", "terminated", "rejected"].in
 export const pathOf = ({ kind, id }: { kind: UnitKind; id: string }) =>
   kind === "project" ? `/projects/${id}` : `/portfolios/${id}`;
 
-const TONES: Record<Status, BadgeProps["tone"]> = {
-  identified: undefined,
-  evaluated: undefined,
-  prioritised: "info",
-  approved: "info",
-  running: "ok",
-  suspended: "warn",
-  ended: undefined,
-  terminated: "danger",
-  rejected: "danger",
+/** A project runs for months, so it has the triangle; the turning ring is for what works at this moment. */
+const STATES: Record<Status, Pick<BadgeProps, "state" | "tone">> = {
+  identified: { state: "planned" },
+  evaluated: { state: "planned" },
+  prioritised: { state: "planned" },
+  approved: { state: "planned", tone: "info" },
+  running: { state: "started" },
+  suspended: { state: "paused" },
+  ended: { state: "done" },
+  terminated: { state: "failed" },
+  rejected: { state: "failed" },
 };
 
 export function StatusBadge({ status }: { status: Status }) {
   const t = useTexts();
-  return <Badge tone={TONES[status]}>{t(`units.state.${status}`)}</Badge>;
+  return <Badge {...STATES[status]}>{t(`units.state.${status}`)}</Badge>;
 }
 
 /** How far it is: a candidate on its way to the approval, everything else in its phases. */

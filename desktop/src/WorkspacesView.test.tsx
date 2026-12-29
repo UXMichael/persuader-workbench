@@ -102,6 +102,7 @@ test("adds a workspace, and removing one only takes it off the list", async () =
   // The last one, too: the page works without a project.
   await go("Remove shop");
   expect(await screen.findByText(/^No workspace yet/)).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Add workspace" }).className).toContain("g-btn--xl");
   expect(api.deleteBoard).not.toHaveBeenCalled();
 });
 

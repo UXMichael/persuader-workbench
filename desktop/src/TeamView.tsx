@@ -254,7 +254,7 @@ function Details(props: {
               summary={
                 <>
                   {visible(server.name)}{" "}
-                  <Badge tone={server.own ? "info" : undefined}>
+                  <Badge outline>
                     {server.own ? t("team:own") : t("team:sharedBadge")}
                   </Badge>{" "}
                   <span className="origin">
@@ -303,9 +303,9 @@ function Details(props: {
                 <li key={name}>
                   {visible(name)}{" "}
                   {documents > 0 ? (
-                    <Badge>{t("team:documents.count", { count: documents })}</Badge>
+                    <Badge outline>{t("team:documents.count", { count: documents })}</Badge>
                   ) : (
-                    <Badge tone="warn">{t("team:documents.emptyArea")}</Badge>
+                    <Badge state="incomplete">{t("team:documents.emptyArea")}</Badge>
                   )}
                 </li>
               ))}

@@ -406,6 +406,21 @@ test("portfolios show the changes of others at once", async () => {
   expect(watchers.size).toBe(0);
 });
 
+test("the button shows that the server still saves, and the form is sent only once", async () => {
+  const path = "/api/v1/units/x1/documents/project_handbook";
+  const { changes } = open("/projects/x1/documents/project_handbook", {
+    [`GET ${path}`]: () => ({ body: HANDBOOK }),
+    [`PUT ${path}`]: () => new Promise(() => {}),
+  });
+  await user.click(await screen.findByRole("button", { name: "Edit" }));
+  await user.type(screen.getByLabelText("Text (Markdown)"), "More");
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  const button = screen.getByRole("button", { name: "Saving …" });
+  expect(button.getAttribute("aria-busy")).toBe("true");
+  await user.click(button);
+  expect(changes()).toHaveLength(1);
+});
+
 test("a change of others neither touches a text that is being written nor is it overwritten", async () => {
   const { live, tell } = liveOverview();
   const path = "/api/v1/units/x1/documents/project_handbook";

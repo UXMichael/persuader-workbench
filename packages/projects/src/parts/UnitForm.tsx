@@ -122,8 +122,8 @@ export function UnitForm({ kind, onClose, onDone, ...start }: UnitFormProps) {
         )}
         <div className="p-row p-row--end">
           <Button onClick={onClose}>{t("cancel")}</Button>
-          <Button type="submit" variant="primary" disabled={saving}>
-            {t("save")}
+          <Button type="submit" variant="primary" state={saving ? "loading" : undefined}>
+            {saving ? t("saving") : t("save")}
           </Button>
         </div>
       </form>

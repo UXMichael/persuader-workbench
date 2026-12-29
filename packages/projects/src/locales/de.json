@@ -131,6 +131,7 @@
     "comments_other": "{{count}} Kommentare",
     "noComments": "Noch keine Kommentare.",
     "comment": "Dein Kommentar",
+    "sending": "Wird gesendet …",
     "send": "Kommentieren",
     "delete": "Workitem löschen",
     "deleteQuestion": "„{{title}}“ löschen?",
@@ -385,6 +386,7 @@
       "waive_document": "Erlassen: {{document}}"
     }
   },
+  "saving": "Wird gespeichert …",
   "loading": "Wird geladen …",
   "todo": {
     "title": "ToDo",

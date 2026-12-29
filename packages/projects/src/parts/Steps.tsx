@@ -157,8 +157,8 @@ function StepForm(props: {
             </Field>
             <div className="p-row p-row--end">
               <Button onClick={onClose}>{t("cancel")}</Button>
-              <Button type="submit" variant={needsReason ? "danger" : "primary"} disabled={saving}>
-                {title}
+              <Button type="submit" variant={needsReason ? "danger" : "primary"} state={saving ? "loading" : undefined}>
+                {saving ? t("saving") : title}
               </Button>
             </div>
           </>

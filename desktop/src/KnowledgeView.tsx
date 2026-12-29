@@ -53,9 +53,12 @@ const scopeOptions = () =>
 /** Runs requests one at a time and keeps the reason when one fails. */
 function useRequests() {
   const [running, setRunning] = useState(false);
+  /** What the user has started, for the button that shows it. */
+  const [doing, setDoing] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const run = useCallback(async (request: () => Promise<void>) => {
+  const run = useCallback(async (request: () => Promise<void>, what: string | null = null) => {
     setRunning(true);
+    setDoing(what);
     setError(null);
     try {
       await request();
@@ -65,14 +68,16 @@ function useRequests() {
       return false;
     } finally {
       setRunning(false);
+      setDoing(null);
     }
   }, []);
-  return { running, error, run };
+  return { running, doing, error, run };
 }
 
 function Search(props: {
   label: string;
   disabled: boolean;
+  searching: boolean;
   onSearch: (query: string) => void;
   /** Set while results are shown. */
   onReset?: () => void;
@@ -92,8 +97,12 @@ function Search(props: {
         value={query}
         onChange={(event) => setQuery(event.target.value)}
       />
-      <Button type="submit" disabled={props.disabled || query.trim() === ""}>
-        {t("search")}
+      <Button
+        type="submit"
+        state={props.searching ? "loading" : undefined}
+        disabled={!props.searching && (props.disabled || query.trim() === "")}
+      >
+        {t(props.searching ? "searching" : "search")}
       </Button>
       {props.onReset && (
         <Button
@@ -125,6 +134,7 @@ function NoteForm(props: {
   /** The note to change; without one a new note is written. */
   note?: Note & NoteText;
   disabled: boolean;
+  saving: boolean;
   onSave: (scope: Scope, text: NoteText) => void;
   onCancel: () => void;
 }) {
@@ -167,9 +177,10 @@ function NoteForm(props: {
         <Button
           type="submit"
           variant="primary"
-          disabled={props.disabled || description.trim() === "" || text.trim() === ""}
+          state={props.saving ? "loading" : undefined}
+          disabled={!props.saving && (props.disabled || description.trim() === "" || text.trim() === "")}
         >
-          {t("knowledge:note.save")}
+          {t(props.saving ? "saving" : "knowledge:note.save")}
         </Button>
         <Button variant="ghost" onClick={props.onCancel}>
           {t("cancel")}
@@ -195,7 +206,7 @@ function NoteEntry(props: {
     <Disclosure
       summary={
         <>
-          {visible(note.description)} <Badge>{t(`scope.${note.scope}`)}</Badge>
+          {visible(note.description)} <Badge outline>{t(`scope.${note.scope}`)}</Badge>
         </>
       }
       onToggle={(event) => {
@@ -243,7 +254,7 @@ function Notes({ task, active, busy }: ListProps) {
   const [notes, setNotes] = useState<Note[] | null | undefined>(undefined);
   const [found, setFound] = useState<(Found & { notes: Note[] }) | null>(null);
   const [form, setForm] = useState<"new" | (Note & NoteText) | null>(null);
-  const { running, error, run } = useRequests();
+  const { running, doing, error, run } = useRequests();
   const disabled = busy || running;
 
   const load = useCallback(async () => {
@@ -271,13 +282,14 @@ function Notes({ task, active, busy }: ListProps) {
           key={form === "new" ? "new" : `${form.scope}/${form.name}`}
           note={form === "new" ? undefined : form}
           disabled={disabled}
+          saving={doing === "save"}
           onCancel={() => setForm(null)}
           onSave={async (scope, text) => {
             const name = form === "new" ? null : form.name;
             const saved = await run(async () => {
               await writeNote(task, scope, name, text);
               await load();
-            });
+            }, "save");
             if (saved) setForm(null);
           }}
         />
@@ -288,8 +300,9 @@ function Notes({ task, active, busy }: ListProps) {
       )}
       <Search
         label={t("knowledge:note.search")}
+        searching={doing === "search"}
         disabled={disabled}
-        onSearch={(query) => void run(async () => setFound(await searchNotes(task, query)))}
+        onSearch={(query) => void run(async () => setFound(await searchNotes(task, query)), "search")}
         onReset={found ? () => setFound(null) : undefined}
       />
       {found && <Ranking found={found} count={found.notes.length} />}
@@ -389,7 +402,7 @@ export function DocumentList({
   const [scope, setScope] = useState<Scope>("project");
   const [area, setArea] = useState("");
   const [added, setAdded] = useState<string | null>(null);
-  const { running, error, run } = useRequests();
+  const { running, doing, error, run } = useRequests();
   const disabled = busy || running;
   // An agent of the team has all of its own documents in any case.
   const areas = member === undefined ? list?.areas : undefined;
@@ -424,8 +437,10 @@ export function DocumentList({
         await load();
         await onChanged?.();
       }
-    });
+    }, folder ? "folder" : "files");
   };
+  const adding = (what: "files" | "folder") =>
+    doing === what ? { state: "loading" as const } : { disabled: disabled || !mayAdd };
 
   let entries: ReactNode;
   if (found) {
@@ -454,11 +469,11 @@ export function DocumentList({
       <>
         <div className="row documents-head">
           <Segment options={scopeOptions()} label={t("knowledge:document.scope")} value={scope} onChange={setScope} />
-          <Button small purpose="start" icon={<PlusIcon />} disabled={disabled || !mayAdd} onClick={() => void add(false)}>
-            {t("knowledge:document.addFiles")}
+          <Button small purpose="start" icon={<PlusIcon />} {...adding("files")} onClick={() => void add(false)}>
+            {t(doing === "files" ? "knowledge:document.adding" : "knowledge:document.addFiles")}
           </Button>
-          <Button small purpose="start" icon={<PlusIcon />} disabled={disabled || !mayAdd} onClick={() => void add(true)}>
-            {t("knowledge:document.addFolder")}
+          <Button small purpose="start" icon={<PlusIcon />} {...adding("folder")} onClick={() => void add(true)}>
+            {t(doing === "folder" ? "knowledge:document.adding" : "knowledge:document.addFolder")}
           </Button>
         </div>
         <p className="origin">
@@ -536,8 +551,9 @@ export function DocumentList({
       {member === undefined && (
         <Search
           label={t("knowledge:document.search")}
+          searching={doing === "search"}
           disabled={disabled}
-          onSearch={(query) => void run(async () => setFound(await searchDocuments(task, query, area || undefined)))}
+          onSearch={(query) => void run(async () => setFound(await searchDocuments(task, query, area || undefined)), "search")}
           onReset={found ? () => setFound(null) : undefined}
         />
       )}

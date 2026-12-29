@@ -188,8 +188,8 @@ export function Setup(props: {
             {t("back")}
           </Button>
         )}
-        <Button type="submit" variant="primary" disabled={problems.length > 0 || saving}>
-          {step === REVIEW ? t("setup:create") : t("next")}
+        <Button type="submit" variant="primary" state={saving ? "loading" : undefined} disabled={!saving && problems.length > 0}>
+          {saving ? t("creating") : step === REVIEW ? t("setup:create") : t("next")}
         </Button>
       </footer>
     </form>

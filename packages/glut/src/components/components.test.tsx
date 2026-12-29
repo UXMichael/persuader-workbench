@@ -535,6 +535,12 @@ test("a loading button ignores clicks, does not submit and keeps the focus and t
   vi.restoreAllMocks();
 });
 
+test("a task that is worked on has the ring instead of the dot", () => {
+  const items = [{ value: "a", label: "Export", state: { label: "Working", tone: "info" as const, busy: true } }];
+  render(<TaskList label="Tasks" groups={[{ id: "shop", title: "shop", items }]} value={null} onChange={() => {}} />);
+  expect(screen.getByText("Working").className).toBe("g-tasks__state g-tasks__state--info g-tasks__state--busy");
+});
+
 test("small is the size sm of a button", () => {
   render(<Button small>Go</Button>);
   expect(byName("Go").className).toContain("g-btn--sm");

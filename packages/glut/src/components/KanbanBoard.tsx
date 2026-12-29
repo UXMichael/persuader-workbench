@@ -191,7 +191,13 @@ export function KanbanBoard(props: KanbanBoardProps) {
                 {(card.state || (card.facts && card.facts.length > 0)) && (
                   <div className="g-kanban__facts">
                     {card.state && (
-                      <span className={classes("g-tasks__state", card.state.tone && `g-tasks__state--${card.state.tone}`)}>
+                      <span
+                        className={classes(
+                          "g-tasks__state",
+                          card.state.tone && `g-tasks__state--${card.state.tone}`,
+                          card.state.busy && "g-tasks__state--busy",
+                        )}
+                      >
                         {card.state.label}
                       </span>
                     )}

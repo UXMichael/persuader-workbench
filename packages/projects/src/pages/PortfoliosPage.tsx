@@ -84,7 +84,7 @@ export function PortfoliosPage() {
               </TextLink>
             }
             subtitle={portfolio.description}
-            actions={<Badge>{inside.length}</Badge>}
+            actions={<Badge outline>{inside.length}</Badge>}
           >
             {inside.length === 0 ? (
               <p className="p-muted">{t("units.empty")}</p>
@@ -95,7 +95,7 @@ export function PortfoliosPage() {
         );
       })}
       {standalone.length > 0 && (
-        <Panel small title={rest} actions={<Badge>{standalone.length}</Badge>}>
+        <Panel small title={rest} actions={<Badge outline>{standalone.length}</Badge>}>
           <UnitTable label={rest} units={standalone} />
         </Panel>
       )}
