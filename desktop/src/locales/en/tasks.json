@@ -69,6 +69,7 @@
     "place": "Where it works",
     "inWorktree": "In a Git worktree of its own",
     "inWorktreeHint": "A second copy of the workspace on a new branch, so tasks do not get in each other's way. It starts from the last commit: changes that are not committed and ignored files, such as installed packages, are not in it.",
+    "sharedFolders": "The other folders of the workspace ({{folders}}) are not copied: all tasks work with the same files there.",
     "inFolder": "In the folder of the workspace",
     "inFolderHint": "Together with the other tasks there. Good for questions; two agents that change the same files get in each other's way.",
     "name": "Name (optional)",

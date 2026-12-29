@@ -20,7 +20,8 @@
     "stopped": "Stopped.",
     "rejected": "Reject",
     "undone": "Undone: {{files}}",
-    "undoneCommit": "Undone (commit {{commit}}): {{files}}"
+    "undoneCommit_one": "Undone (commit {{commits}}): {{files}}",
+    "undoneCommit_other": "Undone (commits {{commits}}): {{files}}"
   },
   "title": {
     "edit": "Edit {{what}}",

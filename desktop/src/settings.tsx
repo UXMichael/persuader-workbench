@@ -22,6 +22,7 @@ export const DEFAULTS: Settings = {
   openProjects: [],
   projects: [],
   workspaceProjects: {},
+  workspaceFolders: {},
   setupSkipped: [],
   sidePanelCollapsed: false,
   taskListCollapsed: false,

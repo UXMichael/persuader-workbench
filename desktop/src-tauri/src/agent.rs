@@ -23,8 +23,8 @@ use tokio::time::timeout;
 /// The ACP version the app speaks.
 const PROTOCOL_VERSION: u64 = 1;
 /// The oldest CLI the app works with; an older one does not know [`EDIT_FORMAT`] and applies
-/// edits in a reply without asking.
-const MIN_VERSION: (u64, u64, u64) = (0, 19, 0);
+/// edits in a reply without asking, or knows nothing of the other folders of a workspace.
+const MIN_VERSION: (u64, u64, u64) = (0, 21, 0);
 /// The edit format where the user has chosen none: the agent changes files only with its tools,
 /// so that the user's rules cover every edit.
 const EDIT_FORMAT: (&str, &str) = ("PERSUADER_DEFAULT_EDIT_FORMAT", "tools");
@@ -420,10 +420,12 @@ impl Agent {
     /// Checks that this is a suitable persuader and opens a session in
     /// `project`: a new one, or the `stored` one, whose conversation then
     /// arrives as events.
-    /// `servers` are ACP `mcpServers`, which the agent gets besides those of its config.
+    /// `folders` are those the user has opened besides `project`, `servers` are ACP `mcpServers`, which
+    /// the agent gets besides those of its config.
     async fn handshake(
         &self,
         project: &Path,
+        folders: &[PathBuf],
         stored: Option<&str>,
         servers: &Value,
     ) -> Result<AgentInfo, String> {
@@ -444,6 +446,10 @@ impl Agent {
             && capabilities["sessionCapabilities"]["list"].is_object()
             && capabilities["sessionCapabilities"]["delete"].is_object();
         let mut params = json!({"cwd": project.to_string_lossy(), "mcpServers": servers});
+        // A stored session gets them again: they may have changed since.
+        if !folders.is_empty() {
+            params["additionalDirectories"] = json!(folders);
+        }
         let method = match stored {
             Some(_) if !sessions => {
                 return Err(format!("persuader {version} cannot continue a chat"));
@@ -600,13 +606,16 @@ impl StepAgent {
     }
 
     /// Gets it ready and returns the model it answers with.
+    /// `folders` are those of the workspace besides its own.
     pub async fn open(
         &self,
+        folders: &[PathBuf],
         servers: &Value,
         mode: &str,
         model: Option<&str>,
     ) -> Result<Option<String>, String> {
-        let info = match self.0.handshake(&self.0.project, None, servers).await {
+        let opened = self.0.handshake(&self.0.project, folders, None, servers);
+        let info = match opened.await {
             Ok(info) => info,
             Err(message) => return Err(self.0.explain(message).await.in_words()),
         };
@@ -773,6 +782,7 @@ impl Slot {
         &self,
         command: Command,
         project: &Path,
+        folders: &[PathBuf],
         session: Option<&str>,
         on_event: OnEvent,
     ) -> Result<AgentInfo, AgentError> {
@@ -788,7 +798,7 @@ impl Slot {
             agent
         };
         // Not locked here, so `stop` can end an agent that hangs at startup.
-        match agent.handshake(project, session, &json!([])).await {
+        match agent.handshake(project, folders, session, &json!([])).await {
             Ok(info) => {
                 agent.watched.store(true, Ordering::SeqCst);
                 if agent.exited.borrow().is_some() {
@@ -821,17 +831,21 @@ impl Slot {
     }
 }
 
+/// `project` is the folder it works in: that of the `workspace`, or a worktree of it. The other folders of the
+/// workspace come from the settings, not from the window.
 #[tauri::command]
 pub async fn start_agent(
     state: tauri::State<'_, AgentState>,
     task: String,
     project: PathBuf,
+    workspace: PathBuf,
     session: Option<String>,
     board: Option<String>,
     on_event: Channel<AgentEvent>,
 ) -> Result<AgentInfo, AgentError> {
     crate::config::ensure_project(&project)
         .map_err(|error| AgentError::new(format!("{error:#}")))?;
+    let folders = crate::settings::workspace_folders(&workspace).map_err(AgentError::new)?;
     let command = command(&program(), &project, board.as_deref());
     // A channel, unlike events, belongs to this agent alone.
     let on_event = Arc::new(move |event| {
@@ -839,7 +853,7 @@ pub async fn start_agent(
     });
     state
         .slot(&task)
-        .start(command, &project, session.as_deref(), on_event)
+        .start(command, &project, &folders, session.as_deref(), on_event)
         .await
 }
 
@@ -1152,7 +1166,7 @@ mod tests {
                     "protocolVersion": 1,
                     "agentInfo": {"name": "persuader", "version": version},
                     "agentCapabilities": {
-                        "loadSession": behavior == "stored",
+                        "loadSession": behavior == "stored" || behavior == "folders",
                         "sessionCapabilities": {"list": {}, "delete": {}},
                         "_meta": {"persuader": {"files": true}},
                     },
@@ -1160,6 +1174,9 @@ mod tests {
                 "_persuader/files/add" => json!({"files": request["params"]}),
                 "session/load" => {
                     say(request["params"]["sessionId"].as_str().unwrap());
+                    if behavior == "folders" {
+                        say(&request["params"]["additionalDirectories"].to_string());
+                    }
                     json!({"modes": {"currentModeId": "ask"}})
                 }
                 // Never answers, and does not notice the end of stdin either.
@@ -1207,7 +1224,7 @@ mod tests {
                 None
             };
         let result = state
-            .start(command, Path::new("."), session, on_event)
+            .start(command, Path::new("."), &[], session, on_event)
             .await;
         (result, events)
     }
@@ -1286,6 +1303,33 @@ mod tests {
         state.stop_all().await;
         assert!(state.running("b").await.is_err());
         assert!(!state.works_in(Path::new(".")).await);
+    }
+
+    #[tokio::test]
+    async fn an_agent_gets_the_other_folders_of_the_workspace() {
+        let state = Slot::default();
+        let (sender, mut events) = mpsc::unbounded_channel();
+        let on_event = Arc::new(move |event| {
+            let _ = sender.send(event);
+        });
+        let folders = [PathBuf::from("/lib/glut"), PathBuf::from("/lib/icons")];
+        // Also for a stored session.
+        let result = state
+            .start(
+                fake("folders"),
+                Path::new("."),
+                &folders,
+                Some("1"),
+                on_event,
+            )
+            .await;
+        result.unwrap();
+        let mut said = String::new();
+        while let Ok(event) = events.try_recv() {
+            said += &serde_json::to_string(&event).unwrap();
+        }
+        assert!(said.contains("/lib/glut") && said.contains("/lib/icons"), "{said}");
+        state.stop().await;
     }
 
     #[tokio::test]

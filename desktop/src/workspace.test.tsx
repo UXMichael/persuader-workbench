@@ -91,7 +91,7 @@ beforeEach(() => {
     repository: folder,
     environment: [],
   }));
-  vi.mocked(api.startAgent).mockImplementation(async (_task, _folder, _session, onEvent) => {
+  vi.mocked(api.startAgent).mockImplementation(async (_task, _folder, _workspace, _session, onEvent) => {
     report = (...events) => act(() => events.forEach(onEvent));
     return {
       version: "0.9.2",

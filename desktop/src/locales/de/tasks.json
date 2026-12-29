@@ -69,6 +69,7 @@
     "place": "Arbeitsort",
     "inWorktree": "In einem eigenen Git-Worktree",
     "inWorktreeHint": "Eine zweite Kopie des Arbeitsbereichs auf einem neuen Branch, damit sich Aufgaben nicht in die Quere kommen. Sie beginnt beim letzten Commit: Nicht committete Änderungen und ignorierte Dateien wie installierte Pakete sind nicht enthalten.",
+    "sharedFolders": "Die weiteren Ordner des Arbeitsbereichs ({{folders}}) erhalten keine Kopie: Dort arbeiten alle Aufgaben mit denselben Dateien.",
     "inFolder": "Im Ordner des Arbeitsbereichs",
     "inFolderHint": "Zusammen mit den anderen Aufgaben dort. Gut für Fragen; zwei Agenten, die dieselben Dateien ändern, kommen sich in die Quere.",
     "name": "Name (optional)",

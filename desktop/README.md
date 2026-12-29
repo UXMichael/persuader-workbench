@@ -47,6 +47,11 @@ missing is in [the plan](../docs/gui-implementation-plan.md).
 - The page "Workspaces" (`src/WorkspacesView.tsx`, `SummaryCard` of the component library) lists the folders the app
   knows, with their boards. It adds, opens and closes them. Removing one only takes it off the list. AI Teams work on
   the boards of all open workspaces. The bar below the navigation (`ContextBar`) belongs to the workspace in front.
+- A workspace can have more folders than its own, such as libraries or a design system (`src/workspaceFolders.tsx`,
+  key `workspaceFolders` in `gui.json`). `start_agent` reads them from the settings and passes them on as
+  `additionalDirectories` of ACP; a running agent has to start again for a change. Config, notes, skills and the
+  terminal belong to the workspace's own folder. The others have no worktrees: tasks and boards that work in one share
+  them, and steps of a workflow that change files then work one after another.
 - A workspace can belong to one project on a persuader-server (`src/serverProjects.tsx`): assign it on the page
   "Workspaces" or on the page of the project, which lists its workspaces on this computer. `gui.json` keeps that by
   path (`workspaceProjects`), so it only counts on this computer. In the code, in `gui.json` and in persuader's config
@@ -151,7 +156,7 @@ missing is in [the plan](../docs/gui-implementation-plan.md).
 
 - The model next to the message field changes the model of this chat only, not the config.
 
-- Its own settings (appearance, open workspaces and their projects, favorite and hidden models) are in `gui.json` next to the
+- Its own settings (appearance, open workspaces, their folders and projects, favorite and hidden models) are in `gui.json` next to the
   user config; "Settings" > "This app" shows them. What the agent does stays in the config files that
   the terminal reads, too.
 

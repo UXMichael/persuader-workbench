@@ -554,10 +554,17 @@ async fn work(run: &Arc<Run>, job: Job) -> Result<Answer, String> {
     } else {
         definition.mode
     };
+    // As they are now: the user may have changed them since the last step.
+    let others = crate::settings::workspace_folders(&lock(&run.kept).workspace)?;
     let known_path = known.as_ref().map(|place| place.worktree.as_path());
     let desk = run
         .places
-        .enter(&job.name, mode == Mode::Code, known_path)
+        .enter(
+            &job.name,
+            mode == Mode::Code,
+            !others.is_empty(),
+            known_path,
+        )
         .await
         .map_err(text)?;
     let remember = |answer: Option<Answer>| {
@@ -596,8 +603,13 @@ async fn work(run: &Arc<Run>, job: Job) -> Result<Answer, String> {
                 .model
                 .as_deref()
                 .filter(|model| !kept.replaced.contains(*model));
+            // Next to an agent with a worktree another one may be changing files in them.
+            let others = match desk.worktree() {
+                Some(_) => &[][..],
+                None => &others,
+            };
             let answer = run
-                .let_work(&job, &prompt, desk.folder(), mode, model, &servers)
+                .let_work(&job, &prompt, desk.folder(), others, mode, model, &servers)
                 .await?;
             remember(Some(answer.clone()));
             answer
@@ -626,6 +638,7 @@ impl Run {
         job: &Job,
         prompt: &str,
         folder: &Path,
+        others: &[PathBuf],
         mode: Mode,
         model: Option<&str>,
         servers: &Value,
@@ -644,6 +657,7 @@ impl Run {
             steps::without_proxy(agent::command(&agent::program(), folder, None)),
             steps::Assignment {
                 folder,
+                others,
                 servers,
                 mode,
                 model,

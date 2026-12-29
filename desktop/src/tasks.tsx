@@ -24,6 +24,7 @@ import type { LibraryState } from "./library";
 import type { ShowChat } from "./SidePanel";
 import { TeamView, type ShowTeamSettings } from "./TeamView";
 import { TerminalPanel } from "./TerminalPanel";
+import { useWorkspaceFolders } from "./workspaceFolders";
 
 export interface Task {
   /** Names the agent, too. */
@@ -132,7 +133,8 @@ export function TaskView(props: {
   const t = useTexts();
   const { task, active, area, library, revision, onReport } = props;
   const folder = folderOf(task);
-  const agent = useTeamAgent(task, revision, folder, props.work);
+  const folders = useWorkspaceFolders(task.project);
+  const agent = useTeamAgent(task, [revision, ...folders].join("\n"), folder, props.work);
   const { status, busy, session, start, send } = agent;
   const { prompt } = task;
 
@@ -418,6 +420,7 @@ export function NewTask(props: {
 }) {
   const t = useTexts();
   const { project, onCreate, onCancel } = props;
+  const folders = useWorkspaceFolders(project);
   const [separate, setSeparate] = useState(true);
   const [description, setDescription] = useState("");
   const [title, setTitle] = useState("");
@@ -491,6 +494,7 @@ export function NewTask(props: {
             </Radio>
             <p className="description">
               {problem ?? t("tasks:new.inWorktreeHint")}
+              {problem === null && folders.length > 0 && ` ${t("tasks:new.sharedFolders", { folders: folders.map(folderName).join(", ") })}`}
             </p>
             <Radio name="place" checked={!separate} onChange={() => setSeparate(false)}>
               {t("tasks:new.inFolder")}

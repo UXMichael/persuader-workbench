@@ -17,6 +17,8 @@
     "settingsUnsaved": "Settings (unsaved)"
   },
   "workspace": {
+    "moreFolders_one": "{{count}} more folder",
+    "moreFolders_other": "{{count}} more folders",
     "none": "No workspace open",
     "configured": "Set up",
     "project": "Open the project {{name}} on the server",

@@ -35,6 +35,7 @@ desktop/              the app, see desktop/README.md
                       UsageView.tsx (tokens, costs), TerminalPanel.tsx, SidePanel.tsx (files, undo, chats),
                       tasks.tsx (parallel tasks, worktrees), Setup.tsx (creates a project's config),
                       ModelsView.tsx + library.tsx, KnowledgeView.tsx, TopicsView.tsx (areas synced with a server), TeamView.tsx, WorkspacesView.tsx,
+                      workspaceFolders.tsx (the folders of a workspace besides its own),
                       serverProjects.tsx (which project on the server a workspace belongs to),
                       boards.ts (starts a team when its board has work) + BoardsView.tsx, ExtensionsView.tsx,
                       DashboardView.tsx (workbench with the user's work items and boards of the server),

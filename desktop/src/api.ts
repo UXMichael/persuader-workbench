@@ -61,6 +61,8 @@ export interface Settings {
   projects: string[];
   /** By the path of a workspace: the project on a server that it belongs to. */
   workspaceProjects: Record<string, ServerProject>;
+  /** By the path of a workspace: the folders its agents work in besides its own. */
+  workspaceFolders: Record<string, string[]>;
   setupSkipped: string[];
   sidePanelCollapsed: boolean;
   taskListCollapsed: boolean;
@@ -83,6 +85,7 @@ export type SettingsChange =
   | { kind: "closeProject"; path: string }
   | { kind: "forgetProject"; path: string }
   | { kind: "assignProject"; path: string; project: ServerProject | null }
+  | { kind: "workspaceFolder"; path: string; folder: string; on: boolean }
   | { kind: "skipSetup"; path: string; on: boolean }
   | { kind: "collapseSidePanel"; on: boolean }
   | { kind: "collapseTaskList"; on: boolean }
@@ -219,7 +222,8 @@ export interface ChatFile {
 export interface Change {
   id: number;
   files: string[];
-  commit: { id: string; message: string } | null;
+  /** One for each Git repository with changed files. */
+  commits: { id: string; message: string }[];
 }
 
 /** What requests to models used, including commit messages and team members. */
@@ -338,16 +342,18 @@ export type AgentEvent =
 
 /**
  * Resolves when the agent is ready, rejects with an `AgentError`. With the id
- * of a stored session its conversation arrives as events.
+ * of a stored session its conversation arrives as events. `project` is the folder it
+ * works in: that of the `workspace`, whose other folders it gets as well, or a worktree.
  */
 export const startAgent = (
   task: string,
   project: string,
+  workspace: string,
   session: string | null,
   onEvent: (event: AgentEvent) => void,
   /** The Kanban board whose team the agent leads. */
   board: string | null,
-) => invoke<AgentInfo>("start_agent", { task, project, session, board, onEvent: new Channel(onEvent) });
+) => invoke<AgentInfo>("start_agent", { task, project, workspace, session, board, onEvent: new Channel(onEvent) });
 
 /** A stored session. */
 export interface SessionInfo {
@@ -959,6 +965,9 @@ export const connectLive =
 export const openLink = (url: string) => openUrl(url);
 
 export const chooseFolder = () => open({ directory: true, title: t("dialogs:openProject") });
+
+/** One that a workspace gets besides its own. */
+export const chooseMoreFolder = () => open({ directory: true, title: t("dialogs:addFolder") });
 
 export const chooseFiles = (project: string) =>
   open({ multiple: true, defaultPath: project, title: t("dialogs:addFiles") });
