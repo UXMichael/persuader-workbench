@@ -48,8 +48,9 @@
 /* ---------------------------------------------------------------- Button
    Die Form sagt, was geschieht: rund beginnt etwas, leicht gerundet ändert oder öffnet etwas, eckig entfernt
    oder beendet etwas. Orange ist nur die eine Hauptaktion eines Bereichs.
-   Zwei Höhen für alle Bedienelemente: control-md (40) in Formularen und Dialogen, control-sm (32)
-   in Leisten, Tabellen und Listen. Die Schrift bleibt gleich, die Breite folgt dem Text. */
+   Vier Höhen: control-md (40) in Formularen und Dialogen, control-sm (32) in Leisten, Tabellen und Listen,
+   beide mit 14 px Schrift. Nur Buttons gibt es auch in control-lg (48) und control-xl (56) mit größerer Schrift.
+   Die Breite folgt dem Text. */
 .g-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
   min-height: var(--control-md); padding: 0 var(--space-4); border-radius: var(--radius-md); border: 1px solid transparent;
   font: 600 14px/20px var(--font-text); cursor: pointer; text-decoration: none; white-space: nowrap;
@@ -71,6 +72,12 @@
 .g-btn--remove:not(.g-btn--primary, :disabled, [aria-disabled="true"]):hover { background: var(--danger-tint); }
 .g-btn--sm { min-height: var(--control-sm); padding: 0 var(--space-3); }
 .g-btn--sm.g-btn--start { padding: 0 14px; }
+.g-btn--lg { min-height: var(--control-lg); padding: 0 var(--space-5); font-size: 16px; line-height: 24px; }
+.g-btn--lg.g-btn--start { padding: 0 28px; }
+.g-btn--lg > svg { width: 20px; height: 20px; }
+.g-btn--xl { min-height: var(--control-xl); padding: 0 var(--space-6); font-size: 18px; line-height: 26px; }
+.g-btn--xl.g-btn--start { padding: 0 36px; }
+.g-btn--xl > svg { width: 22px; height: 22px; }
 .g-icon-toggle { display: inline-flex; align-items: center; justify-content: center; width: var(--control-sm); height: var(--control-sm);
   padding: 0; border: 0; border-radius: var(--radius-md); background: none; color: var(--ink-muted); cursor: pointer; }
 .g-icon-toggle:not(:disabled):hover { background: var(--surface-sunken); color: var(--ink); }
@@ -78,6 +85,39 @@
 .g-icon-toggle[aria-pressed="true"] > svg { fill: currentColor; }
 .g-icon-toggle:disabled { opacity: .45; cursor: not-allowed; }
 .g-btn[disabled], .g-btn[aria-disabled="true"] { opacity: .45; cursor: not-allowed; }
+
+/* Button-Zustände. Hover, Fokus und Deaktiviert stehen oben.
+   Gedrückt: eine Stufe kräftiger als Hover, dazu eine Kante oben innen, damit es nicht nur an der Farbe hängt. */
+.g-btn:not(:disabled, [aria-disabled="true"]):active { box-shadow: inset 0 2px 0 color-mix(in srgb, currentColor 24%, transparent); }
+.g-btn--primary:not(:disabled, [aria-disabled="true"]):active { background: color-mix(in srgb, var(--brand) 92%, var(--ink)); }
+[data-theme="dark"] .g-btn--primary:not(:disabled, [aria-disabled="true"]):active { background: var(--brand); }
+.g-btn--secondary:not(:disabled, [aria-disabled="true"]):active,
+.g-btn--ghost:not(:disabled, [aria-disabled="true"]):active { background: var(--line); }
+.g-btn--danger:not(:disabled, [aria-disabled="true"]):active,
+.g-btn--remove:not(.g-btn--primary, :disabled, [aria-disabled="true"]):active { background: color-mix(in srgb, var(--danger) 6%, var(--danger-tint)); }
+
+/* Ausgewählt: ein Button, der an bleibt. Der doppelte Rand trägt den Zustand auch ohne Farbe. */
+.g-btn[aria-pressed="true"] { background: var(--brand-tint); color: var(--brand-text); border-color: var(--brand-strong);
+  box-shadow: inset 0 0 0 1px var(--brand-strong); }
+.g-btn[aria-pressed="true"]:not(:disabled, [aria-disabled="true"]):is(:hover, :active) { background: color-mix(in srgb, var(--brand-strong) 12%, var(--brand-tint)); }
+
+/* Lädt: Der Ring ersetzt das Symbol, die Farbe bleibt voll, damit der Text lesbar ist. */
+.g-btn[aria-busy="true"] { opacity: 1; cursor: progress; }
+.g-btn[aria-busy="true"]:is([disabled], [aria-disabled="true"]) { opacity: 1; cursor: progress; }
+.g-btn[aria-busy="true"] > svg { display: none; }
+.g-btn[aria-busy="true"]::before { content: ""; flex: none; width: 16px; height: 16px; margin-left: -2px; border-radius: var(--radius-pill);
+  border: 2px solid color-mix(in srgb, currentColor 28%, transparent); border-top-color: currentColor; animation: g-btn-spin .8s linear infinite; }
+.g-btn--lg[aria-busy="true"]::before { width: 18px; height: 18px; }
+.g-btn--xl[aria-busy="true"]::before { width: 20px; height: 20px; }
+@keyframes g-btn-spin { to { transform: rotate(360deg); } }
+
+/* Ergebnis einer Aktion, immer mit Symbol und Wort. Die Form des Buttons bleibt, wie sie war. */
+.g-btn.g-btn--success, .g-btn.g-btn--success:not(:disabled, [aria-disabled="true"]):is(:hover, :active) {
+  background: var(--success-tint); color: var(--success); border-color: var(--success); box-shadow: none; }
+.g-btn.g-btn--success, .g-btn.g-btn--success:is([disabled], [aria-disabled="true"]) { opacity: 1; cursor: default; }
+.g-btn.g-btn--error { background: var(--danger-tint); color: var(--danger); border-color: var(--danger); }
+.g-btn.g-btn--error:not(:disabled, [aria-disabled="true"]):hover { background: var(--surface); }
+.g-btn.g-btn--error:not(:disabled, [aria-disabled="true"]):active { background: color-mix(in srgb, var(--danger) 6%, var(--danger-tint)); }
 
 /* ---------------------------------------------------------------- Feld */
 .g-field { display: flex; flex-direction: column; gap: 6px; min-width: 180px; }
@@ -122,6 +162,30 @@
 .g-badge--kind::before { content: none; }
 .g-badge--kind > svg { flex: none; width: 15px; height: 15px; }
 .g-badge--live::before { background: var(--brand); border-radius: 2px; }
+/* Symbol statt Punkt, wenn der Zustand schon beim Überfliegen erkennbar sein soll. */
+.g-badge--icon { display: inline-flex; align-items: center; gap: 5px; }
+.g-badge--icon::before { content: none; }
+.g-badge--icon > svg { flex: none; width: 14px; height: 14px; margin-left: -1px; }
+/* Läuft gerade: der Ring aus dem ladenden Button statt des Punkts. */
+.g-badge--busy::before { box-sizing: border-box; width: 11px; height: 11px; vertical-align: -1px; background: none;
+  border: 1.5px solid color-mix(in srgb, currentColor 28%, transparent); border-top-color: currentColor; animation: g-btn-spin .8s linear infinite; }
+/* Hinweis zum Inhalt statt Zustand: nur Rahmen, ohne Farbe, Punkt und Symbol. */
+.g-badge--outline { background: var(--surface); color: var(--ink-muted); box-shadow: inset 0 0 0 1px var(--line-strong); }
+.g-badge--outline::before { content: none; }
+/* Größen passend zum Button daneben: 18, 22 (ohne Zusatz), 28 und 36 px. */
+.g-badge--sm { padding: 1px 6px; font-size: 12px; line-height: 16px; }
+.g-badge--sm:not(.g-badge--busy)::before { width: 6px; height: 6px; margin-right: 5px; }
+.g-badge--sm > svg { width: 12px; height: 12px; }
+.g-badge--lg { padding: 4px 10px; border-radius: 6px; font-size: 14px; line-height: 20px; }
+.g-badge--lg:not(.g-badge--busy)::before { width: 8px; height: 8px; margin-right: 7px; }
+.g-badge--lg.g-badge--busy::before { width: 13px; height: 13px; margin-right: 7px; vertical-align: -2px; }
+.g-badge--lg > svg { width: 16px; height: 16px; }
+.g-badge--xl { padding: 6px 14px; border-radius: var(--radius-md); font-size: 16px; line-height: 24px; }
+.g-badge--xl:not(.g-badge--busy)::before { width: 9px; height: 9px; margin-right: 8px; }
+.g-badge--xl.g-badge--busy::before { width: 15px; height: 15px; margin-right: 8px; vertical-align: -2px; border-width: 2px; }
+.g-badge--xl.g-badge--icon { gap: 7px; }
+.g-badge--xl > svg { width: 18px; height: 18px; }
+.g-badge--kind:is(.g-badge--sm, .g-badge--lg, .g-badge--xl) { border-radius: var(--radius-pill); }
 
 /* ---------------------------------------------------------------- Hinweis */
 .g-notice { display: grid; grid-template-columns: 20px 1fr; gap: var(--space-1) var(--space-3); align-items: start;
@@ -597,6 +661,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .g-btn { transition: none; }
+  .g-btn[aria-busy="true"]::before, .g-badge--busy::before { animation: none; }
   .g-thinking__ember { animation: g-ember-calm 2.4s ease-in-out infinite; }
   .g-forge { --forge-time: 2.4s; --forge-lift: 8deg; }
 }

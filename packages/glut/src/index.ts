@@ -2,7 +2,7 @@
 // (styles.css) and an element with the class `g-root` around them.
 export { ACCENTS, type Accent } from "./accent.ts";
 export { Approval, type ApprovalAction, type ApprovalProps } from "./components/Approval.tsx";
-export { Badge, type BadgeProps } from "./components/Badge.tsx";
+export { Badge, type BadgeProps, type BadgeState } from "./components/Badge.tsx";
 export { axisSteps, BarChart, type Bar, type BarChartProps } from "./components/BarChart.tsx";
 export { BottomPanel, type BottomPanelProps } from "./components/BottomPanel.tsx";
 export { Button, type ButtonProps } from "./components/Button.tsx";
@@ -72,12 +72,17 @@ export {
   ChatIcon,
   CheckIcon,
   ChipIcon,
+  ClockIcon,
+  CrossIcon,
+  DoneIcon,
   FlagIcon,
   FolderIcon,
   GlobeIcon,
   Icon,
+  InstalledIcon,
   LayersIcon,
   MountainIcon,
+  PauseIcon,
   PeopleIcon,
   PersonIcon,
   PlayIcon,
@@ -87,8 +92,10 @@ export {
   PuzzleIcon,
   SlidersIcon,
   StarIcon,
+  StartedIcon,
   TilesIcon,
   TrashIcon,
+  WarningIcon,
 } from "./components/Icon.tsx";
 export { IconToggle, type IconToggleProps } from "./components/IconToggle.tsx";
 export {

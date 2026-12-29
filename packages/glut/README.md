@@ -41,8 +41,15 @@ export const App = () => (
 - Texts inside a component are English. `LabelsProvider` replaces them for everything inside it, for
   example with the texts of an i18n library; the `labels` property does it for one component.
 - Controls have two heights: `--control-md` (40 px) in forms and dialogs, `--control-sm` (32 px, the
-  property `small`) in toolbars, tables and lists. Use one of them per row. A `Select` beside small buttons is `small`, too.
-  The width follows the text.
+  property `small`) in toolbars, tables and lists. Only a `Button` can be larger: `size="lg"` (48 px) for the main
+  action of a page and for touch, `size="xl"` (56 px) for the one action a start page begins with. Use one height per
+  row. The width follows the text.
+- A `Button` shows with `state` how its action is going: `loading` ignores clicks and keeps focus and width, then
+  comes `success` or `error`. Change the text with it, and say next to an error what happened. `aria-pressed` makes
+  it a button that stays on.
+- A `Badge` with a `state` (`done`, `installed`, `started`, `running`, `planned`, `paused`, `incomplete`, `failed`) has
+  the same color and icon everywhere; the application passes the word. `outline` is for a property of the content. Its
+  sizes `sm` to `xl` go with those of a `Button`.
 - `Select` and `Typeahead` can be `quiet` in toolbars: 32 px high, without a border and as wide as the value.
   They have no visible label there, so pass `aria-label` and `title` (`Select`) or `label` (`Typeahead`).
 - `LanguageSelect` is the choice of the interface language for a `NavBar`. It knows no languages itself: pass their names.

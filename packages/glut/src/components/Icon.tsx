@@ -216,3 +216,53 @@ export const PlugIcon = () => (
     <path d="M7 3v4M13 3v4M5 7h10v2.5a5 5 0 0 1-10 0zM10 14.5V17.5" />
   </Icon>
 );
+
+/** Something is finished, as expected. */
+export const DoneIcon = () => (
+  <Icon strokeWidth={1.8}>
+    <path d="m4.5 10.5 3.5 3.5 7.5-8" />
+  </Icon>
+);
+
+/** Something is there and ready for use. */
+export const InstalledIcon = () => (
+  <Icon strokeWidth={1.8}>
+    <path d="M10 3v9M6.5 8.5 10 12l3.5-3.5M4 16h12" />
+  </Icon>
+);
+
+/** Something has started and has no result yet. */
+export const StartedIcon = () => (
+  <Icon strokeWidth={1.8}>
+    <path d="M7 4.5v11l8.5-5.5z" />
+  </Icon>
+);
+
+/** Something starts later. */
+export const ClockIcon = () => (
+  <Icon strokeWidth={1.8}>
+    <circle cx="10" cy="10" r="7" />
+    <path d="M10 6v4l2.8 1.8" />
+  </Icon>
+);
+
+/** Something is on hold. */
+export const PauseIcon = () => (
+  <Icon strokeWidth={1.8}>
+    <path d="M7.5 5v10M12.5 5v10" />
+  </Icon>
+);
+
+/** Something needs attention. */
+export const WarningIcon = () => (
+  <Icon strokeWidth={1.8}>
+    <path d="M10 3.2 17.4 16H2.6zM10 8v3.6M10 13.8v.1" />
+  </Icon>
+);
+
+/** Something ended without a result. */
+export const CrossIcon = () => (
+  <Icon strokeWidth={1.8}>
+    <path d="m5.5 5.5 9 9M14.5 5.5l-9 9" />
+  </Icon>
+);
