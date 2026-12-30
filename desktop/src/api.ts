@@ -803,6 +803,8 @@ export interface RunActivity {
   /** The last ones it has called, `tool` among them. */
   tools: string[];
   permissions: Permission[];
+  /** What the user has written to it, the oldest first. */
+  notes: { text: string; read: boolean }[];
 }
 
 export type RunNews =
@@ -857,6 +859,9 @@ export const decideRun = (run: string, step: string, round: number, approved: bo
 /** Answers a question of an agent; without an option it is rejected. */
 export const answerRun = (run: string, step: string, round: number, id: number, option: string | null) =>
   invoke<void>("answer_run", { run, step, round, id, option });
+/** Writes to the agent of a step, which reads it after its answer; `now` interrupts it. */
+export const writeRun = (run: string, step: string, round: number, text: string, now: boolean) =>
+  invoke<void>("write_run", { run, step, round, text, now });
 
 /** The known persuader-servers; see src-tauri/src/servers.rs. */
 export const listServers = () => invoke<[url: string, signedIn: boolean][]>("list_servers");

@@ -5,6 +5,7 @@
 
 use super::engine::{self, Answer, Boxed, Host, Job, Plan, ways_of};
 use super::places::{Place, Places};
+use super::steps::{Inbox, Note};
 use super::{steps, tools};
 use crate::agent::{self, AgentEvent, StepAgent};
 use anyhow::{Context, Result};
@@ -63,6 +64,9 @@ pub struct Kept {
     /// By step and round, as in `test 2`.
     #[serde(default)]
     pub places: HashMap<String, Place>,
+    /// What the user has written to the agents of steps that are not done, in the same way.
+    #[serde(default)]
+    pub notes: HashMap<String, Vec<String>>,
     /// Counts up with each change.
     pub revision: i64,
     /// The revision that the server has.
@@ -136,6 +140,8 @@ pub struct Activity {
     tools: Vec<String>,
     /// Its questions to the user, [`AgentEvent::Permission`].
     permissions: Vec<AgentEvent>,
+    /// What the user has written to it.
+    notes: Vec<Note>,
 }
 
 impl Activity {
@@ -158,7 +164,13 @@ impl Activity {
                 _ => {}
             },
             AgentEvent::Permission { .. } => self.permissions.push(event.clone()),
-            AgentEvent::TurnEnded { .. } | AgentEvent::Exited(_) => self.permissions.clear(),
+            AgentEvent::TurnEnded { .. } | AgentEvent::Exited(_) => {
+                self.permissions.clear();
+                // It may go on with a message of the user.
+                if !self.text.is_empty() {
+                    self.text += "\n\n";
+                }
+            }
         }
     }
 }
@@ -170,6 +182,7 @@ struct Active {
     agent: Option<Arc<StepAgent>>,
     folder: PathBuf,
     activity: Activity,
+    inbox: Arc<Inbox>,
     /// Whether the window does not know the activity yet.
     is_new: bool,
 }
@@ -472,6 +485,35 @@ impl Run {
         Ok(())
     }
 
+    /// Writes to the agent that works at a step. It reads that after its answer, or at once if `now`.
+    pub fn write(&self, step: &str, round: u32, text: &str, now: bool) -> Result<(), String> {
+        {
+            let mut active = lock(&self.active);
+            let active = active
+                .get_mut(&(step.to_owned(), round))
+                .ok_or("the agent is done with this step already")?;
+            let agent = active.agent.clone();
+            let interrupt = now.then_some(|| {
+                if let Some(agent) = agent {
+                    agent.interrupt();
+                }
+            });
+            active.inbox.write(text, interrupt)?;
+            active.is_new = true;
+        }
+        // For another agent, when this one does not get to the end.
+        let mut kept = lock(&self.kept);
+        let is_done = |record: &Record| {
+            record.step == step && record.round == round && record.state == RecordState::Done
+        };
+        if kept.records.iter().any(is_done) {
+            return Ok(());
+        }
+        let notes = kept.notes.entry(format!("{step} {round}")).or_default();
+        notes.push(text.to_owned());
+        self.save(&kept).map_err(|error| format!("{error:#}"))
+    }
+
     /// For a window that knows nothing yet.
     pub fn tell_all(&self) {
         {
@@ -486,7 +528,9 @@ impl Run {
 
     fn tell_activities(&self) {
         for ((step, round), active) in lock(&self.active).iter_mut() {
-            if std::mem::take(&mut active.is_new) {
+            let notes = active.inbox.notes();
+            if std::mem::take(&mut active.is_new) || notes != active.activity.notes {
+                active.activity.notes = notes;
                 let activity = Some(active.activity.clone());
                 (self.tell)(News::Activity {
                     run: self.id,
@@ -526,6 +570,10 @@ impl Host for Steps {
 
     fn keep(&self, record: Record) {
         self.0.change(|kept| {
+            if record.state == RecordState::Done {
+                kept.notes
+                    .remove(&format!("{} {}", record.step, record.round));
+            }
             let known = kept
                 .records
                 .iter_mut()
@@ -657,7 +705,13 @@ impl Run {
         servers: &Value,
     ) -> Result<Answer, String> {
         let key = (job.step.clone(), job.round);
+        let earlier = lock(&self.kept)
+            .notes
+            .get(&format!("{} {}", key.0, key.1))
+            .cloned();
+        let inbox = Arc::new(Inbox::new(earlier.unwrap_or_default()));
         let entry = Active {
+            inbox: Arc::clone(&inbox),
             agent: None,
             folder: folder.to_path_buf(),
             activity: Activity::default(),
@@ -675,6 +729,7 @@ impl Run {
                 mode,
                 model,
                 prompt,
+                inbox: &inbox,
             },
             move |agent| {
                 if let Some(active) = lock(&starting.active).get_mut(&starting_key) {

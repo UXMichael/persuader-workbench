@@ -130,7 +130,7 @@ test("what was entered is still there after looking at another page, until the r
 
 test("while the window is hidden the system tells what matters, once", async () => {
   WORKFLOW_TOOL.watchRuns("w1", () => {});
-  const activity = { text: "", tool: null, tools: [], permissions: [asks("create_board", {})] };
+  const activity = { text: "", tool: null, tools: [], permissions: [asks("create_board", {})], notes: [] };
   tell({ type: "run", run: RUN });
   tell({ type: "activity", run: "r1", step: "a", round: 1, activity });
   expect(api.notify).not.toHaveBeenCalled();
@@ -255,7 +255,7 @@ test("only the runs of the workflow are told, and only when they change", () => 
   const stop = WORKFLOW_TOOL.watchRuns("w1", (runs) => heard.push(runs));
   tell({ type: "run", run: RUN });
   tell({ type: "run", run: { ...RUN, id: "r2", workflow_id: "w2" } });
-  tell({ type: "activity", run: "r1", step: "a", round: 1, activity: { text: "", tool: null, tools: [], permissions: [] } });
+  tell({ type: "activity", run: "r1", step: "a", round: 1, activity: { text: "", tool: null, tools: [], permissions: [], notes: [] } });
   tell({ type: "run", run: { ...RUN, state: "done" } });
   expect(heard.map((runs) => runs.map(({ state }) => state))).toEqual([[], ["running"], ["done"]]);
   stop();
@@ -267,7 +267,7 @@ test("the pages hear which steps ask the user", () => {
   const heard: (readonly string[] | undefined)[] = [];
   const stop = WORKFLOW_TOOL.watchRuns("w1", ([run]) => run && heard.push(run.asks));
   const ask = (permissions: api.Permission[]) =>
-    tell({ type: "activity", run: "r1", step: "code", round: 1, activity: { text: "", tool: null, tools: [], permissions } });
+    tell({ type: "activity", run: "r1", step: "code", round: 1, activity: { text: "", tool: null, tools: [], permissions, notes: [] } });
   tell({ type: "run", run: RUN });
   ask([permission]);
   ask([permission]);
@@ -296,7 +296,7 @@ test("the agent of a step asks the user", async () => {
       run: "r1",
       step: "code",
       round: 2,
-      activity: { text: "I test it.", tool: "cargo test", tools: ["read_file src/lib.rs", "cargo test"], permissions: [permission] },
+      activity: { text: "I test it.", tool: "cargo test", tools: ["read_file src/lib.rs", "cargo test"], permissions: [permission], notes: [] },
     }),
   );
   expect(screen.getByText("At work: cargo test")).toBeTruthy();
@@ -306,6 +306,31 @@ test("the agent of a step asks the user", async () => {
   await waitFor(() => expect(allow.disabled).toBe(false));
   await user.click(allow);
   expect(api.answerRun).toHaveBeenCalledWith("r1", "code", 2, 4, "allow_once");
+});
+
+test("the user writes to the agent of a step", async () => {
+  vi.mocked(api.writeRun).mockResolvedValue();
+  const page = render(<WORKFLOW_TOOL.Activity run="r1" step="code" round={2} />, { wrapper: Around });
+  const now = (notes: api.RunActivity["notes"]) =>
+    act(() => tell({ type: "activity", run: "r1", step: "code", round: 2, activity: { text: "", tool: null, tools: [], permissions: [], notes } }));
+  now([]);
+  const field = () => screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Write to the agent" });
+  await user.type(field(), "Use tabs{Shift>}{Enter}{/Shift}please");
+  page.unmount();
+  render(<WORKFLOW_TOOL.Activity run="r1" step="code" round={2} />, { wrapper: Around });
+  await user.type(field(), "{Enter}");
+  expect(api.writeRun).toHaveBeenLastCalledWith("r1", "code", 2, "Use tabs\nplease", false);
+  await waitFor(() => expect(field().value).toBe(""));
+  now([{ text: "Use tabs", read: true }, { text: "And test it", read: false }]);
+  expect(screen.getByText("Delivered")).toBeTruthy();
+  expect(screen.getByText("Waits for the end of the answer")).toBeTruthy();
+
+  vi.mocked(api.writeRun).mockRejectedValue("the agent is done");
+  await user.type(field(), "Stop");
+  await user.click(screen.getByRole("button", { name: "Interrupt and send" }));
+  expect(api.writeRun).toHaveBeenLastCalledWith("r1", "code", 2, "Stop", true);
+  expect(await screen.findByText("the agent is done")).toBeTruthy();
+  expect(field().value).toBe("Stop");
 });
 
 test("a run that needs the user is one click away from everywhere", async () => {

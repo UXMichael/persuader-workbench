@@ -42,6 +42,16 @@
     "noDue": "No date"
   },
   "did": "So far",
+  "write": {
+    "label": "Write to the agent",
+    "hint": "“Send”: it reads this once its answer is complete. “Interrupt”: it reads this at once. Its changes stay, but it has to look at everything again.",
+    "hintAsks": "“Send”: it reads this once its answer is complete. “Interrupt”: it reads this at once, and its open question is rejected.",
+    "send": "Send",
+    "now": "Interrupt and send",
+    "yours": "Your message",
+    "read": "Delivered",
+    "unread": "Waits for the end of the answer"
+  },
   "background": {
     "open": "Open persuader",
     "quit": "Quit and pause workflows",

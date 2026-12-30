@@ -42,6 +42,16 @@
     "noDue": "Ohne Termin"
   },
   "did": "Bisher",
+  "write": {
+    "label": "Dem Agenten schreiben",
+    "hint": "„Senden“: Er liest es, sobald seine Antwort fertig ist. „Unterbrechen“: Er liest es sofort. Seine Änderungen bleiben, aber er muss sich neu einlesen.",
+    "hintAsks": "„Senden“: Er liest es, sobald seine Antwort fertig ist. „Unterbrechen“: Er liest es sofort, und seine offene Frage wird abgelehnt.",
+    "send": "Senden",
+    "now": "Unterbrechen und senden",
+    "yours": "Deine Nachricht",
+    "read": "Zugestellt",
+    "unread": "Wartet auf das Ende der Antwort"
+  },
   "background": {
     "open": "persuader öffnen",
     "quit": "Beenden und Abläufe anhalten",

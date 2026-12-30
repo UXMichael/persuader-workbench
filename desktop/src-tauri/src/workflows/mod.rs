@@ -570,6 +570,7 @@ impl Runs {
             state: RunState::Running,
             records: vec![],
             places: HashMap::new(),
+            notes: HashMap::new(),
             revision: 0,
             sent: 0,
             started_at: now,
@@ -627,4 +628,21 @@ pub fn answer_run(
     option: Option<String>,
 ) -> Result<(), String> {
     runs.get(run)?.answer(&step, round, id, option.as_deref())
+}
+
+/// Writes to the agent that works at a step; `now` interrupts it.
+#[tauri::command]
+pub fn write_run(
+    runs: State<'_, Runs>,
+    run: Uuid,
+    step: String,
+    round: u32,
+    text: String,
+    now: bool,
+) -> Result<(), String> {
+    let text = text.trim();
+    if text.is_empty() || text.chars().count() > MAX_TEXT {
+        return Err(format!("the message needs 1 to {MAX_TEXT} characters"));
+    }
+    runs.get(run)?.write(&step, round, text, now)
 }

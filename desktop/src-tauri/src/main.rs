@@ -125,6 +125,7 @@ fn main() {
             topics::sync_topic,
             usage::usage_overview,
             workflows::answer_run,
+            workflows::write_run,
             workflows::cancel_run,
             workflows::decide_run,
             workflows::pause_run,

@@ -135,6 +135,9 @@ missing is in [the plan](../docs/gui-implementation-plan.md).
   agents, decisions, approvals and other workflows, and the lines between them. "Start" runs one on this computer
   (`src/workflows.tsx`, `src-tauri/src/workflows/`), in a workspace with its config and your approval rules:
   - Each step is an agent of its own, which gets the role, the task and the results of the steps before it as its first message.
+  - You can write to an agent while it works. It reads that after its answer, and answers again; "Interrupt" ends the
+    answer and hands it over at once. persuader forgets an interrupted answer, so the agent gets its task again and a list
+    of what it did. Your messages count until the step is done, also after a pause or a failure.
   - An agent can get access to the project: it reads boards, work items and milestones, or also creates and changes them,
     after asking you (`src-tauri/src/workflows/tools.rs`). It cannot delete, and only you move an item to Done. "Project
     planner" is a workflow to begin with: one agent proposes milestones and stories, you approve, another creates them.
