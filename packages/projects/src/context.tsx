@@ -50,6 +50,8 @@ export interface ProjectsContext {
   navigate: (path: string) => void;
   /** Opens a link in a document, `https:` or `http:`, outside of the application. */
   openLink: (url: string) => void;
+  /** Lets the user save a file, `content` as Base64. Without it the browser downloads it. */
+  saveFile?: (name: string, content: string) => Promise<unknown>;
   /** More about a project, below its boards. `reload` reads the project again. */
   projectExtra?: (project: Project, reload: () => void) => ReactNode;
   workflows?: WorkflowTool;

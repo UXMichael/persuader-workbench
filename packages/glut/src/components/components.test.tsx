@@ -12,11 +12,13 @@ import {
   BottomPanel,
   Button,
   ChecklistArt,
+  CopyButton,
   Drawer,
   Entry,
   EntryList,
   ErrorSummary,
   Field,
+  FileDrop,
   FlowChart,
   Input,
   KanbanBoard,
@@ -686,4 +688,46 @@ test("a timeline says when something is and opens it", async () => {
   expect(within(entries[1]!).queryByRole("button")).toBeNull();
   await user.click(byName("Beta"));
   expect(onOpen).toHaveBeenCalledOnce();
+});
+
+test("files can be dropped or chosen, but not while others are on their way", async () => {
+  const take = vi.fn();
+  const drop = (busy: boolean) => (
+    <FileDrop busy={busy} multiple={false} onFiles={take}>
+      Add
+    </FileDrop>
+  );
+  const { container, rerender } = render(drop(false));
+  const area = container.querySelector(".g-filedrop")!;
+  const files = [new File(["1"], "one.txt"), new File(["2"], "two.txt")];
+  fireEvent.drop(area, { dataTransfer: { types: ["text/plain"], files: [] } });
+  expect(take).not.toHaveBeenCalled();
+  fireEvent.drop(area, { dataTransfer: { types: ["Files"], files } });
+  expect(take).toHaveBeenLastCalledWith([files[0]]);
+  await user.upload(container.querySelector("input")!, files[1]!);
+  expect(take).toHaveBeenLastCalledWith([files[1]]);
+  rerender(drop(true));
+  fireEvent.drop(area, { dataTransfer: { types: ["Files"], files } });
+  expect(take).toHaveBeenCalledTimes(2);
+});
+
+test("a text is copied, or the button says that it was not", async () => {
+  const write = vi.spyOn(navigator.clipboard, "writeText");
+  render(
+    <CopyButton text="hello" copied="Copied" failed="Not allowed">
+      Copy
+    </CopyButton>,
+  );
+  await user.click(byName("Copy"));
+  expect(write).toHaveBeenCalledWith("hello");
+  expect(await screen.findByRole("button", { name: "Copied" })).toBeTruthy();
+  cleanup();
+  write.mockRejectedValueOnce(new Error("no"));
+  render(
+    <CopyButton text="hello" copied="Copied" failed="Not allowed">
+      Copy
+    </CopyButton>,
+  );
+  await user.click(byName("Copy"));
+  expect(await screen.findByRole("button", { name: "Not allowed" })).toBeTruthy();
 });

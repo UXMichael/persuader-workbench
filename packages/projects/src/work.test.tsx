@@ -9,7 +9,7 @@ import { MyTeamPage } from "./pages/MyTeamPage.tsx";
 import { TodoPage } from "./pages/TodoPage.tsx";
 import { ProjectsProvider } from "./context.tsx";
 import { ADA, BOARD, BOB, Demo, fakeServer, PROJECT_ANSWER, TEAM, type Routes } from "./testing.tsx";
-import { missingBoards, teamBoards } from "./work.ts";
+import { byUrgency, missingBoards, teamBoards, type OwnItem } from "./work.ts";
 
 const user = userEvent.setup();
 afterEach(cleanup);
@@ -173,4 +173,17 @@ test("without boards the page says what is missing, and leads there", async () =
   await screen.findByText("Another team is responsible for the boards of your projects.");
   await user.click(screen.getByRole("button", { name: `Open ${others.name}` }));
   expect(visited).toEqual([`/projects/${others.id}`]);
+});
+
+test("in each lane the most important comes first, and what won't be done after the rest", () => {
+  const own = (number: number, values: Partial<OwnItem["item"]>) =>
+    ({ item: { ...BOARD.items[0]!, number, priority: null, lane: "ready", ...values } }) as OwnItem;
+  const all = [
+    own(1, { priority: "wont" }),
+    own(2, {}),
+    own(3, { priority: "could" }),
+    own(4, { priority: "must" }),
+    own(5, { lane: "in_progress" }),
+  ];
+  expect(all.sort(byUrgency).map(({ item }) => item.number)).toEqual([5, 4, 3, 2, 1]);
 });

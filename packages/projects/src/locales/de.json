@@ -110,7 +110,15 @@
       "bug": "Bug",
       "epic": "Epic"
     },
-    "viewOnly": "Du kannst dieses Board ansehen. Ändern können es seine Teams und alle mit einer Rolle im Projekt."
+    "viewOnly": "Du kannst dieses Board ansehen. Ändern können es seine Teams und alle mit einer Rolle im Projekt.",
+    "priority": {
+      "must": "Must",
+      "should": "Should",
+      "could": "Could",
+      "wont": "Won’t"
+    },
+    "anyPriority": "Alle Prioritäten",
+    "priorityFilter": "Nach Priorität filtern"
   },
   "items": {
     "new": "Neu",
@@ -135,13 +143,26 @@
     "send": "Kommentieren",
     "delete": "Workitem löschen",
     "deleteQuestion": "„{{title}}“ löschen?",
-    "deleteNote": "Das löscht auch die Kommentare und lässt sich nicht rückgängig machen.",
+    "deleteNote": "Das löscht auch die Kommentare und Anhänge und lässt sich nicht rückgängig machen.",
     "discard": "Änderungen verwerfen?",
     "discardNote": "In diesem Formular ist etwas noch nicht gespeichert.",
     "discardYes": "Verwerfen",
     "discardNo": "Weiter bearbeiten",
     "gone": "Jemand hat dieses Workitem gelöscht.",
-    "commentsTitle": "Kommentare"
+    "commentsTitle": "Kommentare",
+    "priority": "Priorität",
+    "noPriority": "Keine",
+    "people": "Personen",
+    "agents": "Programme",
+    "attachments_one": "{{count}} Anhang",
+    "attachments_other": "{{count}} Anhänge",
+    "agentHint": "{{name}} findet das Workitem, sobald du dort danach fragst.",
+    "priorityLong": {
+      "must": "Must: muss dabei sein",
+      "should": "Should: sollte dabei sein",
+      "could": "Could: wenn Zeit bleibt",
+      "wont": "Won’t: diesmal nicht"
+    }
   },
   "milestones": {
     "title": "Meilensteine",
@@ -693,5 +714,21 @@
     "deleteQuestion": "Diesen Durchlauf löschen?",
     "deleteNote": "Das löscht ihn für alle im Projekt.",
     "gone": "Diesen Durchlauf gibt es nicht mehr."
+  },
+  "files": {
+    "title": "Anhänge",
+    "none": "Keine Anhänge.",
+    "add": "Dateien hinzufügen",
+    "adding": "Wird hinzugefügt …",
+    "hint": "oder hierher ziehen, je bis 10 MB",
+    "added": "{{name}}, {{date}}",
+    "refused": "Leer oder größer als 10 MB und deshalb nicht hinzugefügt: {{names}}",
+    "save": "Speichern",
+    "saveNamed": "{{name}} speichern",
+    "delete": "Löschen",
+    "deleteNamed": "{{name}} löschen",
+    "deleteQuestion": "„{{name}}“ löschen?",
+    "deleteNote": "Das lässt sich nicht rückgängig machen.",
+    "deleteYes": "Datei löschen"
   }
 }

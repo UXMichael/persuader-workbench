@@ -18,11 +18,22 @@ import {
   type KanbanCard,
 } from "@uxmichael/glut";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import { KINDS, LANES, type ItemDraft, type Kind, type Lane, type OpenBoard, type WorkItem } from "../api.ts";
+import {
+  KINDS,
+  LANES,
+  PRIORITIES,
+  type ItemDraft,
+  type Kind,
+  type Lane,
+  type OpenBoard,
+  type Priority,
+  type WorkItem,
+} from "../api.ts";
 import { useProjects } from "../context.tsx";
 import { useAction, useFailureText, useLoaded } from "../hooks.ts";
 import { useDates, useDays, useTexts } from "../texts.ts";
 import { Question } from "../parts/Question.tsx";
+import { Attachments } from "../parts/Attachments.tsx";
 import { BoardForm } from "../parts/BoardForm.tsx";
 import { ITEM_MARKS, MARKS } from "../kinds.tsx";
 import { LANE_TONES } from "../parts/tones.ts";
@@ -55,6 +66,7 @@ export function BoardPage({ id, item: first }: { id: string; item?: number }) {
   const [next, setNext] = useState<{ to: Open | null } | null>(null);
   const unsaved = useRef(false);
   const [mine, setMine] = useState(false);
+  const [priority, setPriority] = useState<Priority | "">("");
   const [deleting, setDeleting] = useState(false);
   const { failure, run } = useAction();
 
@@ -113,20 +125,28 @@ export function BoardPage({ id, item: first }: { id: string; item?: number }) {
   const cardOf = (item: WorkItem): KanbanCard => ({
     id: String(item.number),
     number: `#${item.number}`,
-    kind: <Badge kind={ITEM_MARKS[item.kind]}>{t(`boards.kind.${item.kind}`)}</Badge>,
+    kind: (
+      <>
+        <Badge kind={ITEM_MARKS[item.kind]}>{t(`boards.kind.${item.kind}`)}</Badge>
+        {item.priority && <Badge outline>{t(`boards.priority.${item.priority}`)}</Badge>}
+      </>
+    ),
     title: item.title,
-    detail: item.assignee ?? undefined,
+    detail: item.agent ?? item.assignee ?? undefined,
     facts: [
       ...(board.milestones ?? []).filter(({ id }) => id === item.milestone_id).map(({ name }) => name),
       ...(item.comments > 0 ? [t("items.comments", { count: item.comments })] : []),
+      ...(item.attachments ? [t("items.attachments", { count: item.attachments })] : []),
     ],
   });
+  const isShown = (item: WorkItem) =>
+    (!mine || item.assignee_id === me.id) && (!priority || item.priority === priority);
   const lanes = LANES.map((lane) => ({
     id: lane,
     title: t(`boards.lane.${lane}`),
     tone: LANE_TONES[lane],
     hint: t(`boards.hint.${lane}`),
-    cards: board.items.filter((item) => item.lane === lane && (!mine || item.assignee_id === me.id)).map(cardOf),
+    cards: board.items.filter((item) => item.lane === lane && isShown(item)).map(cardOf),
     action: board.work && (lane === "backlog" || lane === "ready") && (
       <Button
         small
@@ -172,6 +192,21 @@ export function BoardPage({ id, item: first }: { id: string; item?: number }) {
           <Checkbox checked={mine} onChange={({ target }) => setMine(target.checked)}>
             {t("boards.mine")}
           </Checkbox>
+          {board.agents && (
+            <Select
+              small
+              aria-label={t("boards.priorityFilter")}
+              value={priority}
+              onChange={({ target }) => setPriority(target.value as Priority | "")}
+            >
+              <option value="">{t("boards.anyPriority")}</option>
+              {PRIORITIES.map((priority) => (
+                <option key={priority} value={priority}>
+                  {t(`boards.priority.${priority}`)}
+                </option>
+              ))}
+            </Select>
+          )}
           {board.manage && (
             <Button small onClick={() => ask({ kind: "settings" })}>
               {t("boards.edit")}
@@ -288,19 +323,14 @@ export function BoardPage({ id, item: first }: { id: string; item?: number }) {
 }
 
 const EMPTY: ItemDraft = { kind: "user_story", title: "", description: "", assignee_id: null };
-const draftOf = ({ kind, title, description, assignee_id, milestone_id }: ItemDraft): ItemDraft => ({
-  kind,
-  title,
-  description,
-  assignee_id,
-  milestone_id,
-});
+/** What the form changes; keys that the server does not know stay undefined and are not sent. */
+const FIELDS = ["kind", "title", "description", "assignee_id", "milestone_id", "agent", "priority"] as const;
+const draftOf = (item: ItemDraft) => Object.fromEntries(FIELDS.map((key) => [key, item[key]])) as unknown as ItemDraft;
 const isSame = (one: ItemDraft, other: ItemDraft) =>
-  one.kind === other.kind &&
-  one.title === other.title &&
-  one.description === other.description &&
-  one.assignee_id === other.assignee_id &&
-  one.milestone_id === other.milestone_id;
+  FIELDS.every((key) => (one[key] ?? null) === (other[key] ?? null));
+
+/** In the list of assignees, to tell programs from the ids of people. */
+const AGENT = "agent:";
 
 function ItemForm(props: {
   board: OpenBoard;
@@ -343,6 +373,12 @@ function ItemForm(props: {
   const own = (path: string) => failure?.issues.find((issue) => issue.path === path)?.message;
   const everybody = [...board.teams.flatMap(({ members }) => members), ...board.roles];
   const people = new Map(everybody.filter(({ active }) => active).map(({ id, name }) => [id, name]));
+  // An item can have one that the board did not know when the page loaded.
+  const agents = [...new Set([...(board.agents ?? []), ...(draft.agent ? [draft.agent] : [])])];
+  const assign = (value: string) => {
+    const agent = value.startsWith(AGENT) ? value.slice(AGENT.length) : null;
+    update({ assignee_id: agent ? null : value || null, ...(board.agents && { agent }) });
+  };
   const hasLeft = draft.assignee_id !== null && !people.has(draft.assignee_id);
 
   return (
@@ -384,24 +420,57 @@ function ItemForm(props: {
             </Select>
           )}
         </Field>
-        <Field label={t("items.assignee")} error={own("assignee_id")}>
+        <Field
+          label={t("items.assignee")}
+          hint={draft.agent ? t("items.agentHint", { name: draft.agent }) : undefined}
+          error={own("assignee_id") ?? own("agent")}
+        >
           {(control) => (
             <Select
               {...control}
-              value={draft.assignee_id ?? ""}
-              onChange={({ target }) => update({ assignee_id: target.value || null })}
+              value={draft.agent ? AGENT + draft.agent : (draft.assignee_id ?? "")}
+              onChange={({ target }) => assign(target.value)}
             >
               <option value="">{t("items.nobody")}</option>
-              {[...people].map(([id, name]) => (
-                <option key={id} value={id}>
-                  {name}
-                </option>
-              ))}
+              {agents.length > 0 && (
+                <optgroup label={t("items.agents")}>
+                  {agents.map((agent) => (
+                    <option key={agent} value={AGENT + agent}>
+                      {agent}
+                    </option>
+                  ))}
+                </optgroup>
+              )}
+              <optgroup label={t("items.people")}>
+                {[...people].map(([id, name]) => (
+                  <option key={id} value={id}>
+                    {name}
+                  </option>
+                ))}
+              </optgroup>
               {hasLeft && <option value={draft.assignee_id!}>{t("items.left", { name: item?.assignee ?? "" })}</option>}
             </Select>
           )}
         </Field>
       </div>
+      {board.agents && (
+        <Field label={t("items.priority")} error={own("priority")}>
+          {(control) => (
+            <Select
+              {...control}
+              value={draft.priority ?? ""}
+              onChange={({ target }) => update({ priority: (target.value || null) as Priority | null })}
+            >
+              <option value="">{t("items.noPriority")}</option>
+              {PRIORITIES.map((priority) => (
+                <option key={priority} value={priority}>
+                  {t(`items.priorityLong.${priority}`)}
+                </option>
+              ))}
+            </Select>
+          )}
+        </Field>
+      )}
       {!!board.milestones?.length && (
         <Field label={t("milestones.one")} error={own("milestone_id")}>
           {(control) => (
@@ -500,6 +569,15 @@ function ItemDetails(props: {
           }}
         />
       </fieldset>
+      {board.agents && (
+        <Attachments
+          board={board.id}
+          number={item.number}
+          count={item.attachments ?? 0}
+          work={board.work}
+          onChanged={onChanged}
+        />
+      )}
       <section className="p-stack">
         <h3 className="p-title">{t("items.commentsTitle")}</h3>
         {shown && <Notice kind="danger" title={word(shown)} />}

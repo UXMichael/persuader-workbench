@@ -10,14 +10,17 @@
 //! That stays with the user.
 
 use super::engine::Boxed;
+use super::pictures;
 use anyhow::{Context, Result, anyhow, bail, ensure};
 use axum::{Router, extract::Request, http::StatusCode, middleware, response::IntoResponse};
+use base64::{Engine, engine::general_purpose::STANDARD};
 use chrono::NaiveDate;
 use persuader_client::Answer;
 use persuader_workflows::PROJECT_SERVER;
 use rmcp::model::{
     CallToolRequestParams, CallToolResponse, CallToolResult, ContentBlock, Implementation,
     ListToolsResult, PaginatedRequestParams, ServerCapabilities, ServerConfig, Tool,
+    ToolAnnotations,
 };
 use rmcp::service::RequestContext;
 use rmcp::transport::streamable_http_server::{
@@ -30,6 +33,7 @@ use serde_json::{Value, json};
 use std::fmt::Write;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
+use tauri::Url;
 use tokio::net::TcpListener;
 use tokio::task::JoinHandle;
 use uuid::Uuid;
@@ -115,8 +119,42 @@ struct Item {
     assignee_id: Option<Uuid>,
     assignee: Option<String>,
     #[serde(default)]
+    agent: Option<String>,
+    #[serde(default)]
+    priority: Option<String>,
+    #[serde(default)]
     milestone_id: Option<Uuid>,
+    #[serde(default)]
+    attachments: i64,
     version: i64,
+}
+
+#[derive(Deserialize)]
+struct Attachment {
+    id: Uuid,
+    name: String,
+    bytes: usize,
+}
+
+#[derive(Deserialize)]
+struct Content {
+    content: String,
+}
+
+/// A part of the text of an attachment, or places in it.
+#[derive(Deserialize)]
+struct Part {
+    total: usize,
+    from: usize,
+    text: String,
+    next: Option<usize>,
+    places: Vec<Place>,
+}
+
+#[derive(Deserialize)]
+struct Place {
+    from: usize,
+    text: String,
 }
 
 #[derive(Deserialize)]
@@ -140,6 +178,8 @@ struct NewItem {
     kind: Option<String>,
     milestone: Option<String>,
     lane: Option<String>,
+    priority: Option<String>,
+    agent: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -151,6 +191,8 @@ struct NewMilestone {
 }
 
 const KINDS: [&str; 4] = ["user_story", "task", "bug", "epic"];
+/// By MoSCoW, the most important first.
+pub const PRIORITIES: [&str; 4] = ["must", "should", "could", "wont"];
 const LANES: [&str; 5] = ["backlog", "ready", "in_progress", "review", "done"];
 
 const DONE: &str = "done";
@@ -188,6 +230,20 @@ fn lane(text: &str) -> Result<String> {
     Ok(lane)
 }
 
+/// None for an empty text, which means none.
+fn priority(text: &str) -> Result<Option<String>> {
+    let priority = word(text).replace(['\'', '’'], "");
+    if priority.is_empty() {
+        return Ok(None);
+    }
+    ensure!(
+        PRIORITIES.contains(&priority.as_str()),
+        "the priority is one of {}",
+        PRIORITIES.join(", ")
+    );
+    Ok(Some(priority))
+}
+
 /// None for an empty text, which means no day.
 fn day(text: Option<&str>) -> Result<Option<String>> {
     let Some(text) = text.map(str::trim).filter(|text| !text.is_empty()) else {
@@ -199,7 +255,7 @@ fn day(text: Option<&str>) -> Result<Option<String>> {
 }
 
 /// Finds something by its name or id.
-fn named<'a, T>(
+pub fn named<'a, T>(
     all: &'a [T],
     what: &str,
     wanted: &str,
@@ -215,7 +271,7 @@ fn named<'a, T>(
             .map(|entry| format!("\"{}\"", name(entry).1))
             .collect();
         match names.is_empty() {
-            true => format!("the project has no {what} yet"),
+            true => format!("there is no {what} yet"),
             false => format!(
                 "there is no {what} \"{}\"; there are {}",
                 wanted.trim(),
@@ -230,7 +286,7 @@ fn milestone<'a>(all: &'a [Milestone], wanted: &str) -> Result<&'a Milestone> {
 }
 
 /// Indents what belongs to an entry of a list.
-fn indented(text: &str) -> String {
+pub fn indented(text: &str) -> String {
     text.trim()
         .lines()
         .map(|line| format!("  {line}\n"))
@@ -250,18 +306,18 @@ fn read<T: DeserializeOwned>(arguments: &Value, name: &str) -> Result<T> {
         .with_context(|| format!("`{name}` is not as described"))
 }
 
-fn text<'a>(arguments: &'a Value, name: &str) -> Option<&'a str> {
+pub fn text<'a>(arguments: &'a Value, name: &str) -> Option<&'a str> {
     arguments.get(name).and_then(Value::as_str)
 }
 
-fn needed<'a>(arguments: &'a Value, name: &str) -> Result<&'a str> {
+pub fn needed<'a>(arguments: &'a Value, name: &str) -> Result<&'a str> {
     text(arguments, name)
         .filter(|text| !text.trim().is_empty())
         .with_context(|| format!("`{name}` is missing"))
 }
 
 /// What the server has against a request, in words that help the agent.
-fn refusal(Answer { status, body }: &Answer) -> anyhow::Error {
+pub fn refusal(Answer { status, body }: &Answer) -> anyhow::Error {
     let issues: Vec<String> = body["issues"]
         .as_array()
         .into_iter()
@@ -399,9 +455,18 @@ impl Project {
         let mut text = format!(
             "{}Assigned to: {}\n\n{}\n",
             line(&item, &board.milestones),
-            item.assignee.as_deref().unwrap_or("nobody"),
+            item.agent
+                .as_deref()
+                .or(item.assignee.as_deref())
+                .unwrap_or("nobody"),
             item.description.trim()
         );
+        if item.attachments > 0 {
+            text += "\nAttachments, which `read_attachment` reads:\n";
+            for Attachment { name, bytes, .. } in self.attachments(&board, &item).await? {
+                let _ = writeln!(text, "- \"{name}\", {} KB", bytes.div_ceil(1024));
+            }
+        }
         for Comment {
             author,
             text: comment,
@@ -411,6 +476,63 @@ impl Project {
             let _ = write!(text, "\nComment of {author}:\n{}", indented(&comment));
         }
         Ok(text)
+    }
+
+    async fn attachments(&self, board: &Board, item: &Item) -> Result<Vec<Attachment>> {
+        self.ask("GET", files(board, item), None).await
+    }
+
+    /// Pictures as they are, everything else as text, piece by piece: a long file would fill the context.
+    async fn read_attachment(&self, arguments: &Value) -> Result<ContentBlock> {
+        let (board, item) = self.item(arguments).await?;
+        let all = self.attachments(&board, &item).await?;
+        let file = named(&all, "attachment", needed(arguments, "name")?, |file| {
+            (file.id, &file.name)
+        })?;
+        let path = format!("{}/{}", files(&board, &item), file.id);
+        if is_picture(&file.name) {
+            let Content { content } = self.ask("GET", path.clone(), None).await?;
+            let content = STANDARD
+                .decode(content)
+                .context("the server did not send the file as Base64")?;
+            let picture =
+                tokio::task::spawn_blocking(move || pictures::for_agent(content)).await??;
+            if let Some((content, kind)) = picture {
+                return Ok(ContentBlock::image(STANDARD.encode(content), kind));
+            }
+        }
+        let mut query = Vec::new();
+        if arguments.get("from").is_some_and(|from| !from.is_null()) {
+            query.push(("from", read::<usize>(arguments, "from")?.to_string()));
+        }
+        if let Some(wanted) = text(arguments, "find").filter(|text| !text.trim().is_empty()) {
+            query.push(("find", wanted.to_owned()));
+        }
+        // Only its query is used.
+        let encoded = Url::parse_with_params("http://localhost/", &query)?;
+        let path = format!("{path}/text?{}", encoded.query().unwrap_or_default());
+        let answer = (self.send)("GET", path, None).await?;
+        ensure!(
+            answer.status != 422,
+            "\"{}\" is no picture, and it has no text that the server can read; the user can save and open it",
+            file.name
+        );
+        ensure!(answer.status == 200, refusal(&answer));
+        let part: Part = serde_json::from_value(answer.body)
+            .context("the server answered with something this version does not know")?;
+        Ok(ContentBlock::text(part.told(&file.name)))
+    }
+
+    async fn add_attachment(&self, arguments: &Value) -> Result<String> {
+        let name = needed(arguments, "name")?.trim();
+        let content = needed(arguments, "text")?;
+        let (board, item) = self.item(arguments).await?;
+        let body = json!({"name": name, "content": STANDARD.encode(content)});
+        let _: Value = self.ask("POST", files(&board, &item), Some(body)).await?;
+        Ok(format!(
+            "Attached \"{name}\" to #{} on \"{}\".",
+            item.number, board.name
+        ))
     }
 
     async fn create_board(&self, arguments: &Value) -> Result<String> {
@@ -501,14 +623,27 @@ impl Project {
                 let belongs = belongs
                     .map(|name| milestone(&board.milestones, name))
                     .transpose()?;
-                Ok(json!({
+                let mut body = json!({
                     "kind": kind(item.kind.as_deref())?,
                     "title": title,
                     "description": item.description,
                     "assignee_id": null,
                     "milestone_id": belongs.map(|milestone| milestone.id),
                     "lane": lane(item.lane.as_deref().unwrap_or(LANES[0]))?,
-                }))
+                });
+                // Servers before version 0.23 know neither.
+                if let Some(priority) = priority(item.priority.as_deref().unwrap_or_default())? {
+                    body["priority"] = json!(priority);
+                }
+                if let Some(agent) = item
+                    .agent
+                    .as_deref()
+                    .map(str::trim)
+                    .filter(|a| !a.is_empty())
+                {
+                    body["agent"] = json!(agent);
+                }
+                Ok(body)
             })
             .collect::<Result<Vec<_>>>()?;
         let mut known: Vec<(i64, String)> = board
@@ -549,7 +684,7 @@ impl Project {
             None => item.kind,
             some => kind(some)?,
         };
-        let body = json!({
+        let mut body = json!({
             "kind": kind,
             "title": text(arguments, "title").unwrap_or(&item.title),
             "description": text(arguments, "description").unwrap_or(&item.description),
@@ -557,6 +692,16 @@ impl Project {
             "milestone_id": belongs,
             "version": item.version,
         });
+        // The server keeps what is not given.
+        if let Some(wanted) = text(arguments, "priority") {
+            body["priority"] = json!(priority(wanted)?);
+        }
+        if let Some(agent) = text(arguments, "agent").map(str::trim) {
+            body["agent"] = json!((!agent.is_empty()).then_some(agent));
+            if !agent.is_empty() {
+                body["assignee_id"] = Value::Null;
+            }
+        }
         let path = format!("/api/v1/boards/{}/items/{}", board.id, item.number);
         let _: Value = self.ask("PUT", path, Some(body)).await?;
         Ok(format!("Changed #{} on \"{}\".", item.number, board.name))
@@ -613,6 +758,15 @@ impl Project {
         Ok(format!("Changed the milestone \"{}\".", old.name))
     }
 
+    /// What the agent gets, or why it does not.
+    pub async fn answer(&self, tool: &str, arguments: &Value) -> CallToolResult {
+        let result = match tool {
+            "read_attachment" => self.read_attachment(arguments).await,
+            _ => self.call(tool, arguments).await.map(ContentBlock::text),
+        };
+        told(result)
+    }
+
     async fn call(&self, tool: &str, arguments: &Value) -> Result<String> {
         ensure!(
             self.tools().iter().any(|known| known.name == tool),
@@ -628,12 +782,13 @@ impl Project {
             "update_item" => self.update_item(arguments).await,
             "move_item" => self.move_item(arguments).await,
             "comment_item" => self.comment_item(arguments).await,
+            "add_attachment" => self.add_attachment(arguments).await,
             "update_milestone" => self.update_milestone(arguments).await,
             _ => bail!("there is no tool `{tool}`"),
         }
     }
 
-    fn tools(&self) -> Vec<Tool> {
+    pub fn tools(&self) -> Vec<Tool> {
         let board = json!({"type": "string", "description": "The name of the board"});
         let number =
             json!({"type": "integer", "description": "The number of the work item, as in #12"});
@@ -642,6 +797,11 @@ impl Project {
         let due =
             json!({"type": "string", "description": "A day such as 2027-03-31; empty for none"});
         let string = json!({"type": "string"});
+        let priority = json!({"type": "string", "enum": PRIORITIES, "description": "By MoSCoW"});
+        let agent = json!({
+            "type": "string",
+            "description": "A program such as Claude that shall work on it instead of a person; empty for none",
+        });
         let mut tools = vec![
             tool(
                 "read_project",
@@ -657,11 +817,26 @@ impl Project {
             ),
             tool(
                 "read_item",
-                "Reads a work item with its description and comments.",
+                "Reads a work item with its description, its comments and the names of its attachments.",
                 &["board", "number"],
                 json!({"board": board, "number": number}),
             ),
+            tool(
+                "read_attachment",
+                "Reads a file at a work item: a picture, or the text of a text file or PDF. A long text comes in pieces; \
+                 look for the places you need with `find` instead of reading all of it.",
+                &["board", "number", "name"],
+                json!({
+                    "board": board, "number": number,
+                    "name": {"type": "string", "description": "The name of the file"},
+                    "from": {"type": "integer", "description": "The character to go on at, as the last piece says it"},
+                    "find": {"type": "string", "description": "Gives only the places with these words"},
+                }),
+            ),
         ];
+        for tool in &mut tools {
+            tool.annotations = Some(ToolAnnotations::new().read_only(true));
+        }
         if !self.writes {
             return tools;
         }
@@ -683,6 +858,8 @@ impl Project {
                 "kind": kinds,
                 "milestone": {"type": "string", "description": "The name of the milestone it leads to"},
                 "lane": lanes,
+                "priority": priority,
+                "agent": agent,
             },
         });
         tools.extend([
@@ -708,6 +885,8 @@ impl Project {
                 json!({
                     "board": board, "number": number, "title": string, "description": string, "kind": kinds,
                     "milestone": {"type": "string", "description": "The name of the milestone; empty for none"},
+                    "priority": {"type": "string", "enum": ["must", "should", "could", "wont", ""], "description": "By MoSCoW; empty for none"},
+                    "agent": agent,
                 }),
             ),
             tool(
@@ -723,6 +902,15 @@ impl Project {
                 json!({"board": board, "number": number, "text": string}),
             ),
             tool(
+                "add_attachment",
+                "Adds a text file to a work item, for what is too long for a comment.",
+                &["board", "number", "name", "text"],
+                json!({
+                    "board": board, "number": number, "text": string,
+                    "name": {"type": "string", "description": "With its ending, for example result.md"},
+                }),
+            ),
+            tool(
                 "update_milestone",
                 "Changes a milestone. What is not given stays. Only the user says that one is reached.",
                 &["milestone"],
@@ -733,6 +921,49 @@ impl Project {
             ),
         ]);
         tools
+    }
+}
+
+/// The address of the attachments of a work item.
+fn files(board: &Board, item: &Item) -> String {
+    format!(
+        "/api/v1/boards/{}/items/{}/attachments",
+        board.id, item.number
+    )
+}
+
+/// By its name. A picture without its ending is asked for as text, and the server says that it has none.
+fn is_picture(name: &str) -> bool {
+    let ending = name
+        .rsplit_once('.')
+        .map(|(_, ending)| ending.to_lowercase());
+    ending.is_some_and(|ending| ["gif", "jpeg", "jpg", "png", "webp"].contains(&ending.as_str()))
+}
+
+impl Part {
+    fn told(self, name: &str) -> String {
+        let mut text = format!("\"{name}\", {} characters of text", self.total);
+        if self.places.is_empty() && self.text.is_empty() {
+            return text + ". Nothing was found.";
+        }
+        if self.places.is_empty() {
+            let end = self.next.unwrap_or(self.total);
+            let _ = write!(text, ", {} to {end}:\n{}", self.from, self.text);
+        }
+        for Place { from, text: place } in &self.places {
+            let _ = write!(text, "\n\nFrom character {from}:\n{place}");
+        }
+        if let Some(next) = self.next {
+            let _ = write!(text, "\n\nThere is more; go on with `from` = {next}.");
+        }
+        text
+    }
+}
+
+pub fn told(result: Result<ContentBlock>) -> CallToolResult {
+    match result {
+        Ok(content) => CallToolResult::success(vec![content]),
+        Err(error) => CallToolResult::error(vec![ContentBlock::text(format!("{error:#}"))]),
     }
 }
 
@@ -750,7 +981,16 @@ fn stopped(error: &anyhow::Error, name: &str, done: &str) -> anyhow::Error {
     )
 }
 
-/// The open items, those furthest along first.
+/// Where a priority stands among the others. What has none comes before "won't".
+pub fn rank(priority: Option<&str>) -> usize {
+    match PRIORITIES.iter().position(|known| Some(*known) == priority) {
+        Some(3) => 4,
+        Some(place) => place,
+        None => 3,
+    }
+}
+
+/// The open items, those furthest along first, and of these the most important.
 fn list(board: &Board) -> String {
     let mut open: Vec<&Item> = board
         .items
@@ -758,7 +998,7 @@ fn list(board: &Board) -> String {
         .filter(|item| item.lane != DONE)
         .collect();
     let far = |item: &Item| LANES.iter().position(|lane| *lane == item.lane);
-    open.sort_by_key(|item| std::cmp::Reverse(far(item)));
+    open.sort_by_key(|item| (std::cmp::Reverse(far(item)), rank(item.priority.as_deref())));
     let mut text: String = open
         .iter()
         .take(MAX_ITEMS)
@@ -777,13 +1017,20 @@ fn line(item: &Item, milestones: &[Milestone]) -> String {
     let leads_to = leads_to.map_or(String::new(), |milestone| {
         format!(", milestone \"{}\"", milestone.name)
     });
+    let mut more = String::new();
+    if let Some(priority) = &item.priority {
+        let _ = write!(more, ", {priority}");
+    }
+    if let Some(agent) = &item.agent {
+        let _ = write!(more, ", for {agent}");
+    }
     format!(
-        "#{} {} in {}: \"{}\"{leads_to}\n",
+        "#{} {} in {}: \"{}\"{more}{leads_to}\n",
         item.number, item.kind, item.lane, item.title
     )
 }
 
-fn tool(name: &'static str, about: &'static str, required: &[&str], properties: Value) -> Tool {
+pub fn tool(name: &'static str, about: &'static str, required: &[&str], properties: Value) -> Tool {
     let schema = json!({"type": "object", "properties": properties, "required": required});
     let Value::Object(schema) = schema else {
         unreachable!("it is an object")
@@ -812,11 +1059,7 @@ impl ServerHandler for Project {
         _: RequestContext<RoleServer>,
     ) -> Result<CallToolResponse, ErrorData> {
         let arguments = Value::Object(request.arguments.unwrap_or_default());
-        let result = match self.call(&request.name, &arguments).await {
-            Ok(text) => CallToolResult::success(vec![ContentBlock::text(text)]),
-            Err(error) => CallToolResult::error(vec![ContentBlock::text(format!("{error:#}"))]),
-        };
-        Ok(result.into())
+        Ok(self.answer(&request.name, &arguments).await.into())
     }
 }
 

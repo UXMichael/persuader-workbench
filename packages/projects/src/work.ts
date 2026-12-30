@@ -1,6 +1,6 @@
 // The work of the signed-in user on all boards of a server, put together from the projects they see.
 import { useCallback, useEffect, useMemo, useRef } from "react";
-import { ApiFailure, LANES, type Named, type OpenBoard, type Project, type ProjectTeam, type Team, type WorkItem } from "./api.ts";
+import { ApiFailure, LANES, PRIORITIES, type Named, type OpenBoard, type Project, type ProjectTeam, type Team, type WorkItem } from "./api.ts";
 import { useProjects } from "./context.tsx";
 import { useLoaded, type Loaded } from "./hooks.ts";
 import type { Live } from "./live.ts";
@@ -32,11 +32,15 @@ const PARALLEL = 6;
 const boardsOf = (projects: Project[]): BoardOfProject[] =>
   projects.flatMap(({ id, name, boards }) => boards.map((board) => ({ project: { id, name }, board })));
 
-/** What is being worked on comes first, then what waits, and what is done last. */
+/** Those without a priority stand in the middle: "won't" says that it can wait. */
+const rank = ({ priority }: WorkItem) => (priority ? PRIORITIES.indexOf(priority) : 2.5);
+
+/** What is being worked on comes first, then what waits, and what is done last; in each the most important first. */
 const ORDER = ["in_progress", "review", "ready", "backlog", "done"] satisfies (typeof LANES)[number][];
 
 export const byUrgency = (one: OwnItem, other: OwnItem) =>
   ORDER.indexOf(one.item.lane) - ORDER.indexOf(other.item.lane) ||
+  rank(one.item) - rank(other.item) ||
   other.item.updated_at.localeCompare(one.item.updated_at);
 
 /**

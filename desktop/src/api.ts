@@ -881,6 +881,12 @@ export const removeServer = (url: string) => invoke<void>("remove_server", { url
 export const requestServer = (url: string, method: string, path: string, body?: unknown) =>
   invoke<{ status: number; body: unknown }>("request_server", { url, method, path, body });
 
+/** Asks where to save a file from a server; `content` is Base64. */
+export const saveFile = (name: string, content: string) => invoke<void>("save_file", { name, content });
+
+/** The JSON with which Claude Desktop starts this program for the boards of a server; see src-tauri/src/mcp.rs. */
+export const mcpEntry = (url: string) => invoke<string>("mcp_entry", { url });
+
 /** A topic of the knowledge on a persuader-server. The texts come from others. */
 export interface Topic {
   id: string;

@@ -120,5 +120,12 @@
     "busy": "The team is working. Pause it to change the workspace.",
     "moving": "Moving…",
     "submit": "Move board"
-  }
+  },
+  "priority": {
+    "must": "Must",
+    "should": "Should",
+    "could": "Could",
+    "wont": "Won’t"
+  },
+  "forAgent": "For {{name}}"
 }

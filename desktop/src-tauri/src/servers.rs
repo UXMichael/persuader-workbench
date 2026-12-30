@@ -2,12 +2,14 @@
 //! `servers.json` with the tokens is shared with other persuader tools. The window never sees a token.
 
 use anyhow::{Context, Result};
+use base64::{Engine, engine::general_purpose::STANDARD};
 use persuader_client::{Answer, LiveConnections, Server, Servers, login, server_url};
 use serde_json::Value;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, PoisonError};
 use std::time::Duration;
 use tauri::{State, Url, ipc::Channel};
+use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
 use tokio::sync::Notify;
 
@@ -132,6 +134,21 @@ pub async fn request_server(
 ) -> Result<Answer, String> {
     persuader_client::request(&known(&url)?, &method, &path, body.as_ref())
         .await
+        .map_err(text)
+}
+
+/// Lets the user choose where a file from the server goes. `content` is Base64; nothing opens the file.
+#[tauri::command(async)]
+pub fn save_file(app: tauri::AppHandle, name: String, content: String) -> Result<(), String> {
+    let content = STANDARD
+        .decode(content)
+        .map_err(|error| error.to_string())?;
+    let Some(place) = app.dialog().file().set_file_name(name).blocking_save_file() else {
+        return Ok(());
+    };
+    let place = place.into_path().map_err(|error| error.to_string())?;
+    std::fs::write(&place, content)
+        .with_context(|| format!("could not write {}", place.display()))
         .map_err(text)
 }
 

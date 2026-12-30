@@ -273,6 +273,10 @@ export type Lane = (typeof LANES)[number];
 export const KINDS = ["user_story", "task", "bug", "epic"] as const;
 export type Kind = (typeof KINDS)[number];
 
+/** By MoSCoW, the most important first. */
+export const PRIORITIES = ["must", "should", "could", "wont"] as const;
+export type Priority = (typeof PRIORITIES)[number];
+
 export interface ItemDraft {
   kind: Kind;
   title: string;
@@ -280,6 +284,10 @@ export interface ItemDraft {
   assignee_id: string | null;
   /** Servers before version 0.21 do not send it. */
   milestone_id?: string | null;
+  /** A program that works on it instead of a person, see `OpenBoard.agents`. */
+  agent?: string | null;
+  /** Servers before version 0.23 do not send it. */
+  priority?: Priority | null;
 }
 
 export interface WorkItem extends ItemDraft {
@@ -289,6 +297,8 @@ export interface WorkItem extends ItemDraft {
   /** null when the account was deleted. */
   author: string | null;
   comments: number;
+  /** How many files it has. */
+  attachments?: number;
   version: number;
   created_at: string;
   updated_at: string;
@@ -301,12 +311,28 @@ export interface OpenBoard extends Board {
   roles: RoleHolder[];
   /** In their order, all lanes together. */
   items: WorkItem[];
+  /**
+   * Programs that items can go to, such as "Claude". Servers before version 0.23 do not send it; they know no
+   * priorities and attachments either.
+   */
+  agents?: string[];
   /** Those of the project. */
   milestones?: Milestone[];
   manage: boolean;
   /** Whether the user may change the work items. */
   work: boolean;
 }
+
+export interface Attachment {
+  id: string;
+  name: string;
+  bytes: number;
+  /** null when the account was deleted. */
+  author: string | null;
+  created_at: string;
+}
+/** What the server takes. */
+export const MAX_ATTACHMENT = 10 * 1024 * 1024;
 
 export interface ItemComment {
   id: string;
@@ -453,6 +479,15 @@ export function createApi(call: Call) {
       call<ItemComment[]>("GET", `${item(board, number)}/comments`),
     addComment: (board: string, number: number, text: string) =>
       call<null>("POST", `${item(board, number)}/comments`, { text }),
+    listAttachments: (board: string, number: number) =>
+      call<Attachment[]>("GET", `${item(board, number)}/attachments`),
+    /** `content` is Base64, here and below. */
+    addAttachment: (board: string, number: number, name: string, content: string) =>
+      call<{ id: string }>("POST", `${item(board, number)}/attachments`, { name, content }),
+    getAttachment: (board: string, number: number, id: string) =>
+      call<{ name: string; content: string }>("GET", `${item(board, number)}/attachments/${id}`),
+    deleteAttachment: (board: string, number: number, id: string) =>
+      call<null>("DELETE", `${item(board, number)}/attachments/${id}`),
 
     getWorkflows: (project: string) => call<ProjectWorkflows>("GET", `${v1}/projects/${project}/workflows`),
     createAgent: (project: string, draft: AgentDraft) =>
