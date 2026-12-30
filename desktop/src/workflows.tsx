@@ -1,6 +1,6 @@
 // Workflows of agents on this computer: what the pages of a server (packages/projects) need to start and show runs.
 // The Rust side goes through the workflows (src-tauri/src/workflows); here are its news and the questions to the user.
-import { Button, Checkbox, CodeBlock, Disclosure, Field, Notice, Select, Textarea } from "@uxmichael/glut";
+import { Badge, Button, Checkbox, CodeBlock, Disclosure, Field, Message, Notice, Select, Textarea } from "@uxmichael/glut";
 import { useKept, type AgentServer, type OpenWorkflow, type WorkflowTool } from "@uxmichael/persuader-projects";
 import { createContext, useCallback, useContext, useEffect, useId, useMemo, useState, useSyncExternalStore } from "react";
 import {
@@ -15,6 +15,7 @@ import {
   resumeRun,
   startRun,
   watchRuns,
+  writeRun,
   type Permission,
   type PreparedRun,
   type RunActivity,
@@ -198,7 +199,75 @@ function Activity({ run, step, round }: { run: string; step: string; round: numb
       {activity.text && <Markdown text={activity.text} />}
       {error !== null && <Notice kind="danger" title={t("workflows:failed")}>{error}</Notice>}
       {permission && <Question key={permission.id} permission={permission} onDecide={decide} />}
+      {activity.notes.map((note, index) => (
+        <Message key={index} own aria-label={t("workflows:write.yours")}>
+          <p className="run-note">{note.text}</p>
+          <Badge outline>{t(note.read ? "workflows:write.read" : "workflows:write.unread")}</Badge>
+        </Message>
+      ))}
+      <Write key={keyOf(run, step, round)} run={run} step={step} round={round} asks={permission !== undefined} />
     </div>
+  );
+}
+
+/** Writes to the agent while it works. */
+function Write({ run, step, round, asks }: { run: string; step: string; round: number; asks: boolean }) {
+  const t = useTexts();
+  const [message, setMessage] = useKept(`write ${keyOf(run, step, round)}`, "");
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const nothing = message.trim() === "";
+  const send = async (now: boolean) => {
+    if (nothing || sending) return;
+    setSending(true);
+    setError(null);
+    try {
+      await writeRun(run, step, round, message, now);
+      setMessage("");
+    } catch (reason) {
+      setError(String(reason));
+    }
+    setSending(false);
+  };
+  return (
+    <form
+      className="p-stack p-stack--close"
+      onSubmit={(event) => {
+        event.preventDefault();
+        void send(false);
+      }}
+    >
+      <Field
+        label={t("workflows:write.label")}
+        hint={t(asks ? "workflows:write.hintAsks" : "workflows:write.hint")}
+        error={error}
+        live
+      >
+        {(control) => (
+          <Textarea
+            {...control}
+            rows={2}
+            maxLength={20000}
+            readOnly={sending}
+            value={message}
+            onChange={({ target }) => setMessage(target.value)}
+            onKeyDown={(event) => {
+              if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
+              event.preventDefault();
+              void send(false);
+            }}
+          />
+        )}
+      </Field>
+      <div className="p-row">
+        <Button small type="submit" variant="primary" purpose="start" disabled={nothing || sending}>
+          {t("workflows:write.send")}
+        </Button>
+        <Button small disabled={nothing || sending} onClick={() => void send(true)}>
+          {t("workflows:write.now")}
+        </Button>
+      </div>
+    </form>
   );
 }
 

@@ -1264,6 +1264,10 @@ footer {
 }
 
 /* What the agent of a step has called, the last one at the end. */
+.run-note {
+  margin: 0 0 var(--space-2);
+}
+
 .run-tools {
   margin: 0;
   padding-left: var(--space-5);

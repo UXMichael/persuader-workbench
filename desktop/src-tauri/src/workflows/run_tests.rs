@@ -201,7 +201,8 @@ async fn a_run_waits_for_an_approval_and_is_sent() {
 fn an_activity_keeps_the_last_tool_calls() {
     let mut activity = Activity::default();
     for number in 0..40 {
-        let update = serde_json::json!({"sessionUpdate": "tool_call", "title": format!("tool {number}")});
+        let update =
+            serde_json::json!({"sessionUpdate": "tool_call", "title": format!("tool {number}")});
         activity.hear(&AgentEvent::Update { update });
     }
     let shown = serde_json::to_value(&activity).unwrap();
@@ -485,4 +486,25 @@ fn a_plan_has_only_what_is_used() {
         HashSet::from([&MAIN, &inner])
     );
     assert_eq!(plan.agents.keys().collect::<Vec<_>>(), [&AGENT]);
+}
+
+#[tokio::test]
+async fn messages_to_an_agent_stay_until_its_step_is_done() {
+    let setting = setting();
+    let run = setting.begin(plan_of(vec![agent("Bad")], "start>bad", None));
+    let mut kept = run.kept();
+    kept.id = Uuid::new_v4();
+    kept.notes = HashMap::from([("bad 1".into(), vec!["Use tabs".into()])]);
+    let home = tempfile::tempdir().unwrap();
+    let base = home.path().join("worktrees");
+    let worker = Arc::new(Fake::default());
+    let run = Run::open(home.path(), base, kept, worker, Arc::new(|_| {}));
+    let run = run.unwrap().unwrap();
+    assert!(run.write("bad", 1, "Nobody works yet", false).is_err());
+    run.go();
+    let kept = until(&run, |kept| kept.state == RunState::Failed).await;
+    assert_eq!(kept.notes["bad 1"], ["Use tabs"]);
+    run.resume().unwrap();
+    let kept = until(&run, |kept| kept.state == RunState::Done).await;
+    assert!(kept.notes.is_empty());
 }

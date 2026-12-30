@@ -4,9 +4,10 @@
 use super::engine::Answer;
 use crate::agent::{AgentEvent, StepAgent};
 use persuader_workflows::{McpServer, Mode, Transport};
+use serde::Serialize;
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use tokio::process::Command;
 use tokio::sync::mpsc;
 
@@ -53,14 +54,22 @@ pub fn mode_name(mode: Mode) -> &'static str {
     }
 }
 
+/// Tool calls that an interrupted agent is reminded of.
+const REMEMBERED: usize = 50;
+
 /// The texts of an answer; what it says after its last tool call is the result.
 #[derive(Debug, Default)]
 pub struct Talk {
     last: String,
     /// What it said before its last tool call, for one that says nothing afterwards.
     before: String,
+    /// Of the current turn, which persuader counts up.
     tokens: Option<u64>,
     cost: Option<f64>,
+    /// Of the turns before.
+    spent: (Option<u64>, Option<f64>),
+    /// What it did since its last finished turn, for when that is lost.
+    did: Vec<String>,
 }
 
 impl Talk {
@@ -73,10 +82,11 @@ impl Talk {
                 }
             }
             Some("tool_call") => {
-                let said = std::mem::take(&mut self.last);
-                if !said.trim().is_empty() {
-                    self.before = said;
-                }
+                self.set_aside();
+                self.did
+                    .extend(update["title"].as_str().map(|title| format!("- {title}")));
+                let old = self.did.len().saturating_sub(REMEMBERED);
+                self.did.drain(..old);
             }
             Some("session_info_update") => {
                 let usage = &update["_meta"]["persuader"]["usage"]["answer"];
@@ -90,6 +100,29 @@ impl Talk {
             }
             _ => {}
         }
+    }
+
+    fn set_aside(&mut self) {
+        let said = std::mem::take(&mut self.last);
+        if !said.trim().is_empty() {
+            self.before = said;
+        }
+    }
+
+    /// The agent gets another message.
+    fn next_turn(&mut self) {
+        self.set_aside();
+        self.spent = self.used();
+        (self.tokens, self.cost) = (None, None);
+    }
+
+    /// Tokens and costs of all turns.
+    fn used(&self) -> (Option<u64>, Option<f64>) {
+        let (tokens, cost) = self.spent;
+        (
+            tokens.map_or(self.tokens, |spent| Some(spent + self.tokens.unwrap_or(0))),
+            cost.map_or(self.cost, |spent| Some(spent + self.cost.unwrap_or(0.0))),
+        )
     }
 
     fn result(&self) -> &str {
@@ -130,6 +163,108 @@ pub fn without_proxy(mut command: Command) -> Command {
     command
 }
 
+/// A message of the user to the agent of a step.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Note {
+    pub text: String,
+    /// The agent has got it.
+    pub read: bool,
+}
+
+/// What the user writes to an agent while it works.
+#[derive(Default)]
+pub struct Inbox(Mutex<Notes>);
+
+#[derive(Default)]
+struct Notes {
+    all: Vec<String>,
+    /// How many of them the agent has got.
+    read: usize,
+    /// The agent was interrupted for one of them.
+    interrupted: bool,
+    /// The agent is done, so nobody would read another one.
+    closed: bool,
+}
+
+impl Inbox {
+    /// With what the user wrote when the step was worked at before.
+    pub fn new(earlier: Vec<String>) -> Self {
+        Self(Mutex::new(Notes {
+            read: earlier.len(),
+            all: earlier,
+            ..Notes::default()
+        }))
+    }
+
+    fn lock(&self) -> MutexGuard<'_, Notes> {
+        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// The agent gets it after its answer, or at once with `interrupt`, which has to end what it does.
+    /// It runs under the lock, so that it never hits the turn that has the message already.
+    pub fn write(&self, text: &str, interrupt: Option<impl FnOnce()>) -> Result<(), String> {
+        let mut notes = self.lock();
+        if notes.closed {
+            return Err("the agent is done with this step already".to_owned());
+        }
+        notes.all.push(text.to_owned());
+        if let Some(interrupt) = interrupt {
+            notes.interrupted = true;
+            interrupt();
+        }
+        Ok(())
+    }
+
+    pub fn notes(&self) -> Vec<Note> {
+        let notes = self.lock();
+        let note = |(index, text): (usize, &String)| Note {
+            text: text.clone(),
+            read: index < notes.read,
+        };
+        notes.all.iter().enumerate().map(note).collect()
+    }
+}
+
+/// The first message, also after an interruption: persuader forgets a turn that was cancelled, and with it the task.
+fn first_message(task: &str, interrupted: Option<&Talk>, notes: &[String]) -> String {
+    let mut message = task.to_owned();
+    if let Some(talk) = interrupted {
+        message += &reminder(talk);
+    }
+    if !notes.is_empty() {
+        message += &format!(
+            "\n\n# Messages of the user\n\nThe user has written this to you about your task. Follow it, also where the \
+             task says something else.\n\n{}",
+            notes.join("\n\n")
+        );
+    }
+    message
+}
+
+fn next_message(interrupted: Option<&Talk>, notes: &[String]) -> String {
+    format!(
+        "The user has written to you while you worked:\n\n{}{}\n\nGo on with your task accordingly. Then give your whole \
+         final answer again, in the form that the task asks for: only your last message counts.",
+        notes.join("\n\n"),
+        interrupted.map(reminder).unwrap_or_default()
+    )
+}
+
+/// What an interrupted agent did, because it does not see that any more.
+fn reminder(talk: &Talk) -> String {
+    let mut text = "\n\n# You were interrupted\n\nYou have worked at this already, until the user interrupted you. What you \
+                    have changed is still there, but you do not see any more what you did. Look at the current state \
+                    before you go on, and do nothing twice."
+        .to_owned();
+    if !talk.did.is_empty() {
+        text += &format!("\n\nYou had called these tools:\n{}", talk.did.join("\n"));
+    }
+    if !talk.result().is_empty() {
+        text += &format!("\n\nYou had written last:\n\n{}", talk.result());
+    }
+    text
+}
+
 /// What an agent needs to work.
 pub struct Assignment<'a> {
     pub folder: &'a Path,
@@ -139,9 +274,10 @@ pub struct Assignment<'a> {
     pub mode: Mode,
     pub model: Option<&'a str>,
     pub prompt: &'a str,
+    pub inbox: &'a Inbox,
 }
 
-/// Starts an agent, lets it answer once and ends it. `on_start` gets it as soon as the process runs, so that it can be
+/// Starts an agent, lets it answer, also to what the user writes meanwhile, and ends it. `on_start` gets it as soon as the process runs, so that it can be
 /// stopped and answered from outside; `on_event` hears all it does.
 pub async fn work(
     command: Command,
@@ -156,6 +292,7 @@ pub async fn work(
         mode,
         model,
         prompt,
+        inbox,
     } = assignment;
     let (sender, mut events) = mpsc::unbounded_channel();
     let agent = Arc::new(StepAgent::launch(command, folder, move |event| {
@@ -165,8 +302,15 @@ pub async fn work(
     on_start(Arc::clone(&agent));
     let answer = async {
         let model = agent.open(others, servers, mode_name(mode), model).await?;
-        agent.prompt(prompt)?;
         let mut talk = Talk::default();
+        // Whether it has finished a turn and so remembers its task, and the first note it may not remember.
+        let (mut knows_task, mut open) = (false, 0);
+        {
+            let mut notes = inbox.lock();
+            notes.read = notes.all.len();
+            notes.interrupted = false;
+            agent.prompt(&first_message(prompt, None, &notes.all))?;
+        }
         while let Some(event) = events.recv().await {
             match event {
                 AgentEvent::Update { update } => talk.hear(&update),
@@ -176,13 +320,34 @@ pub async fn work(
                     error: Some(error), ..
                 } => return Err(error),
                 AgentEvent::TurnEnded { stop_reason, .. } => {
+                    let mut notes = inbox.lock();
+                    let interrupted = std::mem::take(&mut notes.interrupted)
+                        && stop_reason.as_deref() == Some("cancelled");
+                    let finished = stop_reason.as_deref() == Some("end_turn");
+                    if finished {
+                        (knows_task, open) = (true, notes.read);
+                        talk.did.clear();
+                    }
+                    if (interrupted || finished) && notes.read < notes.all.len() {
+                        let lost = interrupted.then_some(&talk);
+                        let message = match knows_task {
+                            true => next_message(lost, &notes.all[open..]),
+                            false => first_message(prompt, lost, &notes.all[open..]),
+                        };
+                        notes.read = notes.all.len();
+                        agent.prompt(&message)?;
+                        talk.next_turn();
+                        continue;
+                    }
+                    notes.closed = true;
+                    let (tokens, cost) = talk.used();
                     return match (stop_reason.as_deref(), talk.result()) {
                         (Some("end_turn"), "") => Err("the agent has given no answer".to_owned()),
                         (Some("end_turn"), text) => Ok(Answer {
                             text: text.to_owned(),
                             model,
-                            tokens: talk.tokens,
-                            cost: talk.cost,
+                            tokens,
+                            cost,
                         }),
                         (reason, _) => Err(format!(
                             "the agent stopped before the end ({})",
@@ -272,7 +437,7 @@ mod tests {
     #[tokio::test]
     async fn an_agent_asks_and_answers() {
         let folder = tempfile::tempdir().unwrap();
-        let servers = json!([]);
+        let (servers, inbox) = (json!([]), Inbox::default());
         let assignment = |prompt| Assignment {
             folder: folder.path(),
             others: &[],
@@ -280,6 +445,7 @@ mod tests {
             mode: Mode::Ask,
             model: Some("openai/x"),
             prompt,
+            inbox: &inbox,
         };
         let running: Arc<Mutex<Option<Arc<StepAgent>>>> = Arc::default();
         let (keep, allow) = (Arc::clone(&running), Arc::clone(&running));
@@ -302,5 +468,86 @@ mod tests {
 
         let answer = work(fake_agent("broken"), assignment("ask"), |_| {}, |_| {}).await;
         assert!(answer.unwrap_err().contains("invalid config"));
+    }
+
+    /// What the agent gets last, when the user writes `text` as soon as it asks something.
+    async fn write_when_asked(inbox: Arc<Inbox>, text: &'static str, now: bool) -> String {
+        let folder = tempfile::tempdir().unwrap();
+        let servers = json!([]);
+        let running: Arc<Mutex<Option<Arc<StepAgent>>>> = Arc::default();
+        let (keep, writing) = (Arc::clone(&running), Arc::clone(&inbox));
+        let answer = work(
+            fake_agent("repeats"),
+            Assignment {
+                folder: folder.path(),
+                others: &[],
+                servers: &servers,
+                mode: Mode::Ask,
+                model: None,
+                prompt: "ask",
+                inbox: &inbox,
+            },
+            move |agent| *keep.lock().unwrap() = Some(agent),
+            move |event| {
+                if let AgentEvent::Permission { id, .. } = event {
+                    let agent = running.lock().unwrap().clone().unwrap();
+                    writing
+                        .write(text, now.then_some(|| agent.interrupt()))
+                        .unwrap();
+                    if !now {
+                        agent.answer(*id, Some("allow_once")).unwrap();
+                    }
+                }
+            },
+        );
+        answer.await.unwrap().text
+    }
+
+    #[tokio::test]
+    async fn a_message_waits_for_the_end_of_the_answer() {
+        let inbox = Arc::new(Inbox::default());
+        let last = write_when_asked(Arc::clone(&inbox), "Use tabs", false).await;
+        assert!(last.starts_with("The user has written to you"), "{last}");
+        assert!(last.contains("Use tabs") && !last.contains("interrupted"));
+        assert!(inbox.notes()[0].read);
+        // Nobody would read it.
+        assert!(inbox.write("More", None::<fn()>).is_err());
+    }
+
+    #[tokio::test]
+    async fn an_interrupted_agent_gets_its_task_again() {
+        let inbox = Arc::new(Inbox::default());
+        let last = write_when_asked(inbox, "Use tabs", true).await;
+        assert!(last.starts_with("ask\n\n# You were interrupted"), "{last}");
+        assert!(
+            last.contains("Hello") && last.ends_with("Use tabs"),
+            "{last}"
+        );
+    }
+
+    #[tokio::test]
+    async fn another_agent_gets_what_was_written_before() {
+        let inbox = Arc::new(Inbox::new(vec!["Use tabs".into()]));
+        let last = write_when_asked(inbox, "-", false).await;
+        assert!(
+            last.starts_with("ask\n\n# Messages") && last.ends_with("Use tabs"),
+            "{last}"
+        );
+    }
+
+    #[test]
+    fn tokens_of_all_turns_count() {
+        let mut talk = Talk::default();
+        let usage = |cost: Value| {
+            let usage = json!({"promptTokens": 10, "completionTokens": 2, "cost": cost});
+            json!({"sessionUpdate": "session_info_update", "_meta": {"persuader": {"usage": {"answer": usage}}}})
+        };
+        talk.hear(&usage(json!(0.5)));
+        talk.next_turn();
+        talk.hear(&usage(json!(0.25)));
+        assert_eq!(talk.used(), (Some(24), Some(0.75)));
+        talk.next_turn();
+        talk.hear(&usage(Value::Null));
+        assert_eq!(talk.used(), (Some(36), Some(0.75)));
     }
 }

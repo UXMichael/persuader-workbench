@@ -641,6 +641,11 @@ impl StepAgent {
         self.0.client.answer(id, option)
     }
 
+    /// Ends what it does at the moment and rejects its questions; [`AgentEvent::TurnEnded`] follows.
+    pub fn interrupt(&self) {
+        self.0.cancel();
+    }
+
     pub async fn stop(&self) {
         self.0.stop().await;
     }
@@ -1111,8 +1116,18 @@ mod tests {
             let result = match request["method"].as_str().unwrap_or("answer") {
                 // Asks for permission or waits for the cancel.
                 "session/prompt" => {
+                    let text = request["params"]["prompt"][0]["text"].as_str().unwrap();
+                    if behavior == "repeats" && text != "ask" {
+                        say(text);
+                        let result = json!({"stopReason": "end_turn"});
+                        println!(
+                            "{}",
+                            json!({"jsonrpc": "2.0", "id": request["id"], "result": result})
+                        );
+                        continue;
+                    }
                     say("Hello");
-                    if request["params"]["prompt"][0]["text"] == "ask" {
+                    if text == "ask" {
                         let params = json!({
                             "toolCall": {"title": "Tool call: fs/read", "rawInput": {"path": "x"}},
                             "options": [{"optionId": "allow_once"}, {"optionId": "reject_once"}],
