@@ -1,6 +1,6 @@
 [package]
 name = "persuader-desktop"
-version = "0.35.0"
+version = "0.36.0"
 edition = "2024"
 description = "persuader workbench: the desktop app for persuader"
 license = "Apache-2.0"
@@ -43,6 +43,8 @@ tauri-plugin-opener = "2"
 tokio = { version = "1", features = ["io-util", "macros", "net", "process", "rt", "sync", "time"] }
 uuid = { version = "1", features = ["serde", "v4"] }
 which = "8"
+# The extension for Claude Desktop is a zip file, see src/mcp.rs.
+zip = { version = "9", default-features = false }
 
 # The icon in the notification area, see src/background.rs.
 [target.'cfg(not(target_os = "linux"))'.dependencies]

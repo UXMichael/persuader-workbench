@@ -4,32 +4,54 @@ Claude Desktop can work on the boards of a [persuader-server](https://github.com
 the work items that are assigned to "Claude", reads them with their attachments, changes and comments on them. The
 installed persuader workbench is the MCP server for this; nothing else has to be installed.
 
-You need persuader workbench 0.35.0, persuader-server 0.23.0 and Claude Desktop on the same computer.
+You need persuader workbench 0.36.0, persuader-server 0.23.0 and Claude Desktop on the same computer.
 
 ## Set it up
 
 1. In persuader workbench, open the page **Projects** and sign in to the server.
-2. Click **Connect Claude Desktop** at the top of the page. It shows a text with the path of the program on your
-   computer, for example on Windows:
+2. Click **Connect Claude Desktop** at the top of the page and then **Save extension**. The file, for example
+   `persuader-boards-example-com.mcpb`, holds only the path of the workbench on your computer and the address of the
+   server: it works only on this computer, and an update of the workbench needs no new one.
+3. In Claude Desktop, open **Settings**, there **Desktop app**, and click **Manage** next to **Extensions**. Under
+   **Advanced settings**, click **Install Extension…** and choose the file. In older versions **Extensions** is directly
+   in the settings. Claude Desktop may say that the extension is not verified, because it was made on your computer.
 
-   ```json
-   {
-     "mcpServers": {
-       "persuader": {
-         "command": "C:\\Users\\ada\\AppData\\Local\\persuader\\persuader-desktop.exe",
-         "args": ["--mcp", "https://persuader.example.com/"]
-       }
-     }
-   }
-   ```
+Each server has an extension of its own.
 
-3. In Claude Desktop, open **Settings**, there **Developer**, and click **Edit Config**. Open the file
-   `claude_desktop_config.json` that is shown in a text editor, insert the text and save it. If the file has
-   `mcpServers` already, add only the entry `persuader` to it.
-4. Quit Claude Desktop completely, also its icon in the notification area or menu bar, and start it again.
-5. Open the menu with the tools of the message field: `persuader` is listed there with its tools.
+### Without the extension
 
-For a second server add another entry with a name of its own, such as `persuader-test`, and its address.
+The guide in the workbench also shows a text for the settings file of Claude Desktop, for example on Windows:
+
+```json
+{
+  "mcpServers": {
+    "persuader": {
+      "command": "C:\\Users\\ada\\AppData\\Local\\persuader\\persuader-desktop.exe",
+      "args": ["--mcp", "https://persuader.example.com/"]
+    }
+  }
+}
+```
+
+1. If the settings of Claude Desktop have no page **Developer**, choose **Help**, **Troubleshooting**, **Enable Developer
+   Mode** in its menu (☰ on Windows).
+2. Open **Settings**, there **Developer**, and click **Edit Config**. Open the file `claude_desktop_config.json` that is
+   shown in a text editor, insert the text and save it. If the file has `mcpServers` already, add only the entry
+   `persuader` to it.
+3. Quit Claude Desktop completely, also its icon in the notification area or menu bar, and start it again.
+
+On Windows some installations
+[read another file](https://github.com/anthropics/claude-code/issues/26073) than **Edit Config** shows, below
+`%LOCALAPPDATA%\Packages\Claude_pzs8sxrjxfjjc\LocalCache\Roaming\Claude`. The extension avoids this.
+
+### Claude Code
+
+Claude Code has settings of its own. Add the server in a terminal, with the path and the address of the text above and
+single backslashes:
+
+```sh
+claude mcp add --scope user persuader -- "C:\Users\ada\AppData\Local\persuader\persuader-desktop.exe" --mcp https://persuader.example.com/
+```
 
 ## Work with it
 
@@ -59,10 +81,10 @@ Choose **Claude** in the field "Assigned to" of a work item, set a priority, and
 
 | | |
 |---|---|
-| `persuader` is not listed | Is the file valid JSON, with two backslashes in each place of a Windows path? Was Claude Desktop closed completely? |
+| `persuader` is not listed | Is the extension turned on? Without it: is the file valid JSON, with two backslashes in each place of a Windows path? Was Claude Desktop closed completely? |
 | "the user is not signed in to the server" | Sign in again in persuader workbench; Claude Desktop does not have to be restarted. |
 | "the server is too old" | The server needs version 0.23.0 for this. |
-| the program was moved or installed elsewhere | Copy the text again. |
+| the program was moved or installed elsewhere | Save and install the extension again, or copy the text again. |
 
-Claude Desktop writes what goes wrong to `mcp-server-persuader.log`, on Windows in `%APPDATA%\Claude\logs`, on macOS in
-`~/Library/Logs/Claude`.
+Claude Desktop writes what goes wrong to a file `mcp-server-persuader….log`, on Windows in `%APPDATA%\Claude\logs` or
+`%LOCALAPPDATA%\Claude\logs`, on macOS in `~/Library/Logs/Claude`.

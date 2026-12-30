@@ -154,18 +154,41 @@ fn the_program_is_started_for_a_server_only_with_the_option() {
     assert_eq!(url.as_str(), "https://boards.example.com/");
 }
 
+const PROGRAM: &str = r"C:\Program Files\persuader\persuader-desktop.exe";
+
 #[test]
-fn the_entry_is_json_that_claude_desktop_reads() {
+fn another_program_gets_the_address_and_where_the_sign_in_is() {
     let url = Url::parse("https://boards.example.com/").unwrap();
-    let program = r"C:\Program Files\persuader\persuader-desktop.exe";
-    let read = |state| serde_json::from_str::<Value>(&entry(program, &url, state)).unwrap();
-    let server = &read(None)["mcpServers"]["persuader"];
+    let read = |state: Option<&str>| {
+        serde_json::to_value(Command::new(PROGRAM.into(), &url, state.map(Into::into))).unwrap()
+    };
     assert_eq!(
-        *server,
-        json!({"command": program, "args": ["--mcp", "https://boards.example.com/"]})
+        read(None),
+        json!({"command": PROGRAM, "args": ["--mcp", "https://boards.example.com/"]})
     );
     assert_eq!(
-        read(Some("/state"))["mcpServers"]["persuader"]["env"]["PERSUADER_STATE_DIR"],
-        "/state"
+        read(Some("/state"))["env"],
+        json!({"PERSUADER_STATE_DIR": "/state"})
     );
+}
+
+#[test]
+fn the_extension_starts_this_program() {
+    let url = Url::parse("http://localhost:8420/").unwrap();
+    let command = Command::new(PROGRAM.into(), &url, None);
+    let content = extension(&command, &url).unwrap();
+    // For `npx @anthropic-ai/mcpb`, which checks it as Claude Desktop does.
+    if let Ok(place) = std::env::var("PERSUADER_TEST_MCPB") {
+        std::fs::write(place, &content).unwrap();
+    }
+    let mut file = zip::ZipArchive::new(std::io::Cursor::new(content)).unwrap();
+    let manifest: Value = serde_json::from_reader(file.by_name("manifest.json").unwrap()).unwrap();
+    assert_eq!(manifest["name"], "persuader-localhost-8420");
+    assert_eq!(
+        manifest["server"]["mcp_config"],
+        json!({"command": PROGRAM, "args": ["--mcp", "http://localhost:8420/"]})
+    );
+    for named in [&manifest["icon"], &manifest["server"]["entry_point"]] {
+        assert!(file.by_name(named.as_str().unwrap()).is_ok(), "{named}");
+    }
 }
