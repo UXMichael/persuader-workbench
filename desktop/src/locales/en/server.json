@@ -20,5 +20,10 @@
   "unreachable": "The server cannot be reached.",
   "retry": "Try again",
   "pending": "An administrator has to activate your account.",
-  "blocked": "An administrator has blocked your account."
+  "blocked": "An administrator has blocked your account.",
+  "signedInAs": "Signed in as {{name}} at {{host}}",
+  "signedOut": "Not signed in",
+  "signedOutAt": "Not signed in at {{host}}",
+  "offline": "Unreachable",
+  "offlineAt": "{{host}} cannot be reached"
 }

@@ -12,7 +12,7 @@ import {
 } from "@uxmichael/glut";
 import { useState, type ReactNode } from "react";
 import { useProjects, type LocalRun } from "../context.tsx";
-import { useAction, useFailureText } from "../hooks.ts";
+import { useAction, useFailureText, useKept } from "../hooks.ts";
 import { STEP_MARKS } from "../kinds.tsx";
 import { useDates, useTexts } from "../texts.ts";
 import { isRunOver, type Definition, type FlowLine, type OpenRun, type RunRecord } from "../workflows.ts";
@@ -80,6 +80,11 @@ export function RunView(props: {
       {step ? (
         <Drawer key={step.id} className="p-flow-side" title={step.name} meta={<Badge kind={STEP_MARKS[step.kind]}>{t(`flow.kind.${step.kind}`)}</Badge>} onClose={() => setChosen(null)}>
           <div className="p-stack">
+            {run.task && (
+              <Disclosure summary={t("runs.input")}>
+                <p className="p-written">{run.task}</p>
+              </Disclosure>
+            )}
             {records.length === 0 && <p className="p-muted">{t("runs.nothing")}</p>}
             {records.toReversed().map((record, index) => (
               <RecordDetails
@@ -177,12 +182,12 @@ function Decide({ run: id, record }: { run: string; record: RunRecord }) {
   const { workflows } = useProjects();
   const t = useTexts();
   const word = useFailureText();
-  const [note, setNote] = useState("");
+  const [note, setNote, forgetNote] = useKept(`note ${id} ${record.step} ${record.round}`, "");
   const [sending, setSending] = useState(false);
   const { failure, run } = useAction();
   const decide = async (approved: boolean) => {
     setSending(true);
-    await run(async () => workflows?.decide(id, record.step, record.round, approved, note));
+    if (await run(async () => workflows?.decide(id, record.step, record.round, approved, note))) forgetNote();
     setSending(false);
   };
   return (

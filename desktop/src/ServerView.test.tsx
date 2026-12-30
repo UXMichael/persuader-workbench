@@ -174,11 +174,14 @@ test("a server is removed from the list of known ones", async () => {
 });
 
 test("an ended session leads to the sign-in, a server that is away can be asked again", async () => {
-  vi.mocked(api.requestServer).mockRejectedValueOnce("timeout");
+  const answer = vi.mocked(api.requestServer).getMockImplementation()!;
+  vi.mocked(api.requestServer).mockRejectedValue("timeout");
   routes["GET /api/v1/me"] = { status: 401, body: { error: "sign_in_required" } };
   render(<App />);
   await click("Teams");
   await screen.findByText("The server cannot be reached.");
+  expect(screen.getByRole("button", { name: "persuader.example.com cannot be reached" })).toBeTruthy();
+  vi.mocked(api.requestServer).mockImplementation(answer);
   await click("Try again");
   await screen.findByText("Your session has ended.");
   await click("Sign in again");
@@ -190,7 +193,7 @@ test("an account that waits sees no pages", async () => {
   render(<App />);
   await click("Teams");
   expect(await screen.findByText("An administrator has to activate your account.")).toBeTruthy();
-  expect(api.requestServer).toHaveBeenCalledTimes(1);
+  expect(new Set(vi.mocked(api.requestServer).mock.calls.map(([, , path]) => path))).toEqual(new Set(["/api/v1/me"]));
 });
 
 test("the page of a project shows its workspaces on this computer and takes more", async () => {

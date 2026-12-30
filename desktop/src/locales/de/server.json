@@ -20,5 +20,10 @@
   "unreachable": "Der Server ist nicht erreichbar.",
   "retry": "Erneut versuchen",
   "pending": "Ein Administrator muss dein Konto noch freischalten.",
-  "blocked": "Ein Administrator hat dein Konto gesperrt."
+  "blocked": "Ein Administrator hat dein Konto gesperrt.",
+  "signedInAs": "Angemeldet als {{name}} auf {{host}}",
+  "signedOut": "Nicht angemeldet",
+  "signedOutAt": "Nicht angemeldet auf {{host}}",
+  "offline": "Nicht erreichbar",
+  "offlineAt": "{{host}} ist nicht erreichbar"
 }

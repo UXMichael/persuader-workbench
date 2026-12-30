@@ -46,6 +46,7 @@ desktop/              the app, see desktop/README.md
   src-tauri/src/      agent.rs (runs a `persuader --acp` per task, ACP client), config.rs (config files), llm.rs
                       (providers and model lists of liter-llm), library.rs (`models.json`), settings.rs
                       (`gui.json`), worktrees.rs, terminal.rs (a shell per task), review.rs (words the comments),
+                      background.rs (hides the window while workflows run, icon in the notification area),
                       boards.rs, extensions.rs, usage.rs, servers.rs (sign-in and requests to persuader-servers),
                       workflows/ (runs workflows of agents: engine.rs along the lines with adk-graph, steps.rs a `persuader --acp` per
                       step, tools.rs the boards of the project for an agent, places.rs worktrees, run.rs a run and its file), topics.rs (syncs knowledge with them)
@@ -133,6 +134,8 @@ pnpm storybook                      # all components; pnpm build-storybook for a
   needs the token of the state the user has seen.
 - A workflow comes from others: it starts only by a click of the user, its MCP servers only after the user has allowed exactly
   their definition (`check_allowed` in `workflows/mod.rs`), and nothing answers the questions of its agents but the user.
+- A window that closes while a workflow runs is only hidden. There must always be a way back to it, so on Linux, where
+  the icon may be missing, it is minimized instead.
 - An agent of a workflow reaches boards, work items and milestones only through `workflows/tools.rs`: an MCP server on
   127.0.0.1 for one step, with a token of its own, so persuader asks before each call. The token of the server never goes
   there. It has no tool to delete, and "Done" and "reached" stay with the user.

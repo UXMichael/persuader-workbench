@@ -54,6 +54,7 @@ export const App = () => (
   system reduces motion, the rings turn slower but never stand still, which would look as if the application hung.
 - `Select` and `Typeahead` can be `quiet` in toolbars: 32 px high, without a border and as wide as the value.
   They have no visible label there, so pass `aria-label` and `title` (`Select`) or `label` (`Typeahead`).
+- `AccountButton` shows who is signed in, next to the `LanguageSelect` in a `NavBar`.
 - `LanguageSelect` is the choice of the interface language for a `NavBar`. It knows no languages itself: pass their names.
 - A kind of thing has one look everywhere: a `KindMark` with a color (`accent`: `ember`, `blue`, `violet`, `petrol`,
   `magenta`, `olive` or `slate`), an icon and a shape (`round` for people and agents). Define them once in the

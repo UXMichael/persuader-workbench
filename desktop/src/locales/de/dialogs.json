@@ -36,5 +36,11 @@
     "text_one": "Ihre Fassung von 1 Dokument geht verloren.",
     "text_other": "Ihre Fassung von {{count}} Dokumenten geht verloren.",
     "confirm": "Ersetzen"
+  },
+  "background": {
+    "title": "Abläufe weiterlaufen lassen?",
+    "text": "Mindestens ein Ablauf läuft noch. Er kann im minimierten Fenster weiterlaufen. Beim Beenden wird er angehalten.",
+    "confirm": "Weiterlaufen lassen",
+    "cancel": "Beenden"
   }
 }

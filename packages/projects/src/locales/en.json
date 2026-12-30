@@ -424,7 +424,22 @@
     "noneHint": "A board appears here when a team you belong to works on it.",
     "noTeam": "No responsible team",
     "noTeamHint": "You are in a team of the project, and all its teams can work on these boards.",
-    "boardsOf": "Boards: {{name}}"
+    "boardsOf": "Boards: {{name}}",
+    "why": {
+      "no_team": "{{name}} is in no team yet.",
+      "no_project": "Your teams work on no project yet.",
+      "no_board": "The projects of your teams have no boards yet.",
+      "other_team": "Another team is responsible for the boards of your projects."
+    },
+    "help": {
+      "no_team": "An administrator or the lead of a team can add you.",
+      "no_project": "You are in: {{teams}}. Add the team to a project, and its boards appear here.",
+      "no_board": "Create a board in: {{projects}}.",
+      "other_team": "You are in: {{teams}}. Choose one of them as the responsible team of a board, in: {{projects}}."
+    },
+    "openTeams": "Open teams",
+    "openProjects": "Open projects",
+    "openProject": "Open {{name}}"
   },
   "flow": {
     "title": "Workflows",

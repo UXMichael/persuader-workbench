@@ -1,7 +1,7 @@
 // The pages "Portfolios", "Projects" and "Teams": those of a persuader-server, with its boards. The pages themselves come from
 // @uxmichael/persuader-projects, which the server shows in the browser, too; here is what this app adds: the
 // sign-in, the choice of the server and the workspaces of a project. The Rust side holds the token (src-tauri/src/servers.rs).
-import { Badge, Button, Entry, EntryList, Field, Input, Notice, Panel } from "@uxmichael/glut";
+import { AccountButton, Badge, Button, Entry, EntryList, Field, Input, Notice, Panel } from "@uxmichael/glut";
 import {
   areaOf,
   createApi,
@@ -195,6 +195,49 @@ function Connect({ onConnected }: { onConnected: (url: string) => void }) {
       )}
     </Panel>
   );
+}
+
+/**
+ * Who is signed in at the server in use; it leads to the page of the server. `place` is where the user is in the app:
+ * with each change it looks again, because sessions end and people sign in as somebody else.
+ */
+export function AccountBox({ server, place, onOpen }: { server: string; place: string; onOpen: () => void }) {
+  const t = useTexts();
+  const [me, setMe] = useState<Me | null>(null);
+  const [failure, setFailure] = useState<ApiFailure | null>(null);
+  useEffect(() => {
+    let isCurrent = true;
+    const load = () => {
+      const call = createCall((method, path, body) => requestServer(server, method, path, body));
+      call<Me>("GET", "/api/v1/me").then(
+        (me) => {
+          if (!isCurrent) return;
+          setMe(me);
+          setFailure(null);
+        },
+        (reason) => isCurrent && setFailure(reason),
+      );
+    };
+    load();
+    window.addEventListener("focus", load);
+    return () => {
+      isCurrent = false;
+      window.removeEventListener("focus", load);
+    };
+  }, [server, place]);
+  const { host } = new URL(server);
+  if (failure) {
+    const isOut = failure.code === "sign_in_required";
+    return (
+      <AccountButton
+        off
+        name={t(isOut ? "server:signedOut" : "server:offline")}
+        label={t(isOut ? "server:signedOutAt" : "server:offlineAt", { host })}
+        onClick={onOpen}
+      />
+    );
+  }
+  return me && <AccountButton name={me.name} label={t("server:signedInAs", { name: me.name, host })} onClick={onOpen} />;
 }
 
 type Account = Me & { state: "pending" | "active" | "blocked" };

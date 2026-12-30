@@ -92,6 +92,15 @@ test("the icons count the user's work, and ToDo leads to a work item on its boar
   expect(await screen.findByRole("button", { name: /^My Team/ })).toBeTruthy();
 });
 
+test("the bar at the top says who is signed in, and when the session has ended", async () => {
+  render(<App />);
+  await user.click(await screen.findByRole("button", { name: "Signed in as Ada at persuader.example.com" }));
+  expect(await screen.findByText("Ada at persuader.example.com")).toBeTruthy();
+  routes["/api/v1/me"] = { status: 401, body: { error: "sign_in_required" } };
+  await click("Dashboard");
+  expect(await screen.findByRole("button", { name: "Not signed in at persuader.example.com" })).toBeTruthy();
+});
+
 test("My Team shows the boards of the user's teams", async () => {
   render(<App />);
   await click("Dashboard");

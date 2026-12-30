@@ -144,8 +144,9 @@ missing is in [the plan](../docs/gui-implementation-plan.md).
   - Steps next to each other work at the same time. Those that edit files get a Git worktree each if the folder is
     clean, and their commits are merged before the next step. A conflict stops the run and keeps the worktree. Without Git, or
     with open changes, they work one after the other. Branches wait for each other after every step.
-  - A run is in `~/.persuader/runs/` until the server has all of it. When the app closes, it pauses; "Continue" starts
-    interrupted and failed steps again. The server need not be reachable meanwhile.
+  - A run is in `~/.persuader/runs/` until the server has all of it. It goes on while the window is closed: an icon in the
+    notification area brings the window back or quits, and the system tells when a run needs you or is over. On Linux the
+    window is minimized instead. Quitting pauses the run; "Continue" starts interrupted and failed steps again. The server need not be reachable meanwhile.
   - On request the whole run gets a worktree, which you merge or delete like that of a task.
 - "Dashboard" looks like an early desktop. Its icon "ToDo" opens all work items of the persuader-server that are assigned
   to you, "My Team" the boards on which your teams work; a click leads to the board on the page "Projects".

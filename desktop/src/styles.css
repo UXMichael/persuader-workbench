@@ -1262,3 +1262,10 @@ footer {
 .server-form > .g-field {
   justify-self: stretch;
 }
+
+/* What the agent of a step has called, the last one at the end. */
+.run-tools {
+  margin: 0;
+  padding-left: var(--space-5);
+  overflow-wrap: anywhere;
+}

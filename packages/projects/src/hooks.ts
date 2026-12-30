@@ -34,6 +34,26 @@ export function useLoaded<T>(load: () => Promise<T>): Loaded<T> {
   return { ...state, reload, show };
 }
 
+const kept = new Map<string, unknown>();
+/** For tests. */
+export const forgetKept = () => kept.clear();
+
+/**
+ * State that outlives the page, until `forget` or the end of the application: for what somebody has typed and not
+ * sent yet. The component needs a `key` that changes with `name`.
+ */
+export function useKept<T>(name: string, start: T): [value: T, change: (value: T) => void, forget: () => void] {
+  const [value, setValue] = useState(() => (kept.has(name) ? (kept.get(name) as T) : start));
+  const change = useCallback(
+    (value: T) => {
+      kept.set(name, value);
+      setValue(value);
+    },
+    [name],
+  );
+  return [value, change, useCallback(() => void kept.delete(name), [name])];
+}
+
 /** Runs what the user asked for and keeps the reason when it fails. */
 export function useAction() {
   const [failure, setFailure] = useState<ApiFailure | null>(null);

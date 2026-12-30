@@ -1,5 +1,7 @@
 use super::*;
+use crate::agent::AgentEvent;
 use crate::workflows::engine::{Answer, Boxed, Job};
+use crate::workflows::run::Activity;
 use persuader_workflows::{Line, Outcome, RecordState, Step, StepKind};
 use std::time::Instant;
 
@@ -195,6 +197,19 @@ async fn a_run_waits_for_an_approval_and_is_sent() {
     assert!(!file.exists() && run.kept().sent == kept.revision);
 }
 
+#[test]
+fn an_activity_keeps_the_last_tool_calls() {
+    let mut activity = Activity::default();
+    for number in 0..40 {
+        let update = serde_json::json!({"sessionUpdate": "tool_call", "title": format!("tool {number}")});
+        activity.hear(&AgentEvent::Update { update });
+    }
+    let shown = serde_json::to_value(&activity).unwrap();
+    assert_eq!(shown["tool"], "tool 39");
+    let tools = shown["tools"].as_array().unwrap();
+    assert_eq!((tools.len(), &tools[0]), (30, &"tool 10".into()));
+}
+
 #[tokio::test]
 async fn a_run_pauses_and_goes_on() {
     let setting = setting();
@@ -207,7 +222,10 @@ async fn a_run_pauses_and_goes_on() {
     until(&run, |kept| !kept.records.is_empty()).await;
     assert!(setting.runs.needs(&setting.home.path().join("app")));
     assert!(run.resume().is_err());
+    // Only then the window has a reason to stay when the user closes it.
+    assert!(setting.runs.are_working());
     run.pause().await.unwrap();
+    assert!(!setting.runs.are_working());
     let kept = run.kept();
     assert_eq!(
         (kept.state, kept.records[0].state),

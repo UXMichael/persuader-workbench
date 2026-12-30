@@ -424,7 +424,22 @@
     "noneHint": "Ein Board erscheint hier, sobald ein Team daran arbeitet, zu dem du gehörst.",
     "noTeam": "Ohne zuständiges Team",
     "noTeamHint": "Du bist in einem Team des Projekts, und alle seine Teams können an diesen Boards arbeiten.",
-    "boardsOf": "Boards: {{name}}"
+    "boardsOf": "Boards: {{name}}",
+    "why": {
+      "no_team": "{{name}} ist noch in keinem Team.",
+      "no_project": "Deine Teams arbeiten noch an keinem Projekt.",
+      "no_board": "Die Projekte deiner Teams haben noch keine Boards.",
+      "other_team": "Für die Boards deiner Projekte ist ein anderes Team zuständig."
+    },
+    "help": {
+      "no_team": "Ein Administrator oder der Leiter eines Teams kann dich aufnehmen.",
+      "no_project": "Du bist in: {{teams}}. Trage das Team in einem Projekt ein, dann erscheinen dessen Boards hier.",
+      "no_board": "Lege ein Board an in: {{projects}}.",
+      "other_team": "Du bist in: {{teams}}. Wähle eines davon als zuständiges Team eines Boards, in: {{projects}}."
+    },
+    "openTeams": "Teams öffnen",
+    "openProjects": "Projekte öffnen",
+    "openProject": "{{name}} öffnen"
   },
   "flow": {
     "title": "Abläufe",
