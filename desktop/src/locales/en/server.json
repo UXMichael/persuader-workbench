@@ -25,5 +25,21 @@
   "signedOut": "Not signed in",
   "signedOutAt": "Not signed in at {{host}}",
   "offline": "Unreachable",
-  "offlineAt": "{{host}} cannot be reached"
+  "offlineAt": "{{host}} cannot be reached",
+  "claude": {
+    "button": "Connect Claude Desktop",
+    "title": "Connect Claude Desktop with the boards",
+    "about": "Claude Desktop then finds the work items that are assigned to “Claude” and can work on them on your boards.",
+    "open": "In Claude Desktop, open “Settings”, there “Developer”, and click “Edit Config”.",
+    "insert": "Open the file “claude_desktop_config.json” that you are shown in a text editor, insert this text and save it:",
+    "copy": "Copy text",
+    "copied": "Copied",
+    "notCopied": "Please copy it by hand",
+    "others": "If the file has something in it already, add only the entry “persuader” below “mcpServers”.",
+    "restart": "Quit Claude Desktop completely, also its icon in the notification area, and start it again.",
+    "assign": "Choose “Claude” in the field “Assigned to” of a work item, and write in Claude Desktop, for example:",
+    "example": "Which work items are assigned to you? Begin with the most important one.",
+    "rights": "Claude works with your sign-in and your rights.",
+    "rightsMore": "Claude Desktop asks you before it uses a tool. Claude cannot delete anything or move anything to “Done”. This app does not have to be open for it, but you have to stay signed in on this computer."
+  }
 }

@@ -120,5 +120,12 @@
     "busy": "Das Team arbeitet gerade. Pausieren Sie es, um den Arbeitsbereich zu ändern.",
     "moving": "Wird verschoben…",
     "submit": "Board verschieben"
-  }
+  },
+  "priority": {
+    "must": "Must",
+    "should": "Should",
+    "could": "Could",
+    "wont": "Won’t"
+  },
+  "forAgent": "Für {{name}}"
 }

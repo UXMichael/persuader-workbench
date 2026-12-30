@@ -25,7 +25,9 @@ import {
   openLink,
   removeServer,
   requestServer,
+  saveFile,
 } from "./api";
+import { ClaudeDesktop } from "./ClaudeDesktop";
 import { language, useTexts } from "./i18n";
 import { useSettings } from "./settings";
 import { LocalWorkspaces, type WorkspaceActions } from "./serverProjects";
@@ -269,6 +271,7 @@ export function useServerSession(server: string, navigate: (path: string) => voi
             language: shown,
             navigate: (path) => goTo.current(path),
             openLink: (url) => void openLink(url),
+            saveFile,
           }
         : null,
     [api, me, live, shown],
@@ -333,6 +336,7 @@ function Session(props: ServerViewProps & { server: string; onLeave: () => void 
   const { me, pages, host } = session;
   const surroundings = useMemo(() => ({ server, library }), [server, library]);
   const [removing, setRemoving] = useState(false);
+  const [explaining, setExplaining] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const askAndRemove = useRemoveServer();
   const remove = async () => {
@@ -352,6 +356,11 @@ function Session(props: ServerViewProps & { server: string; onLeave: () => void 
         <span className="server-account" title={server}>
           {me ? t("server:account", { name: me.name, host }) : host}
         </span>
+        {pages && (
+          <Button small variant="ghost" onClick={() => setExplaining(true)}>
+            {t("server:claude.button")}
+          </Button>
+        )}
         <Button small variant="ghost" onClick={onLeave}>
           {t("server:other")}
         </Button>
@@ -370,6 +379,7 @@ function Session(props: ServerViewProps & { server: string; onLeave: () => void 
         </Notice>
       )}
       <SessionNotice session={session} onSignIn={onLeave} />
+      {explaining && <ClaudeDesktop server={server} onClose={() => setExplaining(false)} />}
       {pages && (
         <ProjectsProvider
           value={{

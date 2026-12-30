@@ -12,6 +12,7 @@ mod config;
 mod extensions;
 mod library;
 mod llm;
+mod mcp;
 mod review;
 mod servers;
 mod settings;
@@ -41,6 +42,13 @@ fn is_app_url(url: &tauri::Url) -> bool {
 }
 
 fn main() {
+    if let Some(server) = mcp::wanted(std::env::args()) {
+        if let Err(error) = server.and_then(mcp::run) {
+            eprintln!("persuader workbench: {error:#}");
+            std::process::exit(1);
+        }
+        return;
+    }
     let app = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_notification::init())
@@ -101,6 +109,7 @@ fn main() {
             library::save_model,
             library::save_profile,
             llm::list_providers,
+            mcp::mcp_entry,
             review::review_message,
             servers::cancel_connect,
             servers::close_live,
@@ -110,6 +119,7 @@ fn main() {
             servers::open_live,
             servers::remove_server,
             servers::request_server,
+            servers::save_file,
             servers::send_live,
             settings::change_settings,
             settings::load_settings,

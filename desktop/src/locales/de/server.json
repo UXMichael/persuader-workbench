@@ -25,5 +25,21 @@
   "signedOut": "Nicht angemeldet",
   "signedOutAt": "Nicht angemeldet auf {{host}}",
   "offline": "Nicht erreichbar",
-  "offlineAt": "{{host}} ist nicht erreichbar"
+  "offlineAt": "{{host}} ist nicht erreichbar",
+  "claude": {
+    "button": "Mit Claude Desktop verbinden",
+    "title": "Claude Desktop mit den Boards verbinden",
+    "about": "Danach findet Claude Desktop die Workitems, die „Claude“ zugewiesen sind, und kann sie auf deinen Boards bearbeiten.",
+    "open": "Öffne in Claude Desktop die Einstellungen („Settings“), dort „Developer“, und klicke auf „Edit Config“.",
+    "insert": "Öffne die Datei „claude_desktop_config.json“, die dir gezeigt wird, in einem Texteditor, füge diesen Text ein und speichere sie:",
+    "copy": "Text kopieren",
+    "copied": "Kopiert",
+    "notCopied": "Bitte von Hand kopieren",
+    "others": "Steht in der Datei schon etwas, dann ergänze dort nur den Eintrag „persuader“ unter „mcpServers“.",
+    "restart": "Beende Claude Desktop ganz, auch das Symbol im Infobereich, und starte es neu.",
+    "assign": "Wähle bei einem Workitem unter „Zugewiesen an“ den Eintrag „Claude“, und schreibe in Claude Desktop zum Beispiel:",
+    "example": "Welche Workitems sind dir zugewiesen? Fang mit dem wichtigsten an.",
+    "rights": "Claude arbeitet mit deiner Anmeldung und deinen Rechten.",
+    "rightsMore": "Claude Desktop fragt dich, bevor es ein Werkzeug benutzt. Claude kann nichts löschen und nichts nach „Done“ verschieben. Diese App muss dafür nicht offen sein, aber du musst auf diesem Computer angemeldet bleiben."
+  }
 }

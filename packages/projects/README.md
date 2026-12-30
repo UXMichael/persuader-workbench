@@ -32,6 +32,8 @@ const api = createApi(
   persuader-workbench does. `useOwnItems` and `useTeamBoards` give it the same data, for example to count.
 - The page of a project shows its milestones, and a new workflow can begin with a template (`src/templates.ts`). Both need
   persuader-server 0.21.
+- Work items have priorities, attachments and can go to programs such as "Claude" with persuader-server 0.23; `OpenBoard.agents`
+  says whether a server knows them. `saveFile` lets an application ask where a file goes; without it the browser downloads it.
 - `/workflows/<id>` draws a workflow of agents and `/workflows/<id>/runs/<run>` shows what happened in one run. The pages run
   nothing. An application that can gives `workflows`, a `WorkflowTool`: a form that starts a run, the runs of this
   computer, how to pause, go on and decide, and what an agent does at the moment.

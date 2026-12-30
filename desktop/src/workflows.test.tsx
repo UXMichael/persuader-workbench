@@ -192,13 +192,13 @@ const asks = (tool: string, input: unknown): api.Permission => ({
 test("what an agent wants to create is listed", async () => {
   const items = [
     { title: "Sign in", description: "With a password\nor a key", milestone: "Beta" },
-    { title: "Broken\u202elink", kind: "bug", lane: "ready" },
+    { title: "Broken\u202elink", kind: "bug", lane: "ready", priority: "must", agent: "Claude" },
   ];
   render(<Question permission={asks("create_items", { board: "Web", items })} onDecide={vi.fn()} />);
   expect(screen.getByText("Create 2 work items on “Web”")).toBeTruthy();
   const [first, second] = within(screen.getByRole("list", { name: "What is created" })).getAllByRole("listitem");
   expect(first!.textContent).toContain("User storyBetaWith a password\nor a key");
-  expect(second!.textContent).toContain("BugReady");
+  expect(second!.textContent).toContain("BugReadyMustFor Claude");
   expect(second!.textContent).not.toContain("\u202e");
   cleanup();
 
@@ -215,6 +215,7 @@ test.each([
   { board: "Web", items: [{ title: "One", hidden: "x" }] },
   { board: "Web", items: [{ title: "One" }], more: 1 },
   { board: "Web", items: [{ title: "One", kind: "wish" }] },
+  { board: "Web", items: [{ title: "One", priority: "high" }] },
   { board: "Web", items: '[{"title":"One"}]' },
 ])("what has another form is shown as it is: %j", (input) => {
   render(<Question permission={asks("create_items", input)} onDecide={vi.fn()} />);

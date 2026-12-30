@@ -110,7 +110,15 @@
       "bug": "Bug",
       "epic": "Epic"
     },
-    "viewOnly": "You can look at this board. Its teams and those with a role in the project change it."
+    "viewOnly": "You can look at this board. Its teams and those with a role in the project change it.",
+    "priority": {
+      "must": "Must",
+      "should": "Should",
+      "could": "Could",
+      "wont": "Won’t"
+    },
+    "anyPriority": "All priorities",
+    "priorityFilter": "Filter by priority"
   },
   "items": {
     "new": "New",
@@ -135,13 +143,26 @@
     "send": "Comment",
     "delete": "Delete work item",
     "deleteQuestion": "Delete “{{title}}”?",
-    "deleteNote": "This also deletes the comments and cannot be undone.",
+    "deleteNote": "This also deletes the comments and attachments and cannot be undone.",
     "discard": "Discard your changes?",
     "discardNote": "Something in this form is not saved yet.",
     "discardYes": "Discard",
     "discardNo": "Keep editing",
     "gone": "Somebody has deleted this work item.",
-    "commentsTitle": "Comments"
+    "commentsTitle": "Comments",
+    "priority": "Priority",
+    "noPriority": "None",
+    "people": "People",
+    "agents": "Programs",
+    "attachments_one": "{{count}} attachment",
+    "attachments_other": "{{count}} attachments",
+    "agentHint": "{{name}} finds the work item as soon as you ask for it there.",
+    "priorityLong": {
+      "must": "Must: has to be part of it",
+      "should": "Should: ought to be part of it",
+      "could": "Could: if there is time",
+      "wont": "Won’t: not this time"
+    }
   },
   "milestones": {
     "title": "Milestones",
@@ -693,5 +714,21 @@
     "deleteQuestion": "Delete this run?",
     "deleteNote": "This deletes it for everybody in the project.",
     "gone": "This run does not exist any more."
+  },
+  "files": {
+    "title": "Attachments",
+    "none": "No attachments.",
+    "add": "Add files",
+    "adding": "Adding …",
+    "hint": "or drop them here, up to 10 MB each",
+    "added": "{{name}}, {{date}}",
+    "refused": "Empty or larger than 10 MB and therefore not added: {{names}}",
+    "save": "Save",
+    "saveNamed": "Save {{name}}",
+    "delete": "Delete",
+    "deleteNamed": "Delete {{name}}",
+    "deleteQuestion": "Delete “{{name}}”?",
+    "deleteNote": "This cannot be undone.",
+    "deleteYes": "Delete file"
   }
 }

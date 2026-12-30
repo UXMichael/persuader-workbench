@@ -29,6 +29,16 @@ export function TodoPage() {
       header: t("items.kind"),
       cell: ({ item }) => <Badge kind={ITEM_MARKS[item.kind]}>{t(`boards.kind.${item.kind}`)}</Badge>,
     },
+    ...(value?.items.some(({ item }) => item.priority)
+      ? [
+          {
+            key: "priority",
+            header: t("items.priority"),
+            cell: ({ item }: OwnItem) =>
+              item.priority && <Badge outline>{t(`boards.priority.${item.priority}`)}</Badge>,
+          },
+        ]
+      : []),
     {
       key: "lane",
       header: t("items.lane"),

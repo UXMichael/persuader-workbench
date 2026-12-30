@@ -61,6 +61,8 @@ export {
   type FileActionsProps,
   type FileNameProps,
 } from "./components/FileList.tsx";
+export { CopyButton, type CopyButtonProps } from "./components/CopyButton.tsx";
+export { FileDrop, type FileDropProps } from "./components/FileDrop.tsx";
 export { arrangeFlow, FLOW_POINT, FLOW_STEP } from "./components/flow.ts";
 export {
   FlowChart,

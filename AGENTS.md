@@ -49,12 +49,15 @@ desktop/              the app, see desktop/README.md
                       background.rs (hides the window while workflows run, icon in the notification area),
                       boards.rs, extensions.rs, usage.rs, servers.rs (sign-in and requests to persuader-servers),
                       workflows/ (runs workflows of agents: engine.rs along the lines with adk-graph, steps.rs a `persuader --acp` per
-                      step, tools.rs the boards of the project for an agent, places.rs worktrees, run.rs a run and its file), topics.rs (syncs knowledge with them)
+                      step, tools.rs the boards of the project for an agent, pictures.rs attachments it can look at, places.rs worktrees, run.rs a run and its file), topics.rs (syncs knowledge with them)
 packages/glut/        `@uxmichael/glut`: React components of the design system Glut with Storybook, also for other
                       applications, see packages/glut/README.md
 packages/projects/    `@uxmichael/persuader-projects`: the pages of a persuader-server for portfolios, programmes,
                       projects, teams and boards (PM²), and workflows of agents (`workflows.ts` has the format and its checks). persuader-server uses the same package through its
                       submodule, so its interface must not depend on this app
+                      mcp.rs (`--mcp <server>`: the same boards on stdin and stdout for Claude Desktop, without a window)
+docs/claude-desktop.md
+                      how users connect Claude Desktop; `desktop/src/ClaudeDesktop.tsx` has the short form
 docs/gui-implementation-plan.md
                       plan and decisions of the app
 ```
@@ -139,6 +142,9 @@ pnpm storybook                      # all components; pnpm build-storybook for a
 - An agent of a workflow reaches boards, work items and milestones only through `workflows/tools.rs`: an MCP server on
   127.0.0.1 for one step, with a token of its own, so persuader asks before each call. The token of the server never goes
   there. It has no tool to delete, and "Done" and "reached" stay with the user.
+- `persuader-desktop --mcp <server>` has the tools of `workflows/tools.rs` for all projects of the user. The other program
+  asks before each call; the token stays in this one. Nothing but the protocol goes to its stdout.
+- Attachments can be long: agents get them in pieces, pictures made smaller. Never put the whole of one into a prompt.
 - What a run has done is kept as records in the format of `persuader-workflows` (persuader-server), never in that of adk-graph.
   `persuader-client` and `persuader-workflows` are pinned at the same commit.
 - Documents go to a persuader-server only by a click of the user that names them (`TopicsView.tsx`).

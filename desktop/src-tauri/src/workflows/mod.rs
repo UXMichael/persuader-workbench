@@ -8,12 +8,13 @@
 mod engine;
 #[cfg(test)]
 mod engine_tests;
+mod pictures;
 mod places;
 mod run;
 #[cfg(test)]
 mod run_tests;
 mod steps;
-mod tools;
+pub mod tools;
 
 use crate::{servers, worktrees};
 use anyhow::{Context, Result, bail, ensure};

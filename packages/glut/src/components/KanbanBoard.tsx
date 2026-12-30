@@ -7,7 +7,7 @@ import type { TaskState } from "./TaskList.tsx";
 export interface KanbanCard {
   id: string;
   title: string;
-  /** What kind of work it is, for example a `Badge`. */
+  /** What kind of work it is, for example a `Badge`, and a second one for its priority. */
   kind?: ReactNode;
   /** A short number or key next to the kind. */
   number?: string;

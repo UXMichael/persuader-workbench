@@ -1235,7 +1235,8 @@ footer {
   max-width: none;
 }
 
-.server > * + * {
+/* A drawer stands at the edge of the window, not among the others. */
+.server > * + *:not(.g-drawer) {
   margin-top: var(--space-4);
 }
 
@@ -1244,6 +1245,26 @@ footer {
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2) var(--space-3);
+}
+
+.claude-steps {
+  display: grid;
+  gap: var(--space-5);
+  margin: 0;
+  padding-left: var(--space-5);
+}
+
+.claude-steps > li::marker {
+  color: var(--ink-muted);
+  font-weight: 600;
+}
+
+.claude-steps > li > * {
+  margin: 0;
+}
+
+.claude-steps > li > * + * {
+  margin-top: var(--space-3);
 }
 
 .server-account {

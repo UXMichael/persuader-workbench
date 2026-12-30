@@ -1,9 +1,9 @@
 import { composeStories } from "@storybook/react-vite";
-import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
-import { PHASES, ROLES, type Me, type WorkItem } from "./api.ts";
-import { ProjectsProvider } from "./context.tsx";
+import { MAX_ATTACHMENT, PHASES, ROLES, type Me, type WorkItem } from "./api.ts";
+import { ProjectsProvider, type ProjectsContext } from "./context.tsx";
 import artefactsDe from "./locales/artefacts.de.json";
 import artefactsEn from "./locales/artefacts.en.json";
 import de from "./locales/de.json";
@@ -29,7 +29,7 @@ const user = userEvent.setup();
 afterEach(cleanup);
 
 /** Opens the pages at an address and says what they asked the server for and where they went. */
-function open(path: string, routes: Routes = {}, me: Me = ADA, live?: Live) {
+function open(path: string, routes: Routes = {}, me: Me = ADA, live?: Live, more: Partial<ProjectsContext> = {}) {
   const { api, calls } = fakeServer(routes);
   const visited: string[] = [];
   const opened: string[] = [];
@@ -39,6 +39,7 @@ function open(path: string, routes: Routes = {}, me: Me = ADA, live?: Live) {
         api,
         me,
         live,
+        ...more,
         language: "en",
         openLink: (url) => void opened.push(url),
         navigate: (path) => {
@@ -302,7 +303,7 @@ test("a work item is moved, and unsaved text is not lost", async () => {
   expect(screen.getByLabelText("Title")).toHaveProperty("value", "Save a draft!");
   expect(calls).toContainEqual([
     "PUT /api/v1/boards/b1/items/1",
-    { kind: "user_story", title: "Save a draft!", description: "", assignee_id: "3", milestone_id: "m2", version: 1 },
+    { kind: "user_story", title: "Save a draft!", description: "", assignee_id: "3", milestone_id: "m2", agent: null, priority: "must", version: 1 },
   ]);
 
   await user.click(screen.getByRole("button", { name: "Close" }));
@@ -310,6 +311,66 @@ test("a work item is moved, and unsaved text is not lost", async () => {
   await user.click(screen.getByLabelText("Only my items"));
   expect(screen.queryByRole("button", { name: "Save a draft" })).toBeNull();
   expect(screen.getByRole("button", { name: "Upload a certificate" })).toBeTruthy();
+});
+
+test("an item gets a priority and goes to a program or a person", async () => {
+  const { calls } = open("/boards/b1");
+  await user.click(await screen.findByRole("button", { name: "Save a draft" }));
+  const assignee = screen.getByLabelText("Assigned to");
+  expect(assignee).toHaveProperty("value", "agent:Claude");
+  await user.selectOptions(assignee, "Ada Lovelace");
+  await user.selectOptions(screen.getByLabelText("Priority"), "");
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  const sent = () => calls.findLast(([call]) => call === "PUT /api/v1/boards/b1/items/1")![1];
+  await waitFor(() => expect(sent()).toMatchObject({ assignee_id: ADA.id, agent: null, priority: null }));
+  await user.click(screen.getByRole("button", { name: "Close" }));
+
+  await user.selectOptions(screen.getByLabelText("Filter by priority"), "Must");
+  expect(screen.getByRole("button", { name: "Save a draft" })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Upload a certificate" })).toBeNull();
+});
+
+test("a server without priorities is not told of any", async () => {
+  const items = [{ ...BOARD.items[0]!, agent: undefined, priority: undefined }];
+  const old = { ...BOARD, agents: undefined, items };
+  const { calls } = open("/boards/b1", { "GET /api/v1/boards/b1": () => ({ body: old }) });
+  await user.click(await screen.findByRole("button", { name: "Save a draft" }));
+  expect(screen.queryByLabelText("Priority")).toBeNull();
+  expect(screen.queryByText("Attachments")).toBeNull();
+  await user.selectOptions(screen.getByLabelText("Assigned to"), "Ada Lovelace");
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(calls.some(([call]) => call.startsWith("PUT"))).toBe(true));
+  const sent = calls.find(([call]) => call.startsWith("PUT"))![1];
+  expect(JSON.parse(JSON.stringify(sent))).not.toHaveProperty("agent");
+});
+
+test("files are added to an item, saved and deleted", async () => {
+  const saveFile = vi.fn(async () => {});
+  const { calls } = open(
+    "/boards/b1",
+    { "GET /api/v1/boards/b1/items/1/attachments/a2": () => ({ body: { name: "Notes.md", content: "SGk=" } }) },
+    ADA,
+    undefined,
+    { saveFile },
+  );
+  await user.click(await screen.findByRole("button", { name: "Save a draft" }));
+  const area = (await screen.findByRole("button", { name: "Add files" })).parentElement!;
+  const large = new File(["x"], "video.mp4");
+  Object.defineProperty(large, "size", { value: MAX_ATTACHMENT + 1 });
+  const files = [new File(["Hi"], "hi.txt"), large, new File([], "empty.txt")];
+  fireEvent.drop(area, { dataTransfer: { types: ["Files"], files } });
+  expect(await screen.findByText(/not added: video.mp4, empty.txt/)).toBeTruthy();
+  const path = "/api/v1/boards/b1/items/1/attachments";
+  await waitFor(() => expect(calls).toContainEqual([`POST ${path}`, { name: "hi.txt", content: "SGk=" }]));
+  expect(calls.filter(([call]) => call === `POST ${path}`)).toHaveLength(1);
+
+  await user.click(screen.getByRole("button", { name: "Save Notes from the workshop.md" }));
+  await waitFor(() => expect(saveFile).toHaveBeenCalledWith("Notes.md", "SGk="));
+
+  await user.click(screen.getByRole("button", { name: "Delete Notes from the workshop.md" }));
+  expect(calls.some(([call]) => call.startsWith("DELETE"))).toBe(false);
+  await answer("Delete file");
+  await waitFor(() => expect(calls).toContainEqual([`DELETE ${path}/a2`, undefined]));
 });
 
 test("a plugin of the server says why an item cannot be moved", async () => {

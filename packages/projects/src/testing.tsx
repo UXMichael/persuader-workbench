@@ -264,11 +264,19 @@ export const BOARD: OpenBoard = {
   teams: [{ id: TEAM.id, name: TEAM.name, members }],
   roles: PROJECT_DETAILS.roles,
   items: [
-    item(1, "Save a draft", { kind: "user_story", comments: 2, milestone_id: "m2" }),
+    item(1, "Save a draft", {
+      kind: "user_story",
+      comments: 2,
+      milestone_id: "m2",
+      priority: "must",
+      agent: "Claude",
+      attachments: 2,
+    }),
     item(2, "Upload a certificate", { lane: "ready", assignee_id: ADA.id, assignee: ADA.name }),
     item(3, "Date is wrong in Safari", { lane: "in_progress", kind: "bug", assignee_id: EVE.id, assignee: EVE.name }),
     item(4, "Texts in plain language", { lane: "done" }),
   ],
+  agents: ["Claude"],
   milestones: MILESTONES,
   manage: true,
   work: true,
@@ -338,6 +346,12 @@ const ROUTES: Routes = {
   [`GET ${v1}/boards/b1/items/1/comments`]: () => ({
     body: [{ id: "1", author_id: BOB.id, author: BOB.name, text: "For how long do we keep it?", created_at: DATE }],
   }),
+  [`GET ${v1}/boards/b1/items/1/attachments`]: () => ({
+    body: [
+      { id: "a1", name: "Form of the city.pdf", bytes: 1_480_000, author: BOB.name, created_at: DATE },
+      { id: "a2", name: "Notes from the workshop.md", bytes: 5_300, author: null, created_at: DATE },
+    ],
+  }),
 };
 
 /** Answers as the server does; what it has no answer for is not found, or a change that worked. */
@@ -351,7 +365,7 @@ export function fakeServer(routes: Routes = {}) {
       const known = answers[key];
       if (known) return { status: 200, body: null, ...(await known(body)) };
       if (method === "GET") {
-        const isList = /\/(comments|decisions)$/.test(path);
+        const isList = /\/(comments|decisions|attachments)$/.test(path);
         return isList ? { status: 200, body: [] } : { status: 404, body: { error: "not_found" } };
       }
       return { status: 200, body: { id: "x1", number: 9 } };

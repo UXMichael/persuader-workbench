@@ -72,6 +72,18 @@ test("after the sign-in in the browser the portfolios of the server are there", 
   expect(screen.getByText("Ada at persuader.example.com")).toBeTruthy();
 });
 
+test("a guide has the text with which Claude Desktop finds the boards", async () => {
+  vi.mocked(api.mcpEntry).mockResolvedValue('{ "mcpServers": {} }');
+  render(<App />);
+  await open("Portfolios");
+  await click("Connect Claude Desktop");
+  const guide = within(await screen.findByRole("dialog", { name: "Connect Claude Desktop with the boards" }));
+  expect(await guide.findByText('{ "mcpServers": {} }')).toBeTruthy();
+  expect(api.mcpEntry).toHaveBeenCalledWith(SERVER);
+  await user.click(guide.getByRole("button", { name: "Copy text" }));
+  expect(await navigator.clipboard.readText()).toBe('{ "mcpServers": {} }');
+});
+
 test("a sign-in can be cancelled, and a failed one says why", async () => {
   startWith({ server: null });
   let fail = (_: string) => {};

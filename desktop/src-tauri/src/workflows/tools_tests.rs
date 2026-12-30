@@ -31,6 +31,11 @@ impl Fake {
             "items": [item(1, "Sign in", "backlog", Some(id(20))), item(2, "Old", "done", None),
                       item(3, "Search", "in_progress", None)],
         });
+        let mut board = board;
+        let search = &mut board["items"][2];
+        search["priority"] = json!("must");
+        search["agent"] = json!("Claude");
+        search["attachments"] = json!(3);
         if method != "GET" {
             let body = body.unwrap_or_default();
             let refused = self.refuses.is_some_and(|title| body["title"] == title);
@@ -54,6 +59,35 @@ impl Fake {
                 "milestones": milestones,
             })),
             ["boards", _] => fine(board),
+            ["boards", _, "items", "3", "attachments"] => fine(json!([
+                {"id": id(40), "name": "Notes.md", "bytes": 1500, "author": null},
+                {"id": id(41), "name": "shot.PNG", "bytes": 200, "author": null},
+                {"id": id(42), "name": "letter.docx", "bytes": 200, "author": null},
+            ])),
+            ["boards", _, "items", "3", "attachments", file] if file == id(41).to_string() => {
+                let mut content = std::io::Cursor::new(Vec::new());
+                image::RgbImage::new(4, 3)
+                    .write_to(&mut content, image::ImageFormat::Png)
+                    .unwrap();
+                fine(json!({"name": "shot.PNG", "content": STANDARD.encode(content.into_inner())}))
+            }
+            ["boards", _, "items", "3", "attachments", file, part] => {
+                match (file == id(40).to_string(), part) {
+                    (true, "text?") => fine(
+                        json!({"total": 9, "from": 0, "text": "All ", "next": 4, "places": []}),
+                    ),
+                    (true, "text?from=4") => fine(
+                        json!({"total": 9, "from": 4, "text": "of it", "next": null, "places": []}),
+                    ),
+                    (true, "text?find=a+%26+b") => fine(json!({
+                        "total": 9, "from": 0, "text": "", "next": null, "places": [{"from": 2, "text": "a & b"}],
+                    })),
+                    _ => Answer {
+                        status: 422,
+                        body: json!({"error": "invalid"}),
+                    },
+                }
+            }
             ["boards", _, "items", _, "comments"] => {
                 fine(json!([{"author": null, "text": "Hm\nyes"}]))
             }
@@ -94,7 +128,7 @@ async fn an_agent_sees_boards_and_milestones() {
     assert_eq!(
         project.overview().await.unwrap(),
         "Project: Shop\n  Sells\n  things\n\nMilestones:\n- \"Beta\", due 2027-03-31\n  Ten people use it\n\nBoards:\n\
-         - \"Web\", 2 open and 1 done work items\n  #3 user_story in in_progress: \"Search\"\n  \
+         - \"Web\", 2 open and 1 done work items\n  #3 user_story in in_progress: \"Search\", must, for Claude\n  \
          #1 user_story in backlog: \"Sign in\", milestone \"Beta\"\n"
     );
     let item = project
@@ -109,7 +143,10 @@ async fn an_agent_sees_boards_and_milestones() {
     assert_eq!(error, "there is no board \"App\"; there are \"Web\"");
 
     let names: Vec<_> = project.tools().into_iter().map(|tool| tool.name).collect();
-    assert_eq!(names, ["read_project", "read_board", "read_item"]);
+    assert_eq!(
+        names,
+        ["read_project", "read_board", "read_item", "read_attachment"]
+    );
     // Also one that was not offered.
     let error = fails(&project, "create_board", json!({"name": "New"})).await;
     assert!(error.contains("no tool"), "{error}");
@@ -312,6 +349,106 @@ async fn changes_keep_the_rest_and_done_stays_with_the_user() {
     .await;
     assert!(error.contains("only the user takes it up again"), "{error}");
     assert!(fake.calls().is_empty());
+}
+
+#[tokio::test]
+async fn attachments_are_read_piece_by_piece() {
+    let fake = Arc::new(Fake::default());
+    let project = fake.project(true);
+    let item = json!({"board": "Web", "number": 3});
+    let text = project.call("read_item", &item).await.unwrap();
+    assert!(text.contains("Assigned to: Claude"), "{text}");
+    assert!(
+        text.contains("- \"Notes.md\", 2 KB\n- \"shot.PNG\", 1 KB\n"),
+        "{text}"
+    );
+
+    let read = async |more: Value| {
+        let mut arguments = item.clone();
+        arguments
+            .as_object_mut()
+            .unwrap()
+            .extend(more.as_object().unwrap().clone());
+        let answer = project.answer("read_attachment", &arguments).await;
+        serde_json::to_value(answer).unwrap()
+    };
+    let text = |answer: Value| answer["content"][0]["text"].as_str().unwrap().to_owned();
+    assert_eq!(
+        text(read(json!({"name": "notes.md"})).await),
+        "\"Notes.md\", 9 characters of text, 0 to 4:\nAll \n\nThere is more; go on with `from` = 4."
+    );
+    assert_eq!(
+        text(read(json!({"name": "Notes.md", "from": 4})).await),
+        "\"Notes.md\", 9 characters of text, 4 to 9:\nof it"
+    );
+    assert!(
+        text(read(json!({"name": "Notes.md", "find": "a & b"})).await)
+            .ends_with("From character 2:\na & b")
+    );
+    let picture = read(json!({"name": "shot.png"})).await;
+    assert_eq!(
+        (
+            &picture["content"][0]["type"],
+            &picture["content"][0]["mimeType"]
+        ),
+        (&json!("image"), &json!("image/png"))
+    );
+    let unreadable = read(json!({"name": "letter.docx"})).await;
+    assert_eq!(unreadable["isError"], true);
+    assert!(text(unreadable).contains("no text that the server can read"));
+    assert!(text(read(json!({"name": "x"})).await).contains("no attachment \"x\"; there are"));
+
+    let mut new = item.clone();
+    new["name"] = json!("result.md");
+    new["text"] = json!("Hi");
+    project.call("add_attachment", &new).await.unwrap();
+    let path = format!("POST /api/v1/boards/{}/items/3/attachments", id(10));
+    assert_eq!(
+        fake.calls(),
+        [(path, json!({"name": "result.md", "content": "SGk="}))]
+    );
+}
+
+#[tokio::test]
+async fn priorities_and_programs_are_sent_only_when_given() {
+    let fake = Arc::new(Fake::default());
+    let project = fake.project(true);
+    let update = async |more: Value| {
+        let mut arguments = json!({"board": "Web", "number": 1});
+        arguments
+            .as_object_mut()
+            .unwrap()
+            .extend(more.as_object().unwrap().clone());
+        project.call("update_item", &arguments).await.unwrap();
+        fake.calls().remove(0).1
+    };
+    let sent = update(json!({"priority": "Won't", "agent": "Claude"})).await;
+    assert_eq!(
+        (&sent["priority"], &sent["agent"], &sent["assignee_id"]),
+        (&json!("wont"), &json!("Claude"), &Value::Null)
+    );
+    // Without a program the person stays.
+    let sent = update(json!({"priority": "", "agent": ""})).await;
+    assert_eq!(
+        (&sent["priority"], &sent["agent"], &sent["assignee_id"]),
+        (&Value::Null, &Value::Null, &json!(id(9)))
+    );
+    let items = json!([{"title": "Pay", "priority": "must", "agent": "Claude"}]);
+    project
+        .call("create_items", &json!({"board": "Web", "items": items}))
+        .await
+        .unwrap();
+    let sent = fake.calls().remove(0).1;
+    assert_eq!(
+        (&sent["priority"], &sent["agent"]),
+        (&json!("must"), &json!("Claude"))
+    );
+    let error = fails(
+        &project,
+        "create_items",
+        json!({"board": "Web", "items": [{"title": "Pay", "priority": "high"}]}),
+    );
+    assert!(error.await.contains("the priority is one of must, should"));
 }
 
 /// Sends an MCP request by hand and gives the whole answer.
