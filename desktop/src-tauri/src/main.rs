@@ -6,6 +6,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod agent;
+mod background;
 mod boards;
 mod config;
 mod extensions;
@@ -40,8 +41,9 @@ fn is_app_url(url: &tauri::Url) -> bool {
 }
 
 fn main() {
-    let result = tauri::Builder::default()
+    let app = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(stay_in_app())
         .manage(agent::AgentState::default())
@@ -75,6 +77,8 @@ fn main() {
             agent::stop_agent,
             agent::stop_agents,
             agent::undo_change,
+            background::close_window,
+            background::notify,
             boards::board_worktree,
             boards::change_board,
             boards::create_board,
@@ -134,10 +138,19 @@ fn main() {
             worktrees::remove_worktree,
             worktrees::worktree_state
         ])
-        .run(tauri::generate_context!());
-    if let Err(error) = result {
-        eprintln!("could not start persuader desktop: {error}");
-        std::process::exit(1);
+        .build(tauri::generate_context!());
+    match app {
+        Ok(app) => app.run(|_app, _event| {
+            // A click on the icon in the Dock.
+            #[cfg(target_os = "macos")]
+            if let tauri::RunEvent::Reopen { .. } = _event {
+                background::show(_app);
+            }
+        }),
+        Err(error) => {
+            eprintln!("could not start persuader desktop: {error}");
+            std::process::exit(1);
+        }
     }
 }
 

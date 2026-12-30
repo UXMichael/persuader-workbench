@@ -26,6 +26,8 @@ use uuid::Uuid;
 const BEAT: Duration = Duration::from_millis(250);
 /// Bytes at the end of what an agent writes that the window shows.
 const TAIL: usize = 4_000;
+/// Tool calls of an agent that the window shows.
+const TOOLS: usize = 30;
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(PoisonError::into_inner)
@@ -130,12 +132,14 @@ pub struct Activity {
     text: String,
     /// The tool it has called last.
     tool: Option<String>,
+    /// The last ones it has called, `tool` among them.
+    tools: Vec<String>,
     /// Its questions to the user, [`AgentEvent::Permission`].
     permissions: Vec<AgentEvent>,
 }
 
 impl Activity {
-    fn hear(&mut self, event: &AgentEvent) {
+    pub(super) fn hear(&mut self, event: &AgentEvent) {
         match event {
             AgentEvent::Update { update } => match update["sessionUpdate"].as_str() {
                 Some("agent_message_chunk") => {
@@ -145,7 +149,12 @@ impl Activity {
                         self.text.drain(..start);
                     }
                 }
-                Some("tool_call") => self.tool = update["title"].as_str().map(str::to_owned),
+                Some("tool_call") => {
+                    self.tool = update["title"].as_str().map(str::to_owned);
+                    self.tools.extend(self.tool.clone());
+                    let old = self.tools.len().saturating_sub(TOOLS);
+                    self.tools.drain(..old);
+                }
                 _ => {}
             },
             AgentEvent::Permission { .. } => self.permissions.push(event.clone()),
@@ -487,6 +496,10 @@ impl Run {
                 });
             }
         }
+    }
+
+    pub fn is_working(&self) -> bool {
+        lock(&self.control).walking.is_some()
     }
 
     /// Whether it works in `folder` or still wants to.

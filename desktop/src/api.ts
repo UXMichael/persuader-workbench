@@ -1,6 +1,7 @@
 // The commands of src-tauri/src and the native dialogs. What concerns a running
 // agent names the task it belongs to first.
 import { Channel, invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { ask, open } from "@tauri-apps/plugin-dialog";
 import { openUrl } from "@tauri-apps/plugin-opener";
@@ -799,6 +800,8 @@ export interface RunActivity {
   /** The end of what it writes. */
   text: string;
   tool: string | null;
+  /** The last ones it has called, `tool` among them. */
+  tools: string[];
   permissions: Permission[];
 }
 
@@ -1026,12 +1029,47 @@ export const confirmRemove = (title: string, text: string, loses: boolean) =>
     cancelLabel: t("dialogs:keep"),
   });
 
-/** Asks before the window closes over unsaved changes or working agents. */
-export const guardClose = (hasChanges: () => boolean, working: () => number) =>
-  getCurrentWindow().onCloseRequested(async (event) => {
-    if (hasChanges() && !(await confirmDiscard())) event.preventDefault();
-    else if (working() > 0 && !(await confirmStop(working()))) event.preventDefault();
+const confirmBackground = () =>
+  ask(t("dialogs:background.text"), {
+    title: t("dialogs:background.title"),
+    kind: "info",
+    okLabel: t("dialogs:background.confirm"),
+    cancelLabel: t("dialogs:background.cancel"),
   });
+
+/** Tells the user something while they do not see the window. */
+export const notify = (title: string, body: string) => invoke<void>("notify", { title, body });
+
+/** What becomes of a window that is to close, see src-tauri/src/background.rs. */
+type Closing = "close" | "hidden" | "ask";
+
+/**
+ * Keeps the window while workflows run, out of sight, and asks before it closes over unsaved changes or working
+ * agents. `onHidden` hears when it is out of sight and when it is back.
+ */
+export async function guardClose(hasChanges: () => boolean, working: () => number, onHidden: (hidden: boolean) => void) {
+  const mayEnd = async () =>
+    (!hasChanges() || (await confirmDiscard())) && (working() === 0 || (await confirmStop(working())));
+  const stops = await Promise.all([
+    getCurrentWindow().onCloseRequested(async (event) => {
+      const words = { open: t("workflows:background.open"), quit: t("workflows:background.quit") };
+      const closing = await invoke<Closing>("close_window", { words });
+      if (closing === "hidden") {
+        event.preventDefault();
+        onHidden(true);
+      } else if (closing === "ask" && (await confirmBackground())) {
+        event.preventDefault();
+        await getCurrentWindow().minimize();
+      } else if (!(await mayEnd())) event.preventDefault();
+    }),
+    listen("shown", () => onHidden(false)),
+    // "Quit" in the menu of the icon.
+    listen("quit", async () => {
+      if (await mayEnd()) await getCurrentWindow().destroy();
+    }),
+  ]);
+  return () => stops.forEach((stop) => stop());
+}
 
 export type ExtensionScope = "user" | "project";
 

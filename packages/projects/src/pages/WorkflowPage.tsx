@@ -438,7 +438,7 @@ function Editor({ page, onChanged }: { page: Page; onChanged: () => void }) {
             })}
             onClose={() => show(null)}
           >
-            <tool.StartForm workflow={workflow} onStarted={(run) => navigate(`/workflows/${id}/runs/${run}`)} />
+            <tool.StartForm key={id} workflow={workflow} onStarted={(run) => navigate(`/workflows/${id}/runs/${run}`)} />
           </Drawer>
         )}
         {agentSide && (

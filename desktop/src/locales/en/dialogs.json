@@ -36,5 +36,11 @@
     "text_one": "Your version of 1 document will be lost.",
     "text_other": "Your version of {{count}} documents will be lost.",
     "confirm": "Replace"
+  },
+  "background": {
+    "title": "Keep workflows running?",
+    "text": "At least one workflow is still running. It can go on in the minimized window. Quitting pauses it.",
+    "confirm": "Keep running",
+    "cancel": "Quit"
   }
 }

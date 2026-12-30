@@ -40,5 +40,16 @@
     "milestones_other": "Create {{count}} milestones",
     "list": "What is created",
     "noDue": "No date"
+  },
+  "did": "So far",
+  "background": {
+    "open": "Open persuader",
+    "quit": "Quit and pause workflows",
+    "title": "persuader keeps working",
+    "text": "Your workflows go on in the background. You find persuader in the notification area.",
+    "asks": "An agent has a question for you.",
+    "waiting": "The workflow waits for your approval.",
+    "done": "The workflow is done.",
+    "failed": "The workflow has failed."
   }
 }

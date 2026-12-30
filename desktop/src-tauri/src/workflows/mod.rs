@@ -165,6 +165,11 @@ impl Runs {
         run.ok_or_else(|| "the run is not on this computer".to_owned())
     }
 
+    /// Whether a run goes on at the moment; one that only waits for an approval does not.
+    pub fn are_working(&self) -> bool {
+        self.all().iter().any(|run| run.is_working())
+    }
+
     /// Whether a run works in `folder` or wants to go on there.
     pub fn needs(&self, folder: &Path) -> bool {
         self.all().iter().any(|run| run.needs(folder))

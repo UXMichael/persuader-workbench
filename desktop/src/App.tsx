@@ -64,8 +64,8 @@ import { LOOKS } from "./kinds";
 import { useLibrary, type LibraryState } from "./library";
 import { ModelsView } from "./ModelsView";
 import { nodeOf, pageOf, pages, splitKey, type Part } from "./sections";
-import { SERVER_START, ServerView } from "./ServerView";
-import { pathOf, useWaitingRun } from "./workflows";
+import { AccountBox, SERVER_START, ServerView } from "./ServerView";
+import { pathOf, setHidden, useWaitingRun } from "./workflows";
 import { AppSettings, DEFAULTS, LanguageChoiceBox, SettingsError, SettingsProvider, useSettingsState } from "./settings";
 import { NoProject, projectState, Setup } from "./Setup";
 import {
@@ -278,7 +278,7 @@ function Window({ loaded }: { loaded: LoadedSettings }) {
   }, [load, folder]);
 
   useEffect(() => {
-    const unlisten = guardClose(() => dirtyRef.current, () => workingRef.current);
+    const unlisten = guardClose(() => dirtyRef.current, () => workingRef.current, setHidden);
     return () => void unlisten.then((stop) => stop());
   }, []);
 
@@ -728,6 +728,14 @@ function Window({ loaded }: { loaded: LoadedSettings }) {
         }}
       >
         <LanguageChoiceBox />
+        {settings.server !== null && (
+          <AccountBox
+            key={settings.server}
+            server={settings.server}
+            place={area ?? ""}
+            onOpen={() => showServer(serverPath)}
+          />
+        )}
       </NavBar>
       <ContextBar
         label={t("app:nav.workspace", { name: project ? folderName(project) : "" })}

@@ -27,6 +27,7 @@ export {
 } from "./components/Diff.tsx";
 export { Drawer, type DrawerLabels, type DrawerProps } from "./components/Drawer.tsx";
 export { Disclosure, type DisclosureProps } from "./components/Disclosure.tsx";
+export { AccountButton, type AccountButtonProps } from "./components/AccountButton.tsx";
 export { Emblem, type EmblemProps, type KindMark } from "./components/Emblem.tsx";
 export { Entry, EntryList, type EntryListProps, type EntryProps } from "./components/EntryList.tsx";
 export {

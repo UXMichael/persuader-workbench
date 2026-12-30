@@ -321,6 +321,24 @@
 .g-language > select:disabled { cursor: not-allowed; }
 .g-nav > .g-language { margin-left: auto; }
 
+/* Wer angemeldet ist, neben der Sprache. Ein langer Name wird gekürzt; in einem schmalen Fenster bleibt das Zeichen. */
+.g-account { display: inline-flex; flex: none; align-items: center; gap: var(--space-2); max-width: 24ch; height: var(--control-sm);
+  padding: 0 var(--space-2) 0 4px; border: 0; border-radius: var(--radius-md); background: none; font: 500 14px/20px var(--font-text);
+  color: var(--ink); cursor: pointer; }
+.g-account__sign { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%;
+  background: var(--magenta-tint); color: var(--magenta); }
+.g-account__sign > svg { width: 16px; height: 16px; }
+.g-account__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.g-account--off { color: var(--ink-muted); }
+.g-account--off > .g-account__sign { background: var(--surface-sunken); color: var(--ink-muted); }
+.g-account:hover { background: var(--surface-sunken); }
+.g-account:focus-visible { outline: 2px solid var(--brand-strong); outline-offset: 2px; }
+.g-nav > .g-language + .g-account { margin-left: calc(-1 * var(--space-4)); }
+@media (max-width: 1080px) {
+  .g-nav > .g-account { padding: 0 4px; }
+  .g-nav > .g-account > .g-account__name { display: none; }
+}
+
 /* Zweite Leiste: was im Vordergrund ist, wozu es gehört, und seine Bereiche. Was nicht passt, bricht um. */
 .g-context { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-5); min-height: 48px; padding: 0 var(--space-5);
   background: var(--surface-sunken); border-bottom: 1px solid var(--line); font: 400 14px/20px var(--font-text); }

@@ -1,6 +1,6 @@
 // The work of the signed-in user on all boards of a server, put together from the projects they see.
 import { useCallback, useEffect, useMemo, useRef } from "react";
-import { ApiFailure, LANES, type Named, type OpenBoard, type Project, type ProjectTeam, type WorkItem } from "./api.ts";
+import { ApiFailure, LANES, type Named, type OpenBoard, type Project, type ProjectTeam, type Team, type WorkItem } from "./api.ts";
 import { useProjects } from "./context.tsx";
 import { useLoaded, type Loaded } from "./hooks.ts";
 import type { Live } from "./live.ts";
@@ -62,6 +62,31 @@ export function teamBoards(projects: Project[], user: string): TeamBoards[] {
   return [...groups.values()].sort(
     (one, other) => Number(!one.team) - Number(!other.team) || name(one).localeCompare(name(other)),
   );
+}
+
+/** Why `teamBoards` finds nothing: the teams of the user, and the projects in which these are. */
+export interface MissingBoards {
+  reason: "no_team" | "no_project" | "no_board" | "other_team";
+  teams: Named[];
+  projects: Named[];
+}
+
+export function missingBoards(projects: Project[], teams: Team[], user: string): MissingBoards {
+  const isOwn = ({ members }: Pick<Team, "members">) => members.some(({ id }) => id === user);
+  const own = teams.filter(isOwn);
+  const joined = projects.filter((project) => project.teams.some(isOwn));
+  const reason =
+    own.length === 0
+      ? "no_team"
+      : joined.length === 0
+        ? "no_project"
+        : joined.every(({ boards }) => boards.length === 0)
+          ? "no_board"
+          : "other_team";
+  // With boards of others only their projects are of interest.
+  const told = reason === "other_team" ? joined.filter(({ boards }) => boards.length > 0) : joined;
+  const named = ({ id, name }: Named) => ({ id, name });
+  return { reason, teams: own.map(named), projects: told.map(named) };
 }
 
 /** Runs `load` for all entries, a few at a time, and keeps their order. */

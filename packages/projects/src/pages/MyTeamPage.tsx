@@ -1,10 +1,12 @@
-import { Emblem, Notice, SummaryCard, SummaryGrid } from "@uxmichael/glut";
+import { Button, Emblem, Notice, SummaryCard, SummaryGrid } from "@uxmichael/glut";
+import { useCallback } from "react";
 import { useProjects } from "../context.tsx";
-import { useFailureText } from "../hooks.ts";
+import { useFailureText, useLoaded } from "../hooks.ts";
 import { MARKS } from "../kinds.tsx";
 import { WorkBar } from "../parts/WorkBar.tsx";
 import { useTexts } from "../texts.ts";
-import { useTeamBoards } from "../work.ts";
+import { useNews } from "../news.ts";
+import { missingBoards, useTeamBoards, type MissingBoards } from "../work.ts";
 
 /** The boards of the user's teams, by team. The application puts a title around it. */
 export function MyTeamPage() {
@@ -18,11 +20,7 @@ export function MyTeamPage() {
       <p className="p-muted">{t("myTeam.subtitle")}</p>
       {error && <Notice kind="danger" title={word(error)} />}
       {!teams && !error && <p className="p-muted">{t("loading")}</p>}
-      {teams?.length === 0 && (
-        <Notice kind="info" title={t("myTeam.none")}>
-          <p>{t("myTeam.noneHint")}</p>
-        </Notice>
-      )}
+      {teams?.length === 0 && <NoBoards />}
       {teams?.map(({ team, boards }) => {
         const name = team?.name ?? t("myTeam.noTeam");
         return (
@@ -57,5 +55,44 @@ export function MyTeamPage() {
         );
       })}
     </div>
+  );
+}
+
+/** Where the missing link between the user and a board can be made. */
+const PLACES = { no_team: "/teams", no_project: "/projects", no_board: "/projects", other_team: "/projects" } satisfies Record<
+  MissingBoards["reason"],
+  string
+>;
+
+/** Says what is missing between the user and a board. */
+function NoBoards() {
+  const { api, me, navigate } = useProjects();
+  const t = useTexts();
+  const { value, reload } = useLoaded(
+    useCallback(async () => {
+      const [projects, teams] = await Promise.all([api.listProjects(), api.listTeams()]);
+      return missingBoards(projects, teams, me.id);
+    }, [api, me.id]),
+  );
+  useNews(reload);
+  if (!value) {
+    return (
+      <Notice kind="info" title={t("myTeam.none")}>
+        <p>{t("myTeam.noneHint")}</p>
+      </Notice>
+    );
+  }
+  const { reason, teams, projects } = value;
+  const names = (all: { name: string }[]) => all.map(({ name }) => name).join(", ");
+  const [first, ...others] = projects;
+  return (
+    <Notice kind="info" title={t(`myTeam.why.${reason}`, { name: me.name })}>
+      <p>{t(`myTeam.help.${reason}`, { teams: names(teams), projects: names(projects) })}</p>
+      <Button small onClick={() => navigate(first && others.length === 0 ? `/projects/${first.id}` : PLACES[reason])}>
+        {first && others.length === 0
+          ? t("myTeam.openProject", { name: first.name })
+          : t(reason === "no_team" ? "myTeam.openTeams" : "myTeam.openProjects")}
+      </Button>
+    </Notice>
   );
 }

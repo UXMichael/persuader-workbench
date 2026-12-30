@@ -40,5 +40,16 @@
     "milestones_other": "{{count}} Meilensteine anlegen",
     "list": "Was angelegt wird",
     "noDue": "Ohne Termin"
+  },
+  "did": "Bisher",
+  "background": {
+    "open": "persuader öffnen",
+    "quit": "Beenden und Abläufe anhalten",
+    "title": "persuader arbeitet weiter",
+    "text": "Deine Abläufe laufen im Hintergrund. Du findest persuader im Infobereich.",
+    "asks": "Ein Agent hat eine Frage an dich.",
+    "waiting": "Der Ablauf wartet auf deine Freigabe.",
+    "done": "Der Ablauf ist fertig.",
+    "failed": "Der Ablauf ist gescheitert."
   }
 }

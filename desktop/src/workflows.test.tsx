@@ -1,6 +1,6 @@
 import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { LocalRun, OpenWorkflow } from "@uxmichael/persuader-projects";
+import { forgetKept, type LocalRun, type OpenWorkflow } from "@uxmichael/persuader-projects";
 import { useMemo } from "react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import * as api from "./api";
@@ -9,7 +9,7 @@ import { Question } from "./ChatView";
 import { NO_LIBRARY, type LibraryState } from "./library";
 import { DEFAULTS, SettingsProvider, useSettingsState } from "./settings";
 import { startWith } from "./testing";
-import { forgetRuns, WORKFLOW_TOOL, WorkflowSurroundings } from "./workflows";
+import { forgetRuns, setHidden, WORKFLOW_TOOL, WorkflowSurroundings } from "./workflows";
 
 vi.mock("./api", async (original) => {
   const real = await original<typeof api>();
@@ -55,6 +55,8 @@ const ISSUES = { name: "issues", command: "npx", args: ["issue server", "--all"]
 beforeEach(() => {
   vi.clearAllMocks();
   forgetRuns();
+  forgetKept();
+  vi.mocked(api.notify).mockResolvedValue();
   vi.mocked(api.watchRuns).mockImplementation(async (onNews) => void (tell = onNews));
   vi.mocked(api.prepareRun).mockResolvedValue(PREPARED);
   vi.mocked(api.startRun).mockResolvedValue("r1");
@@ -109,6 +111,39 @@ test("a run starts in the workspace of the project", async () => {
     allowed: [],
   });
   expect(onStarted).toHaveBeenCalledWith("r1");
+});
+
+test("what was entered is still there after looking at another page, until the run starts", async () => {
+  showStart();
+  await user.type(await screen.findByLabelText("What is it about?"), "Drafts");
+  await user.click(screen.getByLabelText("Work in a separate Git worktree"));
+  cleanup();
+  showStart();
+  const input = () => screen.findByLabelText<HTMLTextAreaElement>("What is it about?");
+  expect((await input()).value).toBe("Drafts");
+  expect(screen.getByLabelText<HTMLInputElement>("Work in a separate Git worktree").checked).toBe(true);
+  await user.click(await startButton());
+  cleanup();
+  showStart();
+  expect((await input()).value).toBe("");
+});
+
+test("while the window is hidden the system tells what matters, once", async () => {
+  WORKFLOW_TOOL.watchRuns("w1", () => {});
+  const activity = { text: "", tool: null, tools: [], permissions: [asks("create_board", {})] };
+  tell({ type: "run", run: RUN });
+  tell({ type: "activity", run: "r1", step: "a", round: 1, activity });
+  expect(api.notify).not.toHaveBeenCalled();
+  setHidden(true);
+  expect(api.notify).toHaveBeenLastCalledWith("persuader keeps working", expect.stringContaining("background"));
+  tell({ type: "activity", run: "r1", step: "a", round: 1, activity });
+  expect(api.notify).toHaveBeenCalledTimes(1);
+  tell({ type: "activity", run: "r1", step: "b", round: 1, activity });
+  expect(api.notify).toHaveBeenLastCalledWith("Build a feature", "An agent has a question for you.");
+  tell({ type: "run", run: { ...RUN, state: "done" } });
+  tell({ type: "run", run: { ...RUN, state: "done", updated_at: "later" } });
+  expect(api.notify).toHaveBeenLastCalledWith("Build a feature", "The workflow is done.");
+  expect(api.notify).toHaveBeenCalledTimes(3);
 });
 
 test("new MCP servers are shown and need a yes", async () => {
@@ -220,7 +255,7 @@ test("only the runs of the workflow are told, and only when they change", () => 
   const stop = WORKFLOW_TOOL.watchRuns("w1", (runs) => heard.push(runs));
   tell({ type: "run", run: RUN });
   tell({ type: "run", run: { ...RUN, id: "r2", workflow_id: "w2" } });
-  tell({ type: "activity", run: "r1", step: "a", round: 1, activity: { text: "", tool: null, permissions: [] } });
+  tell({ type: "activity", run: "r1", step: "a", round: 1, activity: { text: "", tool: null, tools: [], permissions: [] } });
   tell({ type: "run", run: { ...RUN, state: "done" } });
   expect(heard.map((runs) => runs.map(({ state }) => state))).toEqual([[], ["running"], ["done"]]);
   stop();
@@ -232,7 +267,7 @@ test("the pages hear which steps ask the user", () => {
   const heard: (readonly string[] | undefined)[] = [];
   const stop = WORKFLOW_TOOL.watchRuns("w1", ([run]) => run && heard.push(run.asks));
   const ask = (permissions: api.Permission[]) =>
-    tell({ type: "activity", run: "r1", step: "code", round: 1, activity: { text: "", tool: null, permissions } });
+    tell({ type: "activity", run: "r1", step: "code", round: 1, activity: { text: "", tool: null, tools: [], permissions } });
   tell({ type: "run", run: RUN });
   ask([permission]);
   ask([permission]);
@@ -261,7 +296,7 @@ test("the agent of a step asks the user", async () => {
       run: "r1",
       step: "code",
       round: 2,
-      activity: { text: "I test it.", tool: "cargo test", permissions: [permission] },
+      activity: { text: "I test it.", tool: "cargo test", tools: ["read_file src/lib.rs", "cargo test"], permissions: [permission] },
     }),
   );
   expect(screen.getByText("At work: cargo test")).toBeTruthy();

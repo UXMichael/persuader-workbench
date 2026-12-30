@@ -9,7 +9,7 @@ import { MyTeamPage } from "./pages/MyTeamPage.tsx";
 import { TodoPage } from "./pages/TodoPage.tsx";
 import { ProjectsProvider } from "./context.tsx";
 import { ADA, BOARD, BOB, Demo, fakeServer, PROJECT_ANSWER, TEAM, type Routes } from "./testing.tsx";
-import { teamBoards } from "./work.ts";
+import { missingBoards, teamBoards } from "./work.ts";
 
 const user = userEvent.setup();
 afterEach(cleanup);
@@ -149,4 +149,28 @@ test("the page of the teams opens a board", async () => {
   expect(within(own).queryByRole("button", { name: "Operations" })).toBeNull();
   await user.click(within(own).getByRole("button", { name: "Application form" }));
   expect(visited).toEqual(["/boards/b1"]);
+});
+
+test("without boards the page says what is missing, and leads there", async () => {
+  const board = (team_id: string | null) => ({ ...PROJECT_ANSWER.boards[0]!, team_id });
+  const team = { id: TEAM.id, name: TEAM.name, members: TEAM.members };
+  const data = { id: "t2", name: "Data", members: [] };
+  const project = (values: Partial<Project>): Project => ({ ...PROJECT_ANSWER, ...values });
+  const reason = (...projects: Project[]) => missingBoards(projects, [TEAM], ADA.id).reason;
+  expect(missingBoards([], [{ ...TEAM, members: [] }], ADA.id).reason).toBe("no_team");
+  // An administrator sees the project, but no team of theirs works on it.
+  expect(reason(project({ teams: [data], boards: [board(null)] }))).toBe("no_project");
+  expect(reason(project({ teams: [team], boards: [] }))).toBe("no_board");
+  const others = project({ teams: [team, data], boards: [board("t2")] });
+  expect(reason(others)).toBe("other_team");
+
+  const visited: string[] = [];
+  render(
+    <Demo path="/" routes={{ "GET /api/v1/projects": () => ({ body: [others] }) }} onNavigate={(path) => visited.push(path)}>
+      <MyTeamPage />
+    </Demo>,
+  );
+  await screen.findByText("Another team is responsible for the boards of your projects.");
+  await user.click(screen.getByRole("button", { name: `Open ${others.name}` }));
+  expect(visited).toEqual([`/projects/${others.id}`]);
 });

@@ -1,7 +1,7 @@
 // Workflows of agents on this computer: what the pages of a server (packages/projects) need to start and show runs.
 // The Rust side goes through the workflows (src-tauri/src/workflows); here are its news and the questions to the user.
-import { Button, Checkbox, CodeBlock, Field, Notice, Select, Textarea } from "@uxmichael/glut";
-import type { AgentServer, OpenWorkflow, WorkflowTool } from "@uxmichael/persuader-projects";
+import { Button, Checkbox, CodeBlock, Disclosure, Field, Notice, Select, Textarea } from "@uxmichael/glut";
+import { useKept, type AgentServer, type OpenWorkflow, type WorkflowTool } from "@uxmichael/persuader-projects";
 import { createContext, useCallback, useContext, useEffect, useId, useMemo, useState, useSyncExternalStore } from "react";
 import {
   answerRun,
@@ -9,6 +9,7 @@ import {
   chooseFolder,
   decideRun,
   listWorktrees,
+  notify,
   pauseRun,
   prepareRun,
   resumeRun,
@@ -21,7 +22,7 @@ import {
   type WorkflowRun,
 } from "./api";
 import { Question } from "./ChatView";
-import { useTexts } from "./i18n";
+import { t as text, useTexts } from "./i18n";
 import { LibraryModelInput, listingOf, NO_LIBRARY, type LibraryState } from "./library";
 import { Markdown } from "./markdown";
 import { useSettings } from "./settings";
@@ -42,7 +43,35 @@ const listeners = new Set<() => void>();
 
 const keyOf = (run: string, step: string, round: number) => `${run} ${step} ${round}`;
 
+/** The user does not see the window, so they hear of what matters from the system. */
+let isHidden = false;
+
+export function setHidden(hidden: boolean) {
+  if (hidden === isHidden) return;
+  isHidden = hidden;
+  if (hidden) tellUser(text("workflows:background.title"), text("workflows:background.text"));
+}
+
+// Without notifications the window still shows everything once it is back.
+const tellUser = (title: string, body: string) => void notify(title, body).catch(() => {});
+
+/** Compares with what is known, so before `news` is taken over. */
+function tellNews(news: RunNews) {
+  if (news.type === "run") {
+    const { id, name, state } = news.run;
+    if (state === known.runs.get(id)?.state) return;
+    if (state === "waiting" || state === "done" || state === "failed") {
+      tellUser(name ?? "persuader", text(`workflows:background.${state}`));
+    }
+  } else {
+    const before = known.activities.get(keyOf(news.run, news.step, news.round))?.permissions ?? [];
+    const isNew = news.activity?.permissions.some(({ id }) => !before.some((other) => other.id === id));
+    if (isNew) tellUser(known.runs.get(news.run)?.name ?? "persuader", text("workflows:background.asks"));
+  }
+}
+
 function hear(news: RunNews) {
+  if (isHidden) tellNews(news);
   if (news.type === "run") {
     known = { ...known, runs: new Map(known.runs).set(news.run.id, news.run) };
   } else {
@@ -71,6 +100,7 @@ const useKnown = () => useSyncExternalStore(subscribe, () => known);
 export function forgetRuns() {
   known = NOTHING;
   started = false;
+  isHidden = false;
   listeners.clear();
 }
 
@@ -156,6 +186,15 @@ function Activity({ run, step, round }: { run: string; step: string; round: numb
       <p className="p-muted" role="status">
         {activity.tool ? t("workflows:tool", { tool: activity.tool }) : t("workflows:thinking")}
       </p>
+      {activity.tools.length > 1 && (
+        <Disclosure summary={t("workflows:did")}>
+          <ol className="run-tools">
+            {activity.tools.map((tool, index) => (
+              <li key={index}>{tool}</li>
+            ))}
+          </ol>
+        </Disclosure>
+      )}
       {activity.text && <Markdown text={activity.text} />}
       {error !== null && <Notice kind="danger" title={t("workflows:failed")}>{error}</Notice>}
       {permission && <Question key={permission.id} permission={permission} onDecide={decide} />}
@@ -183,15 +222,17 @@ function StartForm({ workflow, onStarted }: { workflow: OpenWorkflow; onStarted:
   const [failure, setFailure] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
-  const [task, setTask] = useState("");
-  const [ownWorktree, setOwnWorktree] = useState(false);
+  // Whoever looks something up on another page finds what they have written.
+  const draft = `start ${server} ${workflow.id}`;
+  const [task, setTask, forgetTask] = useKept(draft, "");
+  const [ownWorktree, setOwnWorktree, forgetWorktree] = useKept(`${draft} worktree`, false);
   const [allowed, setAllowed] = useState(false);
   const { projects, workspaceProjects } = settings;
   const assigned = projects.filter((path) => {
     const own = workspaceProjects[path];
     return own?.server === server && own.project === workflow.project.id;
   });
-  const [workspace, setWorkspace] = useState(assigned[0] ?? "");
+  const [workspace, setWorkspace, forgetWorkspace] = useKept(`${draft} workspace`, assigned[0] ?? "");
   // A folder without Git is fine, too; then the agents work right in it.
   const [splittable, setSplittable] = useState(true);
   useEffect(() => {
@@ -258,6 +299,7 @@ function StartForm({ workflow, onStarted }: { workflow: OpenWorkflow; onStarted:
         replaced: missingModels,
         allowed: allowed ? unknown.map((entry) => entry.server) : [],
       });
+      for (const forget of [forgetTask, forgetWorktree, forgetWorkspace]) forget();
       onStarted(run);
     } catch (reason) {
       setError(String(reason));
