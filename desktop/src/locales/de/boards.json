@@ -37,7 +37,10 @@
     "problem": "Angehalten",
     "paused": "Pausiert",
     "starting": "Startet",
-    "waiting": "Wartet auf Arbeit"
+    "notStarted": "Nicht gestartet",
+    "notStartedHint": "Das Team startet von selbst, sobald es etwas tun kann: bei einem neuen Workitem in „Ready“ oder einem, das Sie zurückgeben",
+    "waiting": "Wartet auf Arbeit",
+    "waitingForYou": "Wartet auf Sie"
   },
   "lane": {
     "backlog": "Backlog",

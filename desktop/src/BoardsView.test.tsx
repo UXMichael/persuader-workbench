@@ -196,6 +196,25 @@ test("every item is a turn of its own, until nothing is ready", async () => {
   expect(screen.getByText("Waits for work")).toBeTruthy();
 });
 
+test("a team that is not started does not wait for work", async () => {
+  // Left from the last time: the board is active, but there is nothing the team could go on with.
+  set({ items: [item(1, { lane: "in_progress", blocked: true }), item(2, { lane: "in_progress", blocked: true })] });
+  await open();
+  expect(screen.getByText("Not started")).toBeTruthy();
+  expect(screen.queryByText("Waits for work")).toBeNull();
+  expect(api.startAgent).not.toHaveBeenCalled();
+});
+
+test("a team whose items need an answer waits for the user", async () => {
+  set({ items: [item(1)] });
+  await open();
+  await waitFor(() => expect(prompts()).toHaveLength(1));
+  move(1, "in_progress", { blocked: true });
+  agent.report(ended);
+  expect(await screen.findByText("Waits for you", {}, { timeout: 4000 })).toBeTruthy();
+  expect(screen.queryByText("Waits for work")).toBeNull();
+});
+
 test("a turn that changed nothing is not repeated", async () => {
   set({ worktree: worktree.path, items: [item(1)] });
   await open();

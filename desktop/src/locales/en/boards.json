@@ -37,7 +37,10 @@
     "problem": "Stopped",
     "paused": "Paused",
     "starting": "Starting",
-    "waiting": "Waits for work"
+    "notStarted": "Not started",
+    "notStartedHint": "The team starts by itself as soon as it can work on an item: a new one in Ready, or one that you give back",
+    "waiting": "Waits for work",
+    "waitingForYou": "Waits for you"
   },
   "lane": {
     "backlog": "Backlog",

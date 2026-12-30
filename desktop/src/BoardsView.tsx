@@ -86,13 +86,18 @@ function cardOf(board: Board, item: WorkItem, busy: boolean): KanbanCard {
 }
 
 /** The agent of the board, in one word. */
-export function statusOf(board: Board, report: Report): { label: string; state: BadgeState } {
+export function statusOf(board: Board, report: Report): { label: string; state: BadgeState; hint?: string } {
   if (board.team === null) return { label: t("boards:status.noTeam"), state: "incomplete" };
   if (report.waiting) return { label: t("boards:status.decision"), state: "incomplete" };
   if (report.busy) return { label: t("boards:status.working"), state: "running" };
   if (board.problem !== null) return { label: t("boards:status.problem"), state: "failed" };
   if (!board.active) return { label: t("boards:status.paused"), state: "paused" };
   if (report.state === "starting" || board.hasWork) return { label: t("boards:status.starting"), state: "started" };
+  // An active board starts its team only when there is something to do.
+  if (report.state !== "ready") return { label: t("boards:status.notStarted"), hint: t("boards:status.notStartedHint"), state: "paused" };
+  if (board.items.some(({ lane, blocked }) => lane === "in_progress" && blocked)) {
+    return { label: t("boards:status.waitingForYou"), state: "incomplete" };
+  }
   return { label: t("boards:status.waiting"), state: "done" };
 }
 
@@ -272,7 +277,7 @@ export function BoardsView(props: {
             onChange={(team) => void change({ kind: "assign", team })}
           />
         </label>
-        <span role="status">
+        <span role="status" title={status.hint}>
           <Badge state={status.state}>{status.label}</Badge>
         </span>
         <div className="row boards-actions">
