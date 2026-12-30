@@ -72,13 +72,23 @@ test("after the sign-in in the browser the portfolios of the server are there", 
   expect(screen.getByText("Ada at persuader.example.com")).toBeTruthy();
 });
 
-test("a guide has the text with which Claude Desktop finds the boards", async () => {
+test("a guide has the extension and the text with which Claude Desktop finds the boards", async () => {
   vi.mocked(api.mcpEntry).mockResolvedValue('{ "mcpServers": {} }');
+  vi.mocked(api.saveMcpExtension).mockResolvedValueOnce(false).mockRejectedValueOnce("no space").mockResolvedValue(true);
   render(<App />);
   await open("Portfolios");
   await click("Connect Claude Desktop");
   const guide = within(await screen.findByRole("dialog", { name: "Connect Claude Desktop with the boards" }));
-  expect(await guide.findByText('{ "mcpServers": {} }')).toBeTruthy();
+  const save = async () => user.click(await guide.findByRole("button", { name: "Save extension" }));
+  await save();
+  expect(api.saveMcpExtension).toHaveBeenCalledWith(SERVER);
+  await save();
+  expect(await guide.findByText("no space")).toBeTruthy();
+  await save();
+  expect(await guide.findByRole("button", { name: "Saved" })).toBeTruthy();
+  expect(guide.queryByText("no space")).toBeNull();
+  await user.click(await guide.findByText("Without the extension"));
+  expect(guide.getByText('{ "mcpServers": {} }')).toBeTruthy();
   expect(api.mcpEntry).toHaveBeenCalledWith(SERVER);
   await user.click(guide.getByRole("button", { name: "Copy text" }));
   expect(await navigator.clipboard.readText()).toBe('{ "mcpServers": {} }');

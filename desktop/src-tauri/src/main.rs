@@ -110,6 +110,7 @@ fn main() {
             library::save_profile,
             llm::list_providers,
             mcp::mcp_entry,
+            mcp::save_mcp_extension,
             review::review_message,
             servers::cancel_connect,
             servers::close_live,

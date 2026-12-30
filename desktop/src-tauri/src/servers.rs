@@ -143,13 +143,18 @@ pub fn save_file(app: tauri::AppHandle, name: String, content: String) -> Result
     let content = STANDARD
         .decode(content)
         .map_err(|error| error.to_string())?;
+    save(&app, &name, &content).map(drop).map_err(text)
+}
+
+/// Returns whether the user has chosen a place. Waits for them, so never on the main thread.
+pub fn save(app: &tauri::AppHandle, name: &str, content: &[u8]) -> Result<bool> {
     let Some(place) = app.dialog().file().set_file_name(name).blocking_save_file() else {
-        return Ok(());
+        return Ok(false);
     };
-    let place = place.into_path().map_err(|error| error.to_string())?;
+    let place = place.into_path()?;
     std::fs::write(&place, content)
-        .with_context(|| format!("could not write {}", place.display()))
-        .map_err(text)
+        .with_context(|| format!("could not write {}", place.display()))?;
+    Ok(true)
 }
 
 /// Keeps a connection on which a known server tells what has changed, until it ends or `close_live`. The window

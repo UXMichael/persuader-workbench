@@ -16,13 +16,16 @@ use rmcp::model::{
 };
 use rmcp::service::RequestContext;
 use rmcp::{ErrorData, RoleServer, ServerHandler, ServiceExt};
-use serde::Deserialize;
 use serde::de::DeserializeOwned;
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use std::fmt::Write;
+use std::collections::BTreeMap;
+use std::fmt::Write as _;
+use std::io::{Cursor, Write as _};
 use std::sync::Arc;
 use tauri::Url;
 use uuid::Uuid;
+use zip::{CompressionMethod, ZipWriter, write::SimpleFileOptions};
 
 /// Goes in front of the address of the server on the command line.
 const OPTION: &str = "--mcp";
@@ -64,28 +67,112 @@ pub fn run(server: Url) -> Result<()> {
     served
 }
 
-/// What the user puts into the settings of Claude Desktop.
+/// What the user puts into the settings of Claude Desktop, if they do not want the extension.
 #[tauri::command(async)]
 pub fn mcp_entry(url: Url) -> Result<String, String> {
-    // The program in an AppImage has another path each time it runs.
-    let program = std::env::var("APPIMAGE").or_else(|_| {
-        let path = std::env::current_exe().map_err(|error| error.to_string())?;
-        path.into_os_string()
-            .into_string()
-            .map_err(|path| format!("{path:?} is no text"))
-    })?;
-    let state = std::env::var("PERSUADER_STATE_DIR").ok();
-    Ok(entry(&program, &url, state.as_deref()))
+    let entry = Command::of_this(&url).map_err(|error| format!("{error:#}"))?;
+    Ok(format!("{:#}", json!({"mcpServers": {"persuader": entry}})))
 }
 
-fn entry(program: &str, url: &Url, state: Option<&str>) -> String {
-    let mut server = json!({"command": program, "args": [OPTION, url]});
-    // Claude Desktop does not pass the variables of the user on.
-    if let Some(state) = state.filter(|state| !state.trim().is_empty()) {
-        server["env"] = json!({"PERSUADER_STATE_DIR": state});
-    }
-    format!("{:#}", json!({"mcpServers": {"persuader": server}}))
+/// Saves the extension with which Claude Desktop starts this program. Returns whether the user has chosen a place.
+#[tauri::command(async)]
+pub fn save_mcp_extension(app: tauri::AppHandle, url: Url) -> Result<bool, String> {
+    Command::of_this(&url)
+        .and_then(|command| extension(&command, &url))
+        .and_then(|content| {
+            servers::save(&app, &format!("{}.mcpb", extension_name(&url)), &content)
+        })
+        .map_err(|error| format!("{error:#}"))
 }
+
+/// How another program starts this one.
+#[derive(Serialize)]
+struct Command {
+    command: String,
+    args: [String; 2],
+    /// Claude Desktop does not pass the variables of the user on.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    env: BTreeMap<&'static str, String>,
+}
+
+impl Command {
+    fn of_this(url: &Url) -> Result<Self> {
+        // The program in an AppImage has another path each time it runs.
+        let program = match std::env::var("APPIMAGE") {
+            Ok(program) => program,
+            Err(_) => std::env::current_exe()?
+                .into_os_string()
+                .into_string()
+                .map_err(|path| anyhow::anyhow!("{path:?} is no text"))?,
+        };
+        Ok(Self::new(
+            program,
+            url,
+            std::env::var("PERSUADER_STATE_DIR").ok(),
+        ))
+    }
+
+    fn new(command: String, url: &Url, state: Option<String>) -> Self {
+        let state = state.filter(|state| !state.trim().is_empty());
+        Self {
+            command,
+            args: [OPTION.into(), url.to_string()],
+            env: state
+                .map(|state| ("PERSUADER_STATE_DIR", state))
+                .into_iter()
+                .collect(),
+        }
+    }
+}
+
+/// One for each server, so that an extension for another one does not replace it.
+fn extension_name(url: &Url) -> String {
+    let mut host = url.host_str().unwrap_or_default().to_string();
+    if let Some(port) = url.port() {
+        let _ = write!(host, "-{port}");
+    }
+    let host = host.replace(|char: char| !char.is_ascii_alphanumeric(), "-");
+    format!("persuader-{}", host.trim_matches('-'))
+}
+
+/// An extension (`.mcpb`, a zip file with a manifest, https://github.com/modelcontextprotocol/mcpb) that holds only the
+/// path of this program: an update of the app needs no new one.
+fn extension(command: &Command, url: &Url) -> Result<Vec<u8>> {
+    let platform = match std::env::consts::OS {
+        "windows" => "win32",
+        "macos" => "darwin",
+        other => other,
+    };
+    let host = url.host_str().unwrap_or_default();
+    let manifest = json!({
+        "manifest_version": "0.3",
+        "name": extension_name(url),
+        "display_name": format!("persuader: {host}"),
+        "version": env!("CARGO_PKG_VERSION"),
+        "description": format!("The boards of the persuader-server {host}, with your sign-in of persuader workbench"),
+        "author": {"name": "persuader"},
+        "homepage": env!("CARGO_PKG_REPOSITORY"),
+        "license": env!("CARGO_PKG_LICENSE"),
+        "icon": "icon.png",
+        "server": {"type": "binary", "entry_point": "README.md", "mcp_config": command},
+        "tools_generated": true,
+        "compatibility": {"platforms": [platform]},
+    });
+    let mut file = ZipWriter::new(Cursor::new(Vec::new()));
+    let options = SimpleFileOptions::default().compression_method(CompressionMethod::Stored);
+    for (name, content) in [
+        ("manifest.json", format!("{manifest:#}").as_bytes()),
+        ("README.md", EXTENSION_README.as_bytes()),
+        ("icon.png", include_bytes!("../icons/icon.png")),
+    ] {
+        file.start_file(name, options)?;
+        file.write_all(content)?;
+    }
+    Ok(file.finish()?.into_inner())
+}
+
+const EXTENSION_README: &str = "This extension starts the persuader workbench that is installed on this computer. \
+    It works only here: on another computer, save it there from the workbench.\n";
 
 /// All projects of the user on a server.
 #[derive(Clone)]
