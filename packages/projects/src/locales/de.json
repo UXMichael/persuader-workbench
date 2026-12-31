@@ -713,7 +713,8 @@
     "delete": "Durchlauf löschen",
     "deleteQuestion": "Diesen Durchlauf löschen?",
     "deleteNote": "Das löscht ihn für alle im Projekt.",
-    "gone": "Diesen Durchlauf gibt es nicht mehr."
+    "gone": "Diesen Durchlauf gibt es nicht mehr.",
+    "at": "Schritt: {{steps}}"
   },
   "files": {
     "title": "Anhänge",
@@ -730,5 +731,14 @@
     "deleteQuestion": "„{{name}}“ löschen?",
     "deleteNote": "Das lässt sich nicht rückgängig machen.",
     "deleteYes": "Datei löschen"
+  },
+  "overview": {
+    "start": "Ablauf starten",
+    "startNamed": "Starten: {{name}}, {{project}}",
+    "openNamed": "Ansehen: {{name}}, {{project}}",
+    "last": "Letzte Durchläufe",
+    "none": "Es gibt noch keine Abläufe.",
+    "noneHint": "Abläufe gehören zu einem Projekt. Öffne eines und lege dort einen an, zum Beispiel mit der Vorlage „Projektplaner“.",
+    "toProjects": "Zu den Projekten"
   }
 }

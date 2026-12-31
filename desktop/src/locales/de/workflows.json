@@ -61,5 +61,10 @@
     "waiting": "Der Ablauf wartet auf deine Freigabe.",
     "done": "Der Ablauf ist fertig.",
     "failed": "Der Ablauf ist gescheitert."
+  },
+  "open": {
+    "title": "Auf diesem Computer",
+    "none": "Gerade ist kein Ablauf offen.",
+    "background": "Abläufe arbeiten weiter, wenn du das Fenster schließt. Beendest du persuader, halten sie an und lassen sich später fortsetzen."
   }
 }

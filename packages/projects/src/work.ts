@@ -5,6 +5,7 @@ import { useProjects } from "./context.tsx";
 import { useLoaded, type Loaded } from "./hooks.ts";
 import type { Live } from "./live.ts";
 import { useNews } from "./news.ts";
+import type { Run, Workflow } from "./workflows.ts";
 
 export interface BoardOfProject {
   project: Named;
@@ -184,5 +185,64 @@ export function useOwnItems(done = false): Loaded<{ items: OwnItem[]; boards: Bo
   const loaded = useLoaded(load);
   useNews(loaded.reload, REFRESH);
   useBoardNews(loaded.value?.boards, live, loaded.reload);
+  return loaded;
+}
+
+export interface WorkflowOfProject {
+  project: Named;
+  workflow: Workflow;
+  /** Whether the user may change and run it. */
+  work: boolean;
+}
+
+/** Every project is asked for its workflows, so not at each change on a board. */
+const PAUSE_WORKFLOWS = 15_000;
+
+/** Something that was deleted meanwhile, or that an older server does not have, is left out. */
+async function orNone<T>(load: Promise<T[]>): Promise<T[]> {
+  try {
+    return await load;
+  } catch (error) {
+    if (error instanceof ApiFailure && error.code === "not_found") return [];
+    throw error;
+  }
+}
+
+/** The workflows of all projects that the user sees, by the names of the projects. */
+export function useWorkflows(): Loaded<WorkflowOfProject[]> {
+  const { api } = useProjects();
+  const load = useCallback(async () => {
+    const projects = (await api.listProjects()).sort((one, other) => one.name.localeCompare(other.name));
+    const found = await inTurns(projects, ({ id, name }) =>
+      orNone(
+        api
+          .getWorkflows(id)
+          .then(({ workflows, work }) => workflows.map((workflow) => ({ project: { id, name }, workflow, work }))),
+      ),
+    );
+    return found.flat();
+  }, [api]);
+  const loaded = useLoaded(load);
+  useNews(loaded.reload, REFRESH, PAUSE_WORKFLOWS);
+  return loaded;
+}
+
+/** The runs that the server keeps of `workflows`, the newest first. They are read again when `ended` changes. */
+export function useLastRuns(workflows: WorkflowOfProject[], ended: number): Loaded<Run[]> {
+  const { api } = useProjects();
+  const ids = workflows.map(({ workflow }) => workflow.id).join(" ");
+  const load = useCallback(async () => {
+    const found = await inTurns(ids === "" ? [] : ids.split(" "), (id) => orNone(api.listRuns(id)));
+    return found.flat().sort((one, other) => other.started_at.localeCompare(one.started_at));
+  }, [api, ids]);
+  const loaded = useLoaded(load);
+  const { reload } = loaded;
+  const known = useRef(ended);
+  useEffect(() => {
+    if (known.current === ended) return;
+    known.current = ended;
+    reload();
+  }, [ended, reload]);
+  useNews(reload, REFRESH, REFRESH);
   return loaded;
 }

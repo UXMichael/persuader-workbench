@@ -11,9 +11,9 @@ const PAUSE = 1_000;
 /**
  * Loads again when others have changed something around the boards: teams, portfolios, programmes, projects, their
  * people, documents or boards. Nothing happens while the page is hidden; it catches up when it is shown. `refresh` is
- * how often it asks when the server does not tell the changes.
+ * how often it asks when the server does not tell the changes, `pause` the time between two times that it loads at least.
  */
-export function useNews(reload: () => void, refresh = REFRESH) {
+export function useNews(reload: () => void, refresh = REFRESH, pause = PAUSE) {
   const { live } = useProjects();
   useEffect(() => {
     let asked = Date.now();
@@ -29,7 +29,7 @@ export function useNews(reload: () => void, refresh = REFRESH) {
       reload();
     };
     const stop = live?.watchOverview(() => {
-      later ??= setTimeout(load, Math.max(0, asked + PAUSE - Date.now()));
+      later ??= setTimeout(load, Math.max(0, asked + pause - Date.now()));
     });
     const timer = setInterval(() => {
       if (Date.now() - asked >= (live?.tellsOverview() ? REFRESH_LIVE : refresh)) load();
@@ -42,5 +42,5 @@ export function useNews(reload: () => void, refresh = REFRESH) {
       stop?.();
       document.removeEventListener("visibilitychange", show);
     };
-  }, [live, reload, refresh]);
+  }, [live, reload, refresh, pause]);
 }

@@ -34,6 +34,8 @@ const api = createApi(
   persuader-server 0.21.
 - Work items have priorities, attachments and can go to programs such as "Claude" with persuader-server 0.23; `OpenBoard.agents`
   says whether a server knows them. `saveFile` lets an application ask where a file goes; without it the browser downloads it.
+- `RunsPage` starts the workflows of all projects and shows their last runs, also without an address. `RunList` shows any
+  runs and stops them; it needs only a `LanguageContext`, so it works without a connection to the server.
 - `/workflows/<id>` draws a workflow of agents and `/workflows/<id>/runs/<run>` shows what happened in one run. The pages run
   nothing. An application that can gives `workflows`, a `WorkflowTool`: a form that starts a run, the runs of this
   computer, how to pause, go on and decide, and what an agent does at the moment.

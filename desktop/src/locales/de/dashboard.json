@@ -4,7 +4,8 @@
   "back": "Zurück zum Dashboard",
   "page": {
     "todo": "ToDo",
-    "team": "My Team"
+    "team": "My Team",
+    "runs": "Agenten-Abläufe"
   },
   "area": {
     "portfolios": "Portfolios",
@@ -14,7 +15,8 @@
     "todo": "Dir zugewiesene Workitems",
     "team": "Boards deiner Teams",
     "portfolios": "Bündeln Programme und Projekte",
-    "projects": "Mit ihren Teams und Boards"
+    "projects": "Mit ihren Teams und Boards",
+    "runs": "Ansehen, starten und stoppen"
   },
   "open_one": "{{count}} offen",
   "open_other": "{{count}} offen",
@@ -22,5 +24,7 @@
   "boards_other": "{{count}} Boards",
   "noServer": "Du bist an keinem persuader-server angemeldet.",
   "noServerHint": "Dort liegen deine Workitems und die Boards deiner Teams.",
-  "connect": "Mit einem Server verbinden"
+  "connect": "Mit einem Server verbinden",
+  "runs_one": "{{count}} offen",
+  "runs_other": "{{count}} offen"
 }

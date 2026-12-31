@@ -1,0 +1,50 @@
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { RunsPage } from "./pages/RunsPage.tsx";
+import { RunList } from "./parts/RunList.tsx";
+import { Demo } from "./testing.tsx";
+import { fakeTool, RUN, WORKFLOW_ROUTES } from "./testing.workflows.tsx";
+
+const meta = {
+  title: "Pages/Runs",
+  component: Demo,
+  parameters: {
+    docs: {
+      description: {
+        component:
+          "`RunsPage` starts the workflows of all projects and shows their last runs; it has no address in `ProjectPages`. `RunList` shows runs that an application knows and stops them, also without a server.",
+      },
+    },
+  },
+  argTypes: { language: { control: "inline-radio", options: ["en", "de"] } },
+  args: { language: "en", path: "/", routes: WORKFLOW_ROUTES, workflows: fakeTool() },
+} satisfies Meta<typeof Demo>;
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+export const Overview: Story = { args: { children: <RunsPage /> } };
+export const OverviewInGerman: Story = { args: { children: <RunsPage />, language: "de" } };
+export const NoProjects: Story = {
+  args: { children: <RunsPage />, routes: { "GET /api/v1/projects": () => ({ body: [] }) } },
+};
+
+const code = { step: "code", round: 1, name: "Code", state: "running" as const, started_at: 0 };
+export const Open: Story = {
+  args: {
+    children: (
+      <RunList
+        label="On this computer"
+        tool={fakeTool()}
+        runs={[
+          { run: { ...RUN, id: "1" }, name: "Build a feature", onOpen: () => {} },
+          { run: { ...RUN, id: "2", state: "running", records: [code] }, name: "Build a feature", onOpen: () => {} },
+          { run: { ...RUN, id: "3", state: "running", records: [code], asks: ["code"] }, name: "Fix a bug" },
+          {
+            run: { ...RUN, id: "4", state: "failed", records: [{ ...code, state: "failed", message: "The model does not answer." }] },
+            name: "Fix a bug",
+            place: "other.example.com",
+          },
+        ]}
+      />
+    ),
+  },
+};

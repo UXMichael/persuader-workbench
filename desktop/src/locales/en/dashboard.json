@@ -4,7 +4,8 @@
   "back": "Back to the dashboard",
   "page": {
     "todo": "ToDo",
-    "team": "My Team"
+    "team": "My Team",
+    "runs": "Agent workflows"
   },
   "area": {
     "portfolios": "Portfolios",
@@ -14,7 +15,8 @@
     "todo": "Work items assigned to you",
     "team": "Boards of your teams",
     "portfolios": "Groups of programmes and projects",
-    "projects": "With their teams and boards"
+    "projects": "With their teams and boards",
+    "runs": "See, start and stop them"
   },
   "open_one": "{{count}} open",
   "open_other": "{{count}} open",
@@ -22,5 +24,7 @@
   "boards_other": "{{count}} boards",
   "noServer": "You are not signed in to a persuader-server.",
   "noServerHint": "Your work items and the boards of your teams are kept there.",
-  "connect": "Connect to a server"
+  "connect": "Connect to a server",
+  "runs_one": "{{count}} open",
+  "runs_other": "{{count}} open"
 }

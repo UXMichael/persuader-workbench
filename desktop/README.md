@@ -157,6 +157,9 @@ missing is in [the plan](../docs/gui-implementation-plan.md).
   boards on which your teams work, and both say how many there are; a click leads to the board on the page "Projects".
   The cards "Portfolios" and "Projects" open these pages, which have no entry of their own in the top bar. The
   server's own interface has no dashboard.
+- "Agent workflows" on the dashboard is the overview of the workflows, and the only entry to it. It shows the open runs on
+  this computer, of all servers and also without a connection, to pause, continue and end them; it starts the
+  workflows of all projects and lists the last runs that the server knows (`RunsPage` in packages/projects).
 - "Usage" sums up tokens and costs of app and terminal by day or month, by model and by workspace. The
   numbers come from the log in `~/.persuader/usage/`.
 

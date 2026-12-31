@@ -29,8 +29,8 @@ tools, prompts and command line, is developed in the repository
   project on a persuader-server.
 - **Portfolios, projects and teams**: sign in at a [persuader-server](https://github.com/UXMichael/persuader-server) and manage portfolios,
   programmes, projects and boards for everybody, with the roles, phases and documents of PM².
-- **Dashboard**: cards that lead to your work items on the server ("ToDo") and the boards of your teams ("My Team"), and to
-  the portfolios and projects.
+- **Dashboard**: cards that lead to your work items on the server ("ToDo"), the boards of your teams ("My Team"), the
+  portfolios and projects, and to the overview of all workflows of agents, which start and stop there.
 - **Models**: provider profiles, own models and prices, favorites, and the model of each chat.
 - **Settings** for everything persuader can do, sorted by topic and checked before they are saved. Comments
   in your config files stay.

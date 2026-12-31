@@ -331,6 +331,12 @@
   gap: var(--space-2);
 }
 
+.p-one-line {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .p-insert {
   gap: var(--space-1) var(--space-2);
 }

@@ -713,7 +713,8 @@
     "delete": "Delete run",
     "deleteQuestion": "Delete this run?",
     "deleteNote": "This deletes it for everybody in the project.",
-    "gone": "This run does not exist any more."
+    "gone": "This run does not exist any more.",
+    "at": "Step: {{steps}}"
   },
   "files": {
     "title": "Attachments",
@@ -730,5 +731,14 @@
     "deleteQuestion": "Delete “{{name}}”?",
     "deleteNote": "This cannot be undone.",
     "deleteYes": "Delete file"
+  },
+  "overview": {
+    "start": "Start a workflow",
+    "startNamed": "Start: {{name}}, {{project}}",
+    "openNamed": "Show: {{name}}, {{project}}",
+    "last": "Last runs",
+    "none": "There are no workflows yet.",
+    "noneHint": "Workflows belong to a project. Open one and create a workflow there, for example with the template \"Project planner\".",
+    "toProjects": "To the projects"
   }
 }

@@ -26,8 +26,8 @@ export interface WorkflowTool {
   }>;
   /** Asks for what a run needs and starts it. */
   StartForm: ComponentType<{ workflow: OpenWorkflow; onStarted: (run: string) => void }>;
-  /** Tells the runs of a workflow on this computer now and after each change; returns how to stop. */
-  watchRuns: (workflow: string, onRuns: (runs: LocalRun[]) => void) => () => void;
+  /** Tells the runs of a workflow, or with null of all, on this computer now and after each change; returns how to stop. */
+  watchRuns: (workflow: string | null, onRuns: (runs: LocalRun[]) => void) => () => void;
   pause: (run: string) => Promise<void>;
   /** Goes on where it stopped; a step that failed starts again. */
   resume: (run: string) => Promise<void>;
