@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { RunsPage } from "./pages/RunsPage.tsx";
 import { RunList } from "./parts/RunList.tsx";
 import { Demo } from "./testing.tsx";
-import { fakeTool, RUN, WORKFLOW_ROUTES } from "./testing.workflows.tsx";
+import { fakeTool, RUN, RUNNER_ROUTES, WORKFLOW_ROUTES } from "./testing.workflows.tsx";
 
 const meta = {
   title: "Pages/Runs",
@@ -11,7 +11,7 @@ const meta = {
     docs: {
       description: {
         component:
-          "`RunsPage` starts the workflows of all projects and shows their last runs; it has no address in `ProjectPages`. `RunList` shows runs that an application knows and stops them, also without a server.",
+          "`RunsPage` starts the workflows of all projects and shows their last runs; it has no address in `ProjectPages`. With a runner for a project it also shows the runs on the server and what they ask the user. `RunList` shows runs that an application knows and stops them, also without a server.",
       },
     },
   },
@@ -23,6 +23,13 @@ type Story = StoryObj<typeof meta>;
 
 export const Overview: Story = { args: { children: <RunsPage /> } };
 export const OverviewInGerman: Story = { args: { children: <RunsPage />, language: "de" } };
+/** A runner beside the server works off runs, and their questions come to this page. */
+export const WithRunner: Story = { args: { children: <RunsPage />, routes: { ...WORKFLOW_ROUTES, ...RUNNER_ROUTES } } };
+export const WithRunnerInGerman: Story = { args: { ...WithRunner.args, language: "de" } };
+/** Without an application that runs agents, as in a browser. */
+export const RunOnRunner: Story = {
+  args: { path: "/workflows/w3/runs/s1", routes: { ...WORKFLOW_ROUTES, ...RUNNER_ROUTES }, workflows: undefined },
+};
 export const NoProjects: Story = {
   args: { children: <RunsPage />, routes: { "GET /api/v1/projects": () => ({ body: [] }) } },
 };

@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import * as api from "./api";
@@ -181,4 +181,35 @@ test("a run stops without a connection to its server, too", async () => {
   expect(screen.queryByRole("button", { name: /^Show/ })).toBeNull();
   await click(/^Pause: Build a feature/);
   expect(api.pauseRun).toHaveBeenCalledWith("r1");
+});
+
+test("questions of runs on the server are counted on the dashboard and answered there", async () => {
+  const question = {
+    id: "q1",
+    run_id: "s1",
+    workflow_id: "w1",
+    workflow: "Plan",
+    project_id: "x1",
+    project: "Portal",
+    step: "a",
+    round: 1,
+    asked_at: DATE,
+    kind: "permission",
+    question: {
+      title: "Tool call: project/create_board",
+      input: { name: "Forms" },
+      options: [{ optionId: "allow_once", name: "Allow", kind: "allow_once" }],
+    },
+  };
+  routes["/api/v1/questions"] = { body: [question] };
+  render(<App />);
+  await click("Dashboard");
+  expect((await screen.findByText("1 question for you")).closest("li")!.textContent).toContain("Agent workflows");
+  await click(/^Agent workflows/);
+  expect(await screen.findByText("Create the board “Forms”")).toBeTruthy();
+  const allow = screen.getByRole("button", { name: "Allow" });
+  await waitFor(() => expect(allow).toHaveProperty("disabled", false));
+  await user.click(allow);
+  const path = "/api/v1/questions/q1/answer";
+  expect(api.requestServer).toHaveBeenCalledWith(SERVER, "POST", path, { option: "allow_once" });
 });

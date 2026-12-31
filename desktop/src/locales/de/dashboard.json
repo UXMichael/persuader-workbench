@@ -26,5 +26,7 @@
   "noServerHint": "Dort liegen deine Workitems und die Boards deiner Teams.",
   "connect": "Mit einem Server verbinden",
   "runs_one": "{{count}} offen",
-  "runs_other": "{{count}} offen"
+  "runs_other": "{{count}} offen",
+  "questions_one": "{{count}} Frage an dich",
+  "questions_other": "{{count}} Fragen an dich"
 }

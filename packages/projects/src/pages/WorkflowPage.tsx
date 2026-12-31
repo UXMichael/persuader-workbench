@@ -23,14 +23,16 @@ import { useAction, useFailureText, useLoaded } from "../hooks.ts";
 import { MARKS, STEP_MARKS } from "../kinds.tsx";
 import { useNews } from "../news.ts";
 import { AgentForm } from "../parts/AgentForm.tsx";
-import { AsksBadge, chartLines, chartSteps, problemText, RunBadge, useLocalRuns } from "../parts/flow.tsx";
+import { chartLines, chartSteps, problemText, RunStateBadge, useLocalRuns, useRunnerControl } from "../parts/flow.tsx";
 import { isAtField, NameFields } from "../parts/NameFields.tsx";
 import { Question } from "../parts/Question.tsx";
 import { RunView, roundOf } from "../parts/RunView.tsx";
+import { StartRun, useCanStart } from "../parts/StartRun.tsx";
 import { LineForm, StepForm } from "../parts/StepForm.tsx";
 import { useUsedBy } from "../parts/usedBy.ts";
 import { modelsOf } from "../parts/Workflows.tsx";
 import { useDates, useTexts } from "../texts.ts";
+import { useQuestions } from "../work.ts";
 import {
   connected,
   freeName,
@@ -126,7 +128,8 @@ function Head({ page, name, children }: { page: Page; name: string; children: Re
 function Editor({ page, onChanged }: { page: Page; onChanged: () => void }) {
   const { workflow, all } = page;
   const { id, project, work } = workflow;
-  const { api, navigate, workflows: tool } = useProjects();
+  const { api, navigate } = useProjects();
+  const hasStart = useCanStart()(all);
   const t = useTexts();
   const word = useFailureText();
   const usedBy = useUsedBy();
@@ -262,7 +265,7 @@ function Editor({ page, onChanged }: { page: Page; onChanged: () => void }) {
               >
                 {t(saving ? "saving" : "save")}
               </Button>
-              {tool && (
+              {hasStart && (
                 <Button
                   small
                   purpose="start"
@@ -427,7 +430,7 @@ function Editor({ page, onChanged }: { page: Page; onChanged: () => void }) {
             />
           </Drawer>
         )}
-        {side === "run" && tool && (
+        {side === "run" && hasStart && (
           <Drawer
             className="p-flow-side"
             title={t("flow.startTitle", { name: workflow.name })}
@@ -438,7 +441,7 @@ function Editor({ page, onChanged }: { page: Page; onChanged: () => void }) {
             })}
             onClose={() => show(null)}
           >
-            <tool.StartForm key={id} workflow={workflow} onStarted={(run) => navigate(`/workflows/${id}/runs/${run}`)} />
+            <StartRun key={id} workflow={workflow} all={all} onStarted={(run) => navigate(`/workflows/${id}/runs/${run}`)} />
           </Drawer>
         )}
         {agentSide && (
@@ -476,7 +479,7 @@ function Editor({ page, onChanged }: { page: Page; onChanged: () => void }) {
           </Drawer>
         )}
       </div>
-      {!tool && work && <p className="p-muted">{t("flow.onlyWorkbench")}</p>}
+      {!hasStart && work && <p className="p-muted">{t("flow.onlyWorkbench")}</p>}
     </div>
   );
 }
@@ -588,11 +591,11 @@ function History({ workflow, onRestore }: { workflow: OpenWorkflow; onRestore?: 
       {shown === "runs" && value && runs.length === 0 && <p className="p-muted">{t("runs.none")}</p>}
       {shown === "runs" && (
         <EntryList aria-label={t("flow.runs")}>
-          {runs.map(({ id, started_at, state, user, workflow_version }) => (
+          {runs.map(({ id, started_at, state, runner, user, workflow_version }) => (
             <Entry
               key={id}
               title={formatDate(started_at)}
-              badges={<RunBadge state={state} />}
+              badges={<RunStateBadge run={{ state, runner }} asks={false} />}
               description={[user, t("flow.version", { version: workflow_version })].filter(Boolean).join(" · ")}
               actions={
                 <Button
@@ -644,6 +647,25 @@ function OneRun({ id, page }: { id: string; page: Page }) {
   const saved = useLoaded(useCallback(() => api.getRun(id), [api, id]));
   useNews(saved.reload);
   const run = local ?? saved.value;
+  const { reload } = saved;
+  const isOwn = run?.user_id === me.id;
+  // Only they get the questions, and a lead has to be asked for only when it is the run of somebody else.
+  const isOnRunner = !local && !!run?.runner && !isRunOver(run.state);
+  const asked = useQuestions(isOnRunner && isOwn);
+  const { reload: reloadQuestions } = asked;
+  const questions = isOnRunner && isOwn ? (asked.value ?? []).filter(({ run_id }) => run_id === id) : null;
+  const leads = useLoaded(
+    useCallback(
+      async () => isOnRunner && !isOwn && (await api.getProject(workflow.project.id)).manage,
+      [api, workflow.project.id, isOnRunner, isOwn],
+    ),
+  );
+  const refresh = useCallback(() => {
+    reload();
+    reloadQuestions();
+  }, [reload, reloadQuestions]);
+  const controlOf = useRunnerControl(refresh);
+  const control = local ? tool : run ? controlOf(run, leads.value ?? false) : undefined;
   const version = run?.workflow_version;
   const drawn = useLoaded(
     useCallback(
@@ -676,7 +698,7 @@ function OneRun({ id, page }: { id: string; page: Page }) {
       <Head page={page} name={workflow.name}>
         {run && (
           <>
-            {local?.asks?.length && run.state === "running" ? <AsksBadge /> : <RunBadge state={run.state} />}
+            <RunStateBadge run={run} asks={!!local?.asks?.length || !!questions?.some(({ kind }) => kind === "permission")} />
             {drawn.value && (
               <Badge outline>{t("runs.roundOf", { round: roundOf(run), max: drawn.value.max_rounds })}</Badge>
             )}
@@ -687,20 +709,23 @@ function OneRun({ id, page }: { id: string; page: Page }) {
           <Button small onClick={() => navigate(back)}>
             {t("runs.back")}
           </Button>
-          {tool && local && !isRunOver(local.state) && (
+          {control && run && !isRunOver(run.state) && (
             <>
-              {local.state === "running" ? (
-                <Button small disabled={busy} onClick={() => void perform(() => tool.pause(id))}>
-                  {t("runs.pause")}
-                </Button>
+              {run.state === "running" ? (
+                control.pause && (
+                  <Button small disabled={busy} onClick={() => void perform(() => control.pause!(id))}>
+                    {t("runs.pause")}
+                  </Button>
+                )
               ) : (
-                local.state !== "waiting" && (
+                run.state !== "waiting" &&
+                control.resume && (
                   <Button
                     small
                     variant="primary"
                     purpose="start"
                     disabled={busy}
-                    onClick={() => void perform(() => tool.resume(id))}
+                    onClick={() => void perform(() => control.resume!(id))}
                   >
                     {t("runs.resume")}
                   </Button>
@@ -719,12 +744,12 @@ function OneRun({ id, page }: { id: string; page: Page }) {
         </div>
       </Head>
       {problem && <Notice kind="danger" title={problemWords(problem)} />}
-      {asking === "cancel" && tool && (
+      {asking === "cancel" && control?.cancel && (
         <Question
           title={t("runs.cancelQuestion")}
           note={t("runs.cancelNote")}
           yes={t("runs.cancel")}
-          onYes={() => void perform(() => tool.cancel(id))}
+          onYes={() => void perform(() => control.cancel!(id))}
           onNo={() => setAsking(null)}
         />
       )}
@@ -746,6 +771,8 @@ function OneRun({ id, page }: { id: string; page: Page }) {
         <RunView
           run={run}
           local={local}
+          questions={questions}
+          onAnswered={refresh}
           definition={drawn.value}
           named={{ agents: all.agents, workflows: all.workflows }}
           label={workflow.name}

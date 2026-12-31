@@ -1,23 +1,20 @@
 import {
   Badge,
-  Button,
   Disclosure,
   Drawer,
-  Field,
   FlowChart,
   Notice,
   Panel,
-  Textarea,
   TextLink,
 } from "@uxmichael/glut";
 import { useState, type ReactNode } from "react";
 import { useProjects, type LocalRun } from "../context.tsx";
-import { useAction, useFailureText, useKept } from "../hooks.ts";
 import { STEP_MARKS } from "../kinds.tsx";
 import { useDates, useTexts } from "../texts.ts";
-import { isRunOver, type Definition, type FlowLine, type OpenRun, type RunRecord } from "../workflows.ts";
-import { chartLines, chartSteps, RecordBadge, useCosts, type Named } from "./flow.tsx";
+import { isRunOver, type Definition, type FlowLine, type OpenRun, type RunQuestion, type RunRecord } from "../workflows.ts";
+import { chartLines, chartSteps, RecordBadge, useCosts, useRunnerProblem, type Named } from "./flow.tsx";
 import { Markdown } from "./Markdown.tsx";
+import { Decide, RunQuestionForm } from "./Questions.tsx";
 
 /** The records of the steps of the workflow itself, not of those inside of others. */
 const own = (records: readonly RunRecord[]) => records.filter(({ step }) => !step.includes("/"));
@@ -31,15 +28,20 @@ export function RunView(props: {
   run: OpenRun;
   /** The same run on this computer, which can answer and go on. */
   local: LocalRun | null;
+  /** What a run on a runner asks the user, null when it does not ask them. */
+  questions: readonly RunQuestion[] | null;
+  onAnswered: () => void;
   definition: Definition;
   named: Named;
   label: string;
 }) {
-  const { run, local, definition, named, label } = props;
+  const { run, local, questions, onAnswered, definition, named, label } = props;
   const t = useTexts();
   const costs = useCosts();
   const formatDate = useDates();
-  const asks = local?.asks ?? [];
+  const wordProblem = useRunnerProblem();
+  const problem = local?.problem ?? wordProblem(run);
+  const asks = local?.asks ?? (questions ?? []).filter(({ kind }) => kind === "permission").map(({ step }) => step);
   // Opens where somebody is needed.
   const isAsking = ({ state, step }: RunRecord) => state === "running" && asks.includes(step);
   const [chosen, setChosen] = useState<string | null | undefined>(undefined);
@@ -93,6 +95,8 @@ export function RunView(props: {
                 record={record}
                 isFirst={index === 0}
                 canDecide={local !== null}
+                questions={questions}
+                onAnswered={onAnswered}
                 asks={asks}
                 goesOn={goesOn}
               />
@@ -102,9 +106,14 @@ export function RunView(props: {
       ) : (
         <Panel small title={t("runs.title", { name: run.user ?? t("items.formerUser") })} subtitle={formatDate(run.started_at)}>
           <div className="p-stack">
-            {local?.problem && !isRunOver(run.state) && <Notice kind="warn" title={local.problem} />}
+            {problem && !isRunOver(run.state) && <Notice kind="warn" title={problem} />}
             {local?.unsent && <Notice kind="info" title={t("runs.unsent")} />}
-            {!local && !isRunOver(run.state) && <Notice kind="info" title={t("runs.elsewhere")} />}
+            {!local && !run.runner && !isRunOver(run.state) && <Notice kind="info" title={t("runs.elsewhere")} />}
+            {run.runner && (
+              <p className="p-muted">
+                {run.runner.name ? t("runs.runner.at", { name: run.runner.name }) : t("runs.runner.none")}
+              </p>
+            )}
             <section className="p-stack p-stack--close">
               <h3 className="p-title">{t("runs.input")}</h3>
               {run.task ? <p className="p-written">{run.task}</p> : <p className="p-muted">{t("runs.noInput")}</p>}
@@ -141,14 +150,18 @@ function RecordDetails(props: {
   record: RunRecord;
   isFirst: boolean;
   canDecide: boolean;
+  questions: readonly RunQuestion[] | null;
+  onAnswered: () => void;
   asks: readonly string[];
   goesOn: boolean;
 }) {
-  const { run, record, isFirst, canDecide, asks, goesOn } = props;
+  const { run, record, isFirst, canDecide, questions, onAnswered, asks, goesOn } = props;
   const { workflows } = useProjects();
   const t = useTexts();
   const costs = useCosts();
   const isAtWork = record.state === "running" && goesOn;
+  const own = questions?.filter(({ step, round }) => step === record.step && round === record.round) ?? [];
+  const isWaiting = record.state === "waiting" && !isRunOver(run.state);
   const facts = [record.model, costs([record])].filter(Boolean).join(" · ");
   return (
     <Disclosure
@@ -169,49 +182,18 @@ function RecordDetails(props: {
         {canDecide && isAtWork && workflows && (
           <workflows.Activity run={run.id} step={record.step} round={record.round} />
         )}
-        {canDecide && record.state === "waiting" && !isRunOver(run.state) && (
-          <Decide run={run.id} record={record} />
-        )}
-      </div>
-    </Disclosure>
-  );
-}
-
-/** Lets a run go on after somebody has looked at it. */
-function Decide({ run: id, record }: { run: string; record: RunRecord }) {
-  const { workflows } = useProjects();
-  const t = useTexts();
-  const word = useFailureText();
-  const [note, setNote, forgetNote] = useKept(`note ${id} ${record.step} ${record.round}`, "");
-  const [sending, setSending] = useState(false);
-  const { failure, run } = useAction();
-  const decide = async (approved: boolean) => {
-    setSending(true);
-    if (await run(async () => workflows?.decide(id, record.step, record.round, approved, note))) forgetNote();
-    setSending(false);
-  };
-  return (
-    <div className="p-decision p-stack">
-      {failure && <Notice kind="danger" title={failure.code === "internal" ? failure.message : word(failure)} />}
-      <Field label={t("runs.note")} hint={t("runs.noteHint")}>
-        {(control) => (
-          <Textarea
-            {...control}
-            rows={3}
-            maxLength={20000}
-            value={note}
-            onChange={({ target }) => setNote(target.value)}
+        {canDecide && isWaiting && workflows && (
+          <Decide
+            name={`${run.id} ${record.step} ${record.round}`}
+            onDecide={(approved, note) => workflows.decide(run.id, record.step, record.round, approved, note)}
           />
         )}
-      </Field>
-      <div className="p-row">
-        <Button small variant="primary" disabled={sending} onClick={() => void decide(true)}>
-          {t("runs.approve")}
-        </Button>
-        <Button small disabled={sending || note.trim() === ""} onClick={() => void decide(false)}>
-          {t("runs.giveBack")}
-        </Button>
+        {own.map((question) => (
+          <RunQuestionForm key={question.id} question={question} onAnswered={onAnswered} />
+        ))}
+        {/* The question comes a moment after the step, and goes before the runner has read the answer. */}
+        {questions && isWaiting && own.length === 0 && <p className="p-muted">{t("questions.underWay")}</p>}
       </div>
-    </div>
+    </Disclosure>
   );
 }

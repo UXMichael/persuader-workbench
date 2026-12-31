@@ -5,7 +5,7 @@ import { useProjects } from "./context.tsx";
 import { useLoaded, type Loaded } from "./hooks.ts";
 import type { Live } from "./live.ts";
 import { useNews } from "./news.ts";
-import type { Run, Workflow } from "./workflows.ts";
+import { isRunOver, type ProjectWorkflows, type Run, type RunQuestion, type Workflow } from "./workflows.ts";
 
 export interface BoardOfProject {
   project: Named;
@@ -193,10 +193,16 @@ export interface WorkflowOfProject {
   workflow: Workflow;
   /** Whether the user may change and run it. */
   work: boolean;
+  /** Whether the user leads the project and may stop the runs of others. */
+  manage: boolean;
+  /** Everything of its project. */
+  all: ProjectWorkflows;
 }
 
 /** Every project is asked for its workflows, so not at each change on a board. */
 const PAUSE_WORKFLOWS = 15_000;
+/** Every workflow is asked for its runs. */
+const PAUSE_RUNS = 5_000;
 
 /** Something that was deleted meanwhile, or that an older server does not have, is left out. */
 async function orNone<T>(load: Promise<T[]>): Promise<T[]> {
@@ -213,11 +219,13 @@ export function useWorkflows(): Loaded<WorkflowOfProject[]> {
   const { api } = useProjects();
   const load = useCallback(async () => {
     const projects = (await api.listProjects()).sort((one, other) => one.name.localeCompare(other.name));
-    const found = await inTurns(projects, ({ id, name }) =>
+    const found = await inTurns(projects, ({ id, name, manage }) =>
       orNone(
         api
           .getWorkflows(id)
-          .then(({ workflows, work }) => workflows.map((workflow) => ({ project: { id, name }, workflow, work }))),
+          .then((all) =>
+            all.workflows.map((workflow) => ({ project: { id, name }, workflow, work: all.work, manage, all })),
+          ),
       ),
     );
     return found.flat();
@@ -243,6 +251,16 @@ export function useLastRuns(workflows: WorkflowOfProject[], ended: number): Load
     known.current = ended;
     reload();
   }, [ended, reload]);
-  useNews(reload, REFRESH, REFRESH);
+  // Whoever watches a run on a runner wants to see it move.
+  const moves = loaded.value?.some(({ runner, state }) => runner && !isRunOver(state)) ?? false;
+  useNews(reload, moves ? undefined : REFRESH, moves ? PAUSE_RUNS : REFRESH);
+  return loaded;
+}
+
+/** What runs on runners ask the user, the oldest first; nothing is asked for without `active`. */
+export function useQuestions(active = true): Loaded<RunQuestion[]> {
+  const { api } = useProjects();
+  const loaded = useLoaded(useCallback(async () => (active ? orNone(api.listQuestions()) : []), [api, active]));
+  useNews(loaded.reload);
   return loaded;
 }

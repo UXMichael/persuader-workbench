@@ -15,8 +15,17 @@ export interface LocalRun extends OpenRun {
   asks?: readonly string[];
 }
 
+/** How a run is stopped. Each takes its id. */
+export interface RunControl {
+  pause: (run: string) => Promise<void>;
+  /** Goes on where it stopped; a step that failed starts again. */
+  resume: (run: string) => Promise<void>;
+  /** Ends it for good. */
+  cancel: (run: string) => Promise<void>;
+}
+
 /** What an application adds that runs agents. Without it the pages draw workflows and show the runs of others. */
-export interface WorkflowTool {
+export interface WorkflowTool extends RunControl {
   /** A field for a model from the library of the user, null for the usual one. */
   ModelField: ComponentType<{
     id: string;
@@ -28,11 +37,6 @@ export interface WorkflowTool {
   StartForm: ComponentType<{ workflow: OpenWorkflow; onStarted: (run: string) => void }>;
   /** Tells the runs of a workflow, or with null of all, on this computer now and after each change; returns how to stop. */
   watchRuns: (workflow: string | null, onRuns: (runs: LocalRun[]) => void) => () => void;
-  pause: (run: string) => Promise<void>;
-  /** Goes on where it stopped; a step that failed starts again. */
-  resume: (run: string) => Promise<void>;
-  /** Ends it for good. */
-  cancel: (run: string) => Promise<void>;
   /** Answers an approval; `step` and `round` are those of its record. */
   decide: (run: string, step: string, round: number, approved: boolean, note: string) => Promise<void>;
   /** Questions of the agent that works at a step, and what it does at the moment. */

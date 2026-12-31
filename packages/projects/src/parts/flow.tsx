@@ -6,16 +6,18 @@ import {
   type FlowLine as ChartLine,
   type FlowStep as ChartStep,
 } from "@uxmichael/glut";
-import { useCallback, useEffect, useState } from "react";
-import { useProjects, type LocalRun } from "../context.tsx";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useProjects, type LocalRun, type RunControl } from "../context.tsx";
 import { STEP_MARKS } from "../kinds.tsx";
 import { useTexts, type Translate } from "../texts.ts";
 import {
+  isRunOver,
   START,
   type Definition,
   type FlowLine,
   type FlowStep,
   type Problem,
+  type Run,
   type RunRecord,
   type RunState,
   type Workflow,
@@ -110,6 +112,57 @@ export function RunBadge({ state, ...props }: { state: RunState } & Omit<BadgePr
       {t(`runs.state.${state}`)}
     </Badge>
   );
+}
+
+/** What a run does at the moment: an open question counts most, then what a runner has not done yet. */
+export function RunStateBadge({ run, asks }: { run: Pick<Run, "state" | "runner">; asks: boolean }) {
+  const t = useTexts();
+  const { state, runner } = run;
+  if (runner && !isRunOver(state)) {
+    if (runner.wanted === "cancel") return <Badge state="paused">{t("runs.runner.cancelling")}</Badge>;
+    if (runner.wanted === "pause" && state === "running") return <Badge state="paused">{t("runs.runner.pausing")}</Badge>;
+  }
+  if (asks && state === "running") return <AsksBadge />;
+  if (runner && state === "running" && !runner.claimed) return <Badge state="started">{t("runs.runner.queued")}</Badge>;
+  return <RunBadge state={state} />;
+}
+
+const PROBLEMS = ["lost", "rights", "cost", "unanswered"] as const;
+
+/** Why a run on a runner does not go on, "" without a reason. */
+export function useRunnerProblem() {
+  const t = useTexts();
+  return ({ state, runner }: Pick<Run, "state" | "runner">) => {
+    if (!runner?.problem || isRunOver(state)) return "";
+    const known = PROBLEMS.find((word) => word === runner.problem);
+    return known ? t(`runs.runner.problem.${known}`) : runner.problem;
+  };
+}
+
+/**
+ * What the user may do with a run on a runner; undefined for others. Only whoever has started it may let it go on,
+ * because it works with their rights; `manage` is whether they lead the project and may stop it.
+ */
+export function useRunnerControl(onDone: () => void) {
+  const { api, me } = useProjects();
+  const all = useMemo<RunControl>(() => {
+    const act = (action: "pause" | "resume" | "cancel") => async (id: string) => {
+      // It may have changed in the meantime, so the page is loaded again after a failure, too.
+      await api.controlRun(id, action).finally(onDone);
+    };
+    return { pause: act("pause"), resume: act("resume"), cancel: act("cancel") };
+  }, [api, onDone]);
+  return ({ runner, state, user_id }: Run, manage: boolean): Partial<RunControl> | undefined => {
+    if (!runner || isRunOver(state) || runner.wanted === "cancel") return undefined;
+    const isOwn = user_id === me.id;
+    if (!isOwn && !manage) return undefined;
+    const isTold = runner.wanted === "pause";
+    return {
+      cancel: all.cancel,
+      pause: isTold ? undefined : all.pause,
+      resume: isOwn ? all.resume : undefined,
+    };
+  };
 }
 
 /** The agent of a step waits for an answer of the user. */

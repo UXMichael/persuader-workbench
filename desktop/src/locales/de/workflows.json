@@ -32,15 +32,6 @@
   "changesProject_one": "{{agents}} darf „{{project}}“ auf dem Server ändern",
   "changesProject_other": "{{agents}} dürfen „{{project}}“ auf dem Server ändern",
   "changesProjectHint": "Das betrifft Boards, Workitems und Meilensteine. Vor jeder Änderung wirst du gefragt, außer deine Freigaberegeln erlauben sie.",
-  "proposal": {
-    "board": "Board „{{name}}“ anlegen",
-    "items_one": "{{count}} Workitem auf „{{board}}“ anlegen",
-    "items_other": "{{count}} Workitems auf „{{board}}“ anlegen",
-    "milestones_one": "{{count}} Meilenstein anlegen",
-    "milestones_other": "{{count}} Meilensteine anlegen",
-    "list": "Was angelegt wird",
-    "noDue": "Ohne Termin"
-  },
   "did": "Bisher",
   "write": {
     "label": "Dem Agenten schreiben",

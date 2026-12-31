@@ -3,14 +3,18 @@ import { cleanup, render, screen, waitFor, within } from "@testing-library/react
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test } from "vitest";
 import type { LocalRun } from "./context.tsx";
+import { forgetKept } from "./hooks.ts";
 import { RunsPage } from "./pages/RunsPage.tsx";
 import { RunList } from "./parts/RunList.tsx";
 import * as stories from "./Runs.stories.tsx";
 import { Demo, type Routes } from "./testing.tsx";
-import { fakeTool, RUN, WORKFLOW_ROUTES, WORKFLOWS } from "./testing.workflows.tsx";
+import { fakeTool, PERMISSION, RUN, RUNNER_ROUTES, SERVER_RUN, WORKFLOW_ROUTES, WORKFLOWS } from "./testing.workflows.tsx";
 
 const user = userEvent.setup();
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  forgetKept();
+});
 const list = async (name: string) => within(await screen.findByRole("list", { name }));
 
 function open(routes: Routes = {}, runs: LocalRun[] = []) {
@@ -85,4 +89,113 @@ test("a run that cannot be stopped says why", async () => {
   render(<RunList label="Open" tool={tool} runs={[{ run: { ...RUN, state: "running" }, name: "Build a feature" }]} />);
   await user.click(screen.getByRole("button", { name: /^Pause/ }));
   expect(await screen.findByText("the run is over")).toBeTruthy();
+});
+
+// Runs on a runner
+
+function openWithRunner(options: { routes?: Routes; browser?: boolean; path?: string } = {}) {
+  const posted: [string, unknown][] = [];
+  const note = (path: string) => ({
+    [`POST /api/v1/${path}`]: (body: unknown) => {
+      posted.push([path, body]);
+      return { body: { id: "s9" } };
+    },
+  });
+  const posts = ["workflows/w3/runs", "questions/q1/answer", "questions/q2/answer", "runs/s1/pause", "runs/s4/resume"];
+  render(
+    <Demo
+      path={options.path ?? "/"}
+      routes={{ ...WORKFLOW_ROUTES, ...RUNNER_ROUTES, ...Object.assign({}, ...posts.map(note)), ...options.routes }}
+      workflows={options.browser ? undefined : fakeTool()}
+    >
+      {options.path ? undefined : <RunsPage />}
+    </Demo>,
+  );
+  return posted;
+}
+/** Approvals take no answer in their first moment. */
+const press = async (button: HTMLElement) => {
+  await waitFor(() => expect(button).toHaveProperty("disabled", false));
+  await user.click(button);
+};
+
+test("the user chooses where a workflow runs, and what they have written stays", async () => {
+  const posted = openWithRunner();
+  await user.click((await list("Start a workflow")).getByRole("button", { name: /^Start: Plan the project/ }));
+  expect(await screen.findByRole("button", { name: "Go" })).toBeTruthy();
+  await user.click(screen.getByRole("button", { name: "On the server" }));
+  expect(screen.queryByRole("button", { name: "Go" })).toBeNull();
+  expect(screen.getByText("Project planner may change “Online applications”")).toBeTruthy();
+  expect(screen.getByText("Ready: office")).toBeTruthy();
+  await user.type(screen.getByLabelText("What is it about?"), "Forms");
+  await user.click(screen.getByRole("button", { name: "On this computer" }));
+  await user.click(screen.getByRole("button", { name: "On the server" }));
+  await user.click(screen.getByRole("button", { name: "Start" }));
+  await waitFor(() => expect(posted).toEqual([["workflows/w3/runs", { version: 1, task: "Forms" }]]));
+});
+
+test("agents that edit files are named before a start on the server", async () => {
+  openWithRunner({ browser: true });
+  await user.click((await list("Start a workflow")).getByRole("button", { name: /^Start: Build a feature/ }));
+  expect(await screen.findByText(/^Developer should edit files/)).toBeTruthy();
+  expect(screen.getByText("MCP servers: issues")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "On this computer" })).toBeNull();
+});
+
+test("questions of runners show all that an agent wants and are answered here", async () => {
+  const posted = openWithRunner();
+  const questions = await list("Waits for you");
+  expect(questions.getByText("Create 2 work items on “Application form”")).toBeTruthy();
+  expect(questions.getByText("Applicants go on later.")).toBeTruthy();
+  await press(questions.getByRole("button", { name: "Allow" }));
+  await waitFor(() => expect(posted).toEqual([["questions/q1/answer", { option: "allow_once" }]]));
+  await user.type(questions.getByLabelText("Note"), "Too large");
+  await user.click(questions.getByRole("button", { name: "Send back" }));
+  await waitFor(() => expect(posted[1]).toEqual(["questions/q2/answer", { approved: false, note: "Too large" }]));
+});
+
+test("a question that is not about the project is shown as it is", async () => {
+  const question = { ...PERMISSION, question: { ...PERMISSION.question, title: "Tool call: tickets/close\u202e", input: { id: 7 } } };
+  openWithRunner({ routes: { "GET /api/v1/questions": () => ({ body: [question] }) } });
+  expect(await screen.findByText("May the agent run “tickets/close\\u202e”?")).toBeTruthy();
+  expect(screen.getByLabelText("Details").textContent).toContain('"id": 7');
+});
+
+test("runs on the server say what they wait for, and only what is possible is offered", async () => {
+  const posted = openWithRunner();
+  const runs = await list("On the server");
+  expect(await runs.findAllByRole("listitem")).toHaveLength(4);
+  expect(runs.getByText("Waits for a runner")).toBeTruthy();
+  expect(await runs.findByText("Asks you")).toBeTruthy();
+  expect(runs.getByText("The run has reached the cost limit of the runner.")).toBeTruthy();
+  await user.click(runs.getByRole("button", { name: /^Continue/ }));
+  await waitFor(() => expect(posted).toEqual([["runs/s4/resume", undefined]]));
+});
+
+test("who leads the project stops the run of somebody else, but does not continue it", async () => {
+  const others = [
+    { ...RUN, records: undefined, user_id: "2", state: "running", runner: SERVER_RUN.runner },
+    { ...RUN, records: undefined, id: "r2", user_id: "2", state: "paused", runner: SERVER_RUN.runner },
+  ];
+  openWithRunner({ routes: { "GET /api/v1/workflows/w1/runs": () => ({ body: others }), "GET /api/v1/workflows/w3/runs": () => ({ body: [] }) } });
+  const runs = await list("On the server");
+  expect(await runs.findAllByRole("button", { name: /^End/ })).toHaveLength(2);
+  expect(runs.getAllByRole("button", { name: /^Pause/ })).toHaveLength(1);
+  expect(runs.queryByRole("button", { name: /^Continue/ })).toBeNull();
+});
+
+test("the page of a run on the server asks at its step", async () => {
+  const posted = openWithRunner({ path: "/workflows/w3/runs/s1", browser: true });
+  await press(await screen.findByRole("button", { name: "Reject" }));
+  await waitFor(() => expect(posted).toEqual([["questions/q1/answer", { option: "reject_once" }]]));
+  await user.click(screen.getByRole("button", { name: "Pause" }));
+  await waitFor(() => expect(posted[1]).toEqual(["runs/s1/pause", undefined]));
+});
+
+test("a server without runners is not worse than before", async () => {
+  open({ "GET /api/v1/questions": () => ({ status: 404, body: { error: "not_found" } }) });
+  await list("Start a workflow");
+  await waitFor(() => expect(screen.queryByText("Loading …")).toBeNull());
+  expect(screen.queryByText("On the server")).toBeNull();
+  expect(screen.queryByText("Waits for you")).toBeNull();
 });

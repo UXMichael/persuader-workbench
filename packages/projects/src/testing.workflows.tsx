@@ -1,7 +1,7 @@
 // A made-up workflow with its agents and a run, for the stories and tests.
 import { Button, Checkbox, Select } from "@uxmichael/glut";
 import type { LocalRun, WorkflowTool } from "./context.tsx";
-import type { Definition, OpenRun, OpenWorkflow, ProjectWorkflows, WorkflowAgent } from "./workflows.ts";
+import type { Definition, OpenRun, OpenWorkflow, ProjectWorkflows, RunnerState, RunQuestion, WorkflowAgent } from "./workflows.ts";
 
 const DATE = "2026-12-29T10:00:00Z";
 const project = { id: "x1", name: "Online applications" };
@@ -101,6 +101,95 @@ export const RUN: OpenRun = {
     { ...done, step: "fine", round: 2, name: "All fine?", ways: ["l7"], result: "OK" },
     { step: "release", round: 1, name: "Release", state: "waiting", message: "Shall this go live?", started_at: at + 300 },
   ],
+};
+
+// On a runner
+
+const planner: Definition = {
+  ...DEFINITION,
+  steps: [
+    { id: "plan", kind: "agent", name: "Stories", x: 200, y: 140, agent: "a5", task: "Create the stories for {{input}}", retry: false },
+    { id: "check", kind: "approval", name: "Check", x: 520, y: 140, task: "Do the stories fit?" },
+  ],
+  lines: [
+    { id: "l1", from: "start", to: "plan" },
+    { id: "l2", from: "plan", to: "check" },
+  ],
+};
+const PLANNER: OpenWorkflow = { ...WORKFLOW, id: "w3", name: "Plan the project", description: "", definition: planner, version: 1 };
+const { project: ___, work: ____, ...SAVED_PLANNER } = PLANNER;
+const RUNNER: RunnerState = { name: "office", claimed: true, wanted: "run", problem: "" };
+export const SERVER_RUN: OpenRun = {
+  ...RUN,
+  id: "s1",
+  workflow_id: "w3",
+  workflow_version: 1,
+  user_id: "1",
+  state: "running",
+  task: "Residents apply online.",
+  records: [{ step: "plan", round: 1, name: "Stories", state: "running", started_at: at }],
+  runner: RUNNER,
+};
+const { records: _____, ...LISTED } = SERVER_RUN;
+const asked = {
+  run_id: "s1",
+  workflow_id: "w3",
+  workflow: "Plan the project",
+  project_id: "x1",
+  project: project.name,
+  round: 1,
+  asked_at: DATE,
+};
+export const PERMISSION: RunQuestion = {
+  ...asked,
+  id: "q1",
+  step: "plan",
+  kind: "permission",
+  question: {
+    title: "Tool call: project/create_items",
+    input: {
+      board: "Application form",
+      items: [
+        { title: "Save a draft", description: "Applicants go on later.", priority: "must", milestone: "Beta" },
+        { title: "Upload a certificate", kind: "task", lane: "ready" },
+      ],
+    },
+    options: [
+      { optionId: "allow_once", name: "Allow", kind: "allow_once" },
+      { optionId: "reject_once", name: "Reject", kind: "reject_once" },
+    ],
+  },
+};
+export const APPROVAL: RunQuestion = {
+  ...asked,
+  id: "q2",
+  run_id: "s2",
+  step: "check",
+  kind: "approval",
+  question: { name: "Check", message: "Do the **stories** fit?" },
+};
+/** A server with a runner for the project. */
+export const RUNNER_ROUTES = {
+  "GET /api/v1/projects/x1/workflows": () => ({
+    body: {
+      ...WORKFLOWS,
+      runners: [{ id: "n1", name: "office", online: true }],
+      agents: [...AGENTS, agent("a5", "Project planner", "Creates stories", { mode: "ask", project: "write" })],
+      workflows: [...WORKFLOWS.workflows, SAVED_PLANNER],
+    },
+  }),
+  "GET /api/v1/workflows/w3": () => ({ body: PLANNER }),
+  "GET /api/v1/workflows/w3/versions/1": () => ({ body: planner }),
+  "GET /api/v1/workflows/w3/runs": () => ({
+    body: [
+      LISTED,
+      { ...LISTED, id: "s2", state: "waiting" },
+      { ...LISTED, id: "s3", task: "", runner: { ...RUNNER, name: null, claimed: false } },
+      { ...LISTED, id: "s4", state: "failed", runner: { ...RUNNER, claimed: false, problem: "cost" } },
+    ],
+  }),
+  "GET /api/v1/runs/s1": () => ({ body: SERVER_RUN }),
+  "GET /api/v1/questions": () => ({ body: [PERMISSION, APPROVAL] }),
 };
 
 /** What the workbench adds, with runs that do not change. */

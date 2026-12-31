@@ -8,6 +8,8 @@ import type {
   OpenWorkflow,
   ProjectWorkflows,
   Run,
+  RunAnswer,
+  RunQuestion,
   WorkflowVersion,
 } from "./workflows.ts";
 
@@ -508,6 +510,16 @@ export function createApi(call: Call) {
     listRuns: (workflow: string) => call<Run[]>("GET", `${v1}/workflows/${workflow}/runs`),
     getRun: (id: string) => call<OpenRun>("GET", `${v1}/runs/${id}`),
     deleteRun: (id: string) => call<null>("DELETE", `${v1}/runs/${id}`),
+
+    // On a runner; servers before version 0.25 have none.
+    /** `version` is the one that the user has seen. */
+    startRun: (workflow: string, version: number, task: string) =>
+      call<{ id: string }>("POST", `${v1}/workflows/${workflow}/runs`, { version, task }),
+    controlRun: (id: string, action: "pause" | "resume" | "cancel") =>
+      call<null>("POST", `${v1}/runs/${id}/${action}`),
+    /** What waits for an answer of the user, in all projects. */
+    listQuestions: () => call<RunQuestion[]>("GET", `${v1}/questions`),
+    answerQuestion: (id: string, answer: RunAnswer) => call<null>("POST", `${v1}/questions/${id}/answer`, answer),
   };
 }
 export type Api = ReturnType<typeof createApi>;
