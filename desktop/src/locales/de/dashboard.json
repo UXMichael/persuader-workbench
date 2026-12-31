@@ -1,6 +1,7 @@
 {
-  "title": "persuader Workbench",
-  "icons": "Seiten des Dashboards",
+  "title": "Dashboard",
+  "pages": "Seiten des Dashboards",
+  "back": "Zurück zum Dashboard",
   "page": {
     "todo": "ToDo",
     "team": "My Team"
@@ -9,11 +10,16 @@
     "portfolios": "Portfolios",
     "projects": "Projekte"
   },
+  "hint": {
+    "todo": "Dir zugewiesene Workitems",
+    "team": "Boards deiner Teams",
+    "portfolios": "Bündeln Programme und Projekte",
+    "projects": "Mit ihren Teams und Boards"
+  },
   "open_one": "{{count}} offen",
   "open_other": "{{count}} offen",
   "boards_one": "{{count}} Board",
   "boards_other": "{{count}} Boards",
-  "connection": "Verbindung",
   "noServer": "Du bist an keinem persuader-server angemeldet.",
   "noServerHint": "Dort liegen deine Workitems und die Boards deiner Teams.",
   "connect": "Mit einem Server verbinden"

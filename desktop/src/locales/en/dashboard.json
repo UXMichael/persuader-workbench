@@ -1,6 +1,7 @@
 {
-  "title": "persuader Workbench",
-  "icons": "Pages of the dashboard",
+  "title": "Dashboard",
+  "pages": "Pages of the dashboard",
+  "back": "Back to the dashboard",
   "page": {
     "todo": "ToDo",
     "team": "My Team"
@@ -9,11 +10,16 @@
     "portfolios": "Portfolios",
     "projects": "Projects"
   },
+  "hint": {
+    "todo": "Work items assigned to you",
+    "team": "Boards of your teams",
+    "portfolios": "Groups of programmes and projects",
+    "projects": "With their teams and boards"
+  },
   "open_one": "{{count}} open",
   "open_other": "{{count}} open",
   "boards_one": "{{count}} board",
   "boards_other": "{{count}} boards",
-  "connection": "Connection",
   "noServer": "You are not signed in to a persuader-server.",
   "noServerHint": "Your work items and the boards of your teams are kept there.",
   "connect": "Connect to a server"

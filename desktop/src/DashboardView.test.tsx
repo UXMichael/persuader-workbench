@@ -75,20 +75,19 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-test("the icons count the user's work, and ToDo leads to a work item on its board", async () => {
+test("the cards count the user's work, and ToDo leads to a work item on its board", async () => {
   render(<App />);
   await click("Dashboard");
-  expect((await screen.findByText("1 open")).closest("button")!.textContent).toContain("ToDo");
-  expect((await screen.findByText("1 board")).closest("button")!.textContent).toContain("My Team");
+  expect((await screen.findByText("1 open")).closest("li")!.textContent).toContain("ToDo");
+  expect((await screen.findByText("1 board")).closest("li")!.textContent).toContain("My Team");
   await click(/^ToDo/);
-  const window = within(screen.getByRole("region", { name: "ToDo" }));
-  await user.click(await window.findByRole("button", { name: "Upload a file" }));
-  expect(window.queryByText("Not mine")).toBeNull();
+  await user.click(await screen.findByRole("button", { name: "Upload a file" }));
   // The page "Projects" shows the board with the item.
   expect(await screen.findByRole("dialog", { name: "Upload a file" })).toBeTruthy();
   await click("Dashboard");
-  expect(await screen.findByRole("region", { name: "ToDo" })).toBeTruthy();
-  await click("Close");
+  const table = within(await screen.findByRole("table", { name: "ToDo" }));
+  expect(table.queryByText("Not mine")).toBeNull();
+  await click("Back to the dashboard");
   expect(await screen.findByRole("button", { name: /^My Team/ })).toBeTruthy();
 });
 
@@ -136,6 +135,6 @@ test("the dashboard is in the language of the app", async () => {
   expect(await screen.findByText("1 offen")).toBeTruthy();
   await click(/^ToDo/);
   await screen.findByRole("table", { name: "ToDo" });
-  await click("Schließen");
+  await click("Zurück zum Dashboard");
   expect(await screen.findByRole("button", { name: /^ToDo/ })).toBeTruthy();
 });

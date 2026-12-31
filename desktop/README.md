@@ -153,9 +153,9 @@ missing is in [the plan](../docs/gui-implementation-plan.md).
     notification area brings the window back or quits, and the system tells when a run needs you or is over. On Linux the
     window is minimized instead. Quitting pauses the run; "Continue" starts interrupted and failed steps again. The server need not be reachable meanwhile.
   - On request the whole run gets a worktree, which you merge or delete like that of a task.
-- "Dashboard" looks like an early desktop. Its icon "ToDo" opens all work items of the persuader-server that are assigned
-  to you, "My Team" the boards on which your teams work; a click leads to the board on the page "Projects".
-  The icons "Portfolios" and "Projects" open these pages, which have no entry of their own in the top bar. The
+- "Dashboard" shows cards. "ToDo" opens all work items of the persuader-server that are assigned to you, "My Team" the
+  boards on which your teams work, and both say how many there are; a click leads to the board on the page "Projects".
+  The cards "Portfolios" and "Projects" open these pages, which have no entry of their own in the top bar. The
   server's own interface has no dashboard.
 - "Usage" sums up tokens and costs of app and terminal by day or month, by model and by workspace. The
   numbers come from the log in `~/.persuader/usage/`.

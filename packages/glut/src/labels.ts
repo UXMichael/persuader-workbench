@@ -10,7 +10,6 @@ import type { SidePanelLabels } from "./components/SidePanel.tsx";
 import type { ThinkingLabels } from "./components/Thinking.tsx";
 import type { TodoListLabels } from "./components/TodoList.tsx";
 import type { TypeaheadLabels } from "./components/Typeahead.tsx";
-import type { WorkbenchWindowLabels } from "./components/Workbench.tsx";
 
 /** The texts that components bring themselves, by component. */
 export interface Labels {
@@ -25,7 +24,6 @@ export interface Labels {
   thinking: ThinkingLabels;
   todoList: TodoListLabels;
   typeahead: TypeaheadLabels;
-  workbenchWindow: WorkbenchWindowLabels;
 }
 
 /** What is left out stays English. */
