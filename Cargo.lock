@@ -3572,6 +3572,16 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9b4f627cb1b25917193a259e49bdad08f671f8d9708acfd5fe0a8c1455d87220"
 
 [[package]]
+name = "persuader-agent"
+version = "0.1.0"
+source = "git+https://github.com/UXMichael/persuader-server?rev=01be7e1cd2b7b7be22ef1278f0b0be9e63d4bb9f#01be7e1cd2b7b7be22ef1278f0b0be9e63d4bb9f"
+dependencies = [
+ "serde",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
 name = "persuader-boards"
 version = "0.1.0"
 dependencies = [
@@ -3585,7 +3595,7 @@ dependencies = [
 [[package]]
 name = "persuader-client"
 version = "0.5.0"
-source = "git+https://github.com/UXMichael/persuader-server?rev=67f55eafad4924922e332b569a55746d459dbd7b#67f55eafad4924922e332b569a55746d459dbd7b"
+source = "git+https://github.com/UXMichael/persuader-server?rev=01be7e1cd2b7b7be22ef1278f0b0be9e63d4bb9f#01be7e1cd2b7b7be22ef1278f0b0be9e63d4bb9f"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
@@ -3617,20 +3627,19 @@ dependencies = [
 
 [[package]]
 name = "persuader-desktop"
-version = "0.38.0"
+version = "0.38.1"
 dependencies = [
- "adk-graph",
  "anyhow",
- "axum",
  "base64 0.22.1",
  "chrono",
- "image",
  "liter-llm",
+ "persuader-agent",
  "persuader-boards",
  "persuader-client",
  "persuader-config",
  "persuader-extensions",
  "persuader-models",
+ "persuader-runs",
  "persuader-workflows",
  "portable-pty",
  "rmcp",
@@ -3675,7 +3684,7 @@ dependencies = [
 [[package]]
 name = "persuader-package"
 version = "0.1.0"
-source = "git+https://github.com/UXMichael/persuader-server?rev=67f55eafad4924922e332b569a55746d459dbd7b#67f55eafad4924922e332b569a55746d459dbd7b"
+source = "git+https://github.com/UXMichael/persuader-server?rev=01be7e1cd2b7b7be22ef1278f0b0be9e63d4bb9f#01be7e1cd2b7b7be22ef1278f0b0be9e63d4bb9f"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
@@ -3683,9 +3692,31 @@ dependencies = [
 ]
 
 [[package]]
+name = "persuader-runs"
+version = "0.1.0"
+source = "git+https://github.com/UXMichael/persuader-server?rev=01be7e1cd2b7b7be22ef1278f0b0be9e63d4bb9f#01be7e1cd2b7b7be22ef1278f0b0be9e63d4bb9f"
+dependencies = [
+ "adk-graph",
+ "anyhow",
+ "axum",
+ "base64 0.22.1",
+ "chrono",
+ "image",
+ "persuader-agent",
+ "persuader-client",
+ "persuader-workflows",
+ "rmcp",
+ "serde",
+ "serde_json",
+ "tokio",
+ "url",
+ "uuid",
+]
+
+[[package]]
 name = "persuader-workflows"
 version = "0.2.0"
-source = "git+https://github.com/UXMichael/persuader-server?rev=67f55eafad4924922e332b569a55746d459dbd7b#67f55eafad4924922e332b569a55746d459dbd7b"
+source = "git+https://github.com/UXMichael/persuader-server?rev=01be7e1cd2b7b7be22ef1278f0b0be9e63d4bb9f#01be7e1cd2b7b7be22ef1278f0b0be9e63d4bb9f"
 dependencies = [
  "serde",
  "uuid",

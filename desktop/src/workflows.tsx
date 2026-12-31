@@ -1,5 +1,5 @@
 // Workflows of agents on this computer: what the pages of a server (packages/projects) need to start and show runs.
-// The Rust side goes through the workflows (src-tauri/src/workflows); here are its news and the questions to the user.
+// The Rust side goes through the workflows (src-tauri/src/workflows.rs); here are its news and the questions to the user.
 import { Badge, Button, Checkbox, CodeBlock, Disclosure, Field, Message, Notice, Select, Textarea } from "@uxmichael/glut";
 import {
   isRunOver,

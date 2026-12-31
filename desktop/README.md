@@ -135,13 +135,13 @@ missing is in [the plan](../docs/gui-implementation-plan.md).
   this program is its MCP server for the boards (`src-tauri/src/mcp.rs`), see [docs/claude-desktop.md](../docs/claude-desktop.md).
 - The page of a project on the server has its workflows of agents. Everybody who works in the project draws them: steps for
   agents, decisions, approvals and other workflows, and the lines between them. "Start" runs one on this computer
-  (`src/workflows.tsx`, `src-tauri/src/workflows/`), in a workspace with its config and your approval rules:
+  (`src/workflows.tsx`, `src-tauri/src/workflows.rs`, crate `persuader-runs` of persuader-server), in a workspace with its config and your approval rules:
   - Each step is an agent of its own, which gets the role, the task and the results of the steps before it as its first message.
   - You can write to an agent while it works. It reads that after its answer, and answers again; "Interrupt" ends the
     answer and hands it over at once. persuader forgets an interrupted answer, so the agent gets its task again and a list
     of what it did. Your messages count until the step is done, also after a pause or a failure.
   - An agent can get access to the project: it reads boards, work items and milestones, or also creates and changes them,
-    after asking you (`src-tauri/src/workflows/tools.rs`). It cannot delete, and only you move an item to Done. "Project
+    after asking you (`tools.rs` of `persuader-runs`). It cannot delete, and only you move an item to Done. "Project
     planner" is a workflow to begin with: one agent proposes milestones and stories, you approve, another creates them.
   - The folder needs no Git. With Git, a run can work in a worktree of its own.
   - MCP servers of a workflow run only after you have allowed exactly their definition. It names environment variables,

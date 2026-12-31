@@ -60,10 +60,10 @@ fn main() {
         .manage(persuader_client::LiveConnections::default())
         .manage(settings::Writing::default())
         .manage(terminal::Terminals::default())
-        .manage(workflows::Runs::default())
+        .manage(workflows::runs())
         .setup(|app| {
-            let runs = app.state::<workflows::Runs>().inner().clone();
-            tauri::async_runtime::spawn(runs.serve());
+            let runs = app.state::<persuader_runs::Runs>().inner().clone();
+            tauri::async_runtime::spawn(workflows::serve(runs));
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![

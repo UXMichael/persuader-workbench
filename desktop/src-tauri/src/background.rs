@@ -5,7 +5,7 @@
 //! On Linux not every desktop shows such icons, and nobody could reach a hidden window there. So the user is asked,
 //! and the window is only minimized.
 
-use crate::workflows::Runs;
+use persuader_runs::Runs;
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, State};
 use tauri_plugin_notification::NotificationExt;

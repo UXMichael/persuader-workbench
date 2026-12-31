@@ -8,8 +8,8 @@
 //! Nothing but the protocol may go to stdout.
 
 use crate::servers;
-use crate::workflows::tools::{self, Project, Send};
 use anyhow::{Context, Result, ensure};
+use persuader_runs::tools::{self, Project, Send};
 use rmcp::model::{
     CallToolRequestParams, CallToolResponse, ContentBlock, Implementation, ListToolsResult,
     PaginatedRequestParams, ServerCapabilities, ServerConfig, Tool, ToolAnnotations,
