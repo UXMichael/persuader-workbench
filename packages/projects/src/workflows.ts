@@ -125,6 +125,8 @@ export interface ProjectWorkflows {
 /** A program beside the server that runs workflows. */
 export interface Runner extends Named {
   online: boolean;
+  /** The Git repository it has for the project; "" without one, missing with an older server. */
+  repository?: string;
 }
 
 /** The agents that a run of a workflow uses, also in the workflows inside of it. */
@@ -200,6 +202,10 @@ export interface RunnerState {
   wanted: "run" | "pause" | "cancel";
   /** Why it does not go on: a word such as `lost`, or a text; "" without a reason. */
   problem: string;
+  /** Where the branch is; null or missing while the run has not changed any files. */
+  repository?: string | null;
+  /** The branch with the changes of the agents. */
+  branch?: string | null;
 }
 
 /** What an agent on a runner wants to do and may not without an answer. */

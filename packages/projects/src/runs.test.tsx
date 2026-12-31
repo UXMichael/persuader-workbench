@@ -8,7 +8,7 @@ import { RunsPage } from "./pages/RunsPage.tsx";
 import { RunList } from "./parts/RunList.tsx";
 import * as stories from "./Runs.stories.tsx";
 import { Demo, type Routes } from "./testing.tsx";
-import { fakeTool, PERMISSION, RUN, RUNNER_ROUTES, SERVER_RUN, WORKFLOW_ROUTES, WORKFLOWS } from "./testing.workflows.tsx";
+import { CHECKOUT_ROUTES, fakeTool, PERMISSION, RUN, RUNNER_ROUTES, SERVER_RUN, WORKFLOW_ROUTES, WORKFLOWS } from "./testing.workflows.tsx";
 
 const user = userEvent.setup();
 afterEach(() => {
@@ -140,6 +140,25 @@ test("agents that edit files are named before a start on the server", async () =
   expect(await screen.findByText(/^Developer should edit files/)).toBeTruthy();
   expect(screen.getByText("MCP servers: issues")).toBeTruthy();
   expect(screen.queryByRole("button", { name: "On this computer" })).toBeNull();
+});
+
+test("a runner with a repository offers its files, one without is named", async () => {
+  const runners = [
+    { id: "n1", name: "office", online: true, repository: "github.com/shop/app" },
+    { id: "n2", name: "cellar", online: false, repository: "" },
+  ];
+  openWithRunner({ browser: true, routes: { "GET /api/v1/projects/x1/workflows": () => ({ body: { ...WORKFLOWS, runners } }) } });
+  await user.click((await list("Start a workflow")).getByRole("button", { name: /^Start: Build a feature/ }));
+  expect(await screen.findByText("With the files of github.com/shop/app")).toBeTruthy();
+  expect(screen.getByText("Works without files: cellar")).toBeTruthy();
+  expect(screen.queryByText(/should edit files/)).toBeNull();
+});
+
+test("a run that has changed files shows its branch", async () => {
+  openWithRunner({ path: "/workflows/w1/runs/r1", browser: true, routes: CHECKOUT_ROUTES });
+  expect(await screen.findByText("persuader/build-a-feature-0a1b2c3d4e5f")).toBeTruthy();
+  expect(screen.getByText(/^In github.com\/shop\/app/)).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Copy name" })).toBeTruthy();
 });
 
 test("questions of runners show all that an agent wants and are answered here", async () => {

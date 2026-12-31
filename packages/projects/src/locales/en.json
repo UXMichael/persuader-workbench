@@ -715,6 +715,13 @@
     "deleteNote": "This deletes it for everybody in the project.",
     "gone": "This run does not exist any more.",
     "at": "Step: {{steps}}",
+    "branch": {
+      "title": "Branch with the changes",
+      "hint": "In {{repository}}. Review it before you merge it. The runner merges nothing.",
+      "copy": "Copy name",
+      "copied": "Copied",
+      "failed": "Cannot copy"
+    },
     "runner": {
       "queued": "Waits for a runner",
       "pausing": "Pausing",
@@ -770,6 +777,10 @@
     "noFiles_one": "{{agents}} should edit files, but has none there",
     "noFiles_other": "{{agents}} should edit files, but have none there",
     "noFilesHint": "Agents on the server work only with the project, without files and commands. For a workflow about code choose this computer.",
+    "someFiles": "Works without files: {{names}}",
+    "someFilesHint": "If this runner takes the run, the agents cannot edit files.",
+    "files": "With the files of {{names}}",
+    "filesHint": "What the agents change goes to a branch of its own, which you review. They do not run commands such as tests there.",
     "changes_one": "{{agents}} may change “{{project}}”",
     "changes_other": "{{agents}} may change “{{project}}”",
     "changesHint": "This is about boards, work items and milestones. You are asked before each change.",

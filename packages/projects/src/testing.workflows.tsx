@@ -192,6 +192,23 @@ export const RUNNER_ROUTES = {
   "GET /api/v1/questions": () => ({ body: [PERMISSION, APPROVAL] }),
 };
 
+const REPOSITORY = "github.com/shop/app";
+/** The runner has the files of the project, and a run has ended with a branch. */
+export const CHECKOUT_ROUTES = {
+  ...RUNNER_ROUTES,
+  "GET /api/v1/projects/x1/workflows": () => ({
+    body: { ...WORKFLOWS, runners: [{ id: "n1", name: "office", online: true, repository: REPOSITORY }] },
+  }),
+  "GET /api/v1/runs/r1": () => ({
+    body: {
+      ...RUN,
+      state: "done",
+      records: RUN.records.map((record) => ({ ...record, state: "done" as const })),
+      runner: { ...RUNNER, claimed: false, repository: REPOSITORY, branch: "persuader/build-a-feature-0a1b2c3d4e5f" },
+    },
+  }),
+};
+
 /** What the workbench adds, with runs that do not change. */
 export const fakeTool = (runs: LocalRun[] = [], calls: unknown[][] = []): WorkflowTool => {
   const note =
