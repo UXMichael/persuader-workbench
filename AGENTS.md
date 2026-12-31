@@ -43,13 +43,12 @@ desktop/              the app, see desktop/README.md
                       workflows.tsx (starts and shows runs of workflows of agents, which packages/projects draws),
                       proposals.tsx (what such an agent wants to create in its project, in the question to the user),
                       settings.tsx (the app's own settings), i18n.ts + locales/, testing.ts (stand-in for tests)
-  src-tauri/src/      agent.rs (runs a `persuader --acp` per task, ACP client), config.rs (config files), llm.rs
+  src-tauri/src/      agent.rs (the agent of each task, commands of the window), config.rs (config files), llm.rs
                       (providers and model lists of liter-llm), library.rs (`models.json`), settings.rs
-                      (`gui.json`), worktrees.rs, terminal.rs (a shell per task), review.rs (words the comments),
+                      (`gui.json`), worktrees.rs (commands), terminal.rs (a shell per task), review.rs (words the comments),
                       background.rs (hides the window while workflows run, icon in the notification area),
                       boards.rs, extensions.rs, usage.rs, servers.rs (sign-in and requests to persuader-servers),
-                      workflows/ (runs workflows of agents: engine.rs along the lines with adk-graph, steps.rs a `persuader --acp` per
-                      step, tools.rs the boards of the project for an agent, pictures.rs attachments it can look at, places.rs worktrees, run.rs a run and its file), topics.rs (syncs knowledge with them)
+                      workflows.rs (commands for runs of workflows, and what `persuader-runs` needs of the app), topics.rs (syncs knowledge with them)
 packages/glut/        `@uxmichael/glut`: React components of the design system Glut with Storybook, also for other
                       applications, see packages/glut/README.md
 packages/projects/    `@uxmichael/persuader-projects`: the pages of a persuader-server for portfolios, programmes,
@@ -91,9 +90,12 @@ pnpm storybook                      # all components; pnpm build-storybook for a
 - Two ways to persuader only: config files, models, boards and extensions through its crates, everything else
   through `persuader --acp` (JSON-RPC on stdio), never around it. What ACP lacks becomes an extension method
   `_persuader/...` in persuader.
-- persuader-server is reached only through its crate `persuader-client`, a Git dependency at a fixed commit. Its
-  tokens never reach the window: requests go through `request_server`.
-- `MIN_VERSION` in `desktop/src-tauri/src/agent.rs` is the oldest agent the app works with. Raise it when the
+- persuader-server is reached only through its crate `persuader-client`. Its tokens never reach the window: requests go
+  through `request_server`.
+- The process and protocol of the agent (`persuader-agent`), and all that runs workflows (`persuader-runs`: engine, steps,
+  tools for the project, Git worktrees, files of the runs) are crates of persuader-server, so that other programs can use
+  them, too. Change them there. All its crates are Git dependencies at the same fixed commit.
+- `MIN_VERSION` in the crate `persuader-agent` is the oldest agent the app works with. Raise it when the
   app needs something newer.
 - What the agent does stays in the shared config files and `models.json`. Only what the terminal has no use for
   goes into `gui.json` (`desktop/src-tauri/src/settings.rs`).
@@ -133,20 +135,19 @@ pnpm storybook                      # all components; pnpm build-storybook for a
   connection means "rejected".
 - Opening a folder runs nothing: a project config can name programs. The agent starts only when the user asks.
 - Model output is untrusted: no raw HTML, no images, links only in the browser. Do not loosen the CSP.
-- Removing a worktree (`worktrees.rs`) must never lose uncommitted work without the user's confirmation: it
+- Removing a worktree (`worktrees.rs` of `persuader-runs`) must never lose uncommitted work without the user's confirmation: it
   needs the token of the state the user has seen.
 - A workflow comes from others: it starts only by a click of the user, its MCP servers only after the user has allowed exactly
-  their definition (`check_allowed` in `workflows/mod.rs`), and nothing answers the questions of its agents but the user.
+  their definition (`check_allowed` in `persuader-runs`), and nothing answers the questions of its agents but the user.
 - A window that closes while a workflow runs is only hidden. There must always be a way back to it, so on Linux, where
   the icon may be missing, it is minimized instead.
-- An agent of a workflow reaches boards, work items and milestones only through `workflows/tools.rs`: an MCP server on
+- An agent of a workflow reaches boards, work items and milestones only through `tools.rs` of `persuader-runs`: an MCP server on
   127.0.0.1 for one step, with a token of its own, so persuader asks before each call. The token of the server never goes
   there. It has no tool to delete, and "Done" and "reached" stay with the user.
-- `persuader-desktop --mcp <server>` has the tools of `workflows/tools.rs` for all projects of the user. The other program
+- `persuader-desktop --mcp <server>` has the tools of `tools.rs` for all projects of the user. The other program
   asks before each call; the token stays in this one. Nothing but the protocol goes to its stdout.
 - Attachments can be long: agents get them in pieces, pictures made smaller. Never put the whole of one into a prompt.
 - What a run has done is kept as records in the format of `persuader-workflows` (persuader-server), never in that of adk-graph.
-  `persuader-client` and `persuader-workflows` are pinned at the same commit.
 - Documents go to a persuader-server only by a click of the user that names them (`TopicsView.tsx`).
 - Only the user moves a work item to Done.
 - `models.json` and config files never hold an API key, only the name of its environment variable. Never commit

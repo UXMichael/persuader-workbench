@@ -785,7 +785,7 @@ export interface UsageOverview {
 export const usageOverview = (period: UsagePeriod, project: string | null) =>
   invoke<UsageOverview>("usage_overview", { period, project });
 
-// Workflows of agents, see src-tauri/src/workflows/
+// Workflows of agents, see src-tauri/src/workflows.rs
 
 /** A run on this computer. */
 export interface WorkflowRun extends LocalRun {

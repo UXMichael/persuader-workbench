@@ -62,7 +62,7 @@ CLI is in the repository [persuader](https://github.com/UXMichael/persuader), he
 ## Agent process
 
 - The CLI next to the app is used first (bundled app, and `target/debug` in development), then the
-  one on `PATH`. Its version must be at least `MIN_VERSION` in `desktop/src-tauri/src/agent.rs`.
+  one on `PATH`. Its version must be at least `MIN_VERSION` in the crate `persuader-agent` of persuader-server.
 - It runs in the project folder, so it reads the same configs the settings view shows.
 - Stopping closes stdin, which lets the agent shut down its MCP servers. It is killed only when it
   does not exit within a few seconds.

@@ -1,5 +1,5 @@
 // What an agent of a workflow wants to create in its project, worded for the question to the user. The tools are in
-// src-tauri/src/workflows/tools.rs. Whatever does not have exactly their form is shown as it is, so nothing is left out.
+// tools.rs of the crate persuader-runs. Whatever does not have exactly their form is shown as it is, so nothing is left out.
 import { Badge, Entry, EntryList } from "@uxmichael/glut";
 import { ITEM_MARKS, MARKS, PRIORITIES, type Priority } from "@uxmichael/persuader-projects";
 import type { ReactNode } from "react";
