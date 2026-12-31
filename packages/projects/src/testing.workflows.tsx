@@ -130,7 +130,7 @@ export const fakeTool = (runs: LocalRun[] = [], calls: unknown[][] = []): Workfl
       </div>
     ),
     watchRuns: (workflow, onRuns) => {
-      onRuns(runs.filter((run) => run.workflow_id === workflow));
+      onRuns(runs.filter((run) => workflow === null || run.workflow_id === workflow));
       return () => {};
     },
     pause: note("pause"),

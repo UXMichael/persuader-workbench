@@ -127,8 +127,8 @@ export function RecordBadge(props: { record: RunRecord; goesOn: boolean; asks?: 
   return <Badge state={RUN_STATES[state]}>{t(`runs.stepState.${state}`)}</Badge>;
 }
 
-/** The runs of a workflow on the computer of the user, newest first. */
-export function useLocalRuns(workflow: string): LocalRun[] {
+/** The runs of a workflow on the computer of the user, those of all with null. */
+export function useLocalRuns(workflow: string | null): LocalRun[] {
   const { workflows } = useProjects();
   const [runs, setRuns] = useState<LocalRun[]>([]);
   useEffect(() => {

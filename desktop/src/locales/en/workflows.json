@@ -61,5 +61,10 @@
     "waiting": "The workflow waits for your approval.",
     "done": "The workflow is done.",
     "failed": "The workflow has failed."
+  },
+  "open": {
+    "title": "On this computer",
+    "none": "No workflow is open at the moment.",
+    "background": "Workflows keep working when you close the window. When you quit persuader, they pause and can continue later."
   }
 }

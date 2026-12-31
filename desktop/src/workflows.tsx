@@ -1,7 +1,15 @@
 // Workflows of agents on this computer: what the pages of a server (packages/projects) need to start and show runs.
 // The Rust side goes through the workflows (src-tauri/src/workflows); here are its news and the questions to the user.
 import { Badge, Button, Checkbox, CodeBlock, Disclosure, Field, Message, Notice, Select, Textarea } from "@uxmichael/glut";
-import { useKept, type AgentServer, type OpenWorkflow, type WorkflowTool } from "@uxmichael/persuader-projects";
+import {
+  isRunOver,
+  LanguageContext,
+  RunList,
+  useKept,
+  type AgentServer,
+  type OpenWorkflow,
+  type WorkflowTool,
+} from "@uxmichael/persuader-projects";
 import { createContext, useCallback, useContext, useEffect, useId, useMemo, useState, useSyncExternalStore } from "react";
 import {
   answerRun,
@@ -23,7 +31,7 @@ import {
   type WorkflowRun,
 } from "./api";
 import { Question } from "./ChatView";
-import { t as text, useTexts } from "./i18n";
+import { language, t as text, useTexts } from "./i18n";
 import { LibraryModelInput, listingOf, NO_LIBRARY, type LibraryState } from "./library";
 import { Markdown } from "./markdown";
 import { useSettings } from "./settings";
@@ -148,7 +156,7 @@ export const WORKFLOW_TOOL: WorkflowTool = {
   watchRuns: (workflow, onRuns) => {
     let last: unknown[] | undefined;
     const tell = () => {
-      const runs = [...known.runs.values()].filter((run) => run.workflow_id === workflow);
+      const runs = [...known.runs.values()].filter((run) => workflow === null || run.workflow_id === workflow);
       const asks = asking(known.activities);
       // Most news are about something else.
       const state = runs.flatMap((run) => [run, asks.get(run.id)?.join()]);
@@ -166,6 +174,48 @@ export const WORKFLOW_TOOL: WorkflowTool = {
   decide: decideRun,
   Activity,
 };
+
+/** The runs on this computer that are not over, of all servers, the newest first. */
+export function useOpenRuns(): WorkflowRun[] {
+  const { runs } = useKnown();
+  return useMemo(
+    () =>
+      [...runs.values()]
+        .filter(({ state }) => !isRunOver(state))
+        .sort((one, other) => other.started_at.localeCompare(one.started_at)),
+    [runs],
+  );
+}
+
+/** They can be stopped without a server, too. `onOpen` shows the pages of the server in use. */
+export function OpenRuns({ onOpen }: { onOpen: (path: string) => void }) {
+  const t = useTexts();
+  const { settings } = useSettings();
+  const runs = useOpenRuns();
+  const asks = asking(useKnown().activities);
+  return (
+    <section className="p-stack p-stack--close">
+      <h3 className="p-title">{t("workflows:open.title")}</h3>
+      {runs.length === 0 && <p className="p-muted">{t("workflows:open.none")}</p>}
+      <LanguageContext value={language()}>
+        <RunList
+          label={t("workflows:open.title")}
+          tool={WORKFLOW_TOOL}
+          runs={runs.map((run) => {
+            const isHere = run.server === settings.server;
+            return {
+              run: { ...run, asks: asks.get(run.id) },
+              name: run.name,
+              place: isHere ? undefined : new URL(run.server).host,
+              onOpen: isHere ? () => onOpen(pathOf(run)) : undefined,
+            };
+          })}
+        />
+      </LanguageContext>
+      <p className="p-muted">{t("workflows:open.background")}</p>
+    </section>
+  );
+}
 
 /** What the agent of a step does, and its questions one after the other. */
 function Activity({ run, step, round }: { run: string; step: string; round: number }) {

@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import * as api from "./api";
 import { App } from "./App";
 import { startWith } from "./testing";
+import { forgetRuns } from "./workflows";
 
 vi.mock("./api", async (original) => {
   const real = await original<typeof api>();
@@ -46,6 +47,7 @@ let routes: Record<string, { status?: number; body?: unknown }>;
 
 beforeEach(() => {
   vi.clearAllMocks();
+  forgetRuns();
   startWith({ server: SERVER });
   vi.mocked(api.guardClose).mockResolvedValue(() => {});
   vi.mocked(api.connectLive).mockReturnValue(() => ({ send: () => {}, close: () => {} }));
@@ -137,4 +139,46 @@ test("the dashboard is in the language of the app", async () => {
   await screen.findByRole("table", { name: "ToDo" });
   await click("Zurück zum Dashboard");
   expect(await screen.findByRole("button", { name: /^ToDo/ })).toBeTruthy();
+});
+
+const RUN: api.WorkflowRun = {
+  id: "r1",
+  server: SERVER,
+  name: "Build a feature",
+  workflow_id: "w1",
+  workflow_version: 1,
+  user_id: "1",
+  user: "Ada",
+  state: "running",
+  task: "",
+  started_at: DATE,
+  updated_at: DATE,
+  records: [],
+};
+const runHere = (run: Partial<api.WorkflowRun> = {}) =>
+  vi.mocked(api.watchRuns).mockImplementation(async (tell) => tell({ type: "run", run: { ...RUN, ...run } }));
+
+test("the overview of the workflows is on the dashboard, and a run stops there", async () => {
+  runHere();
+  render(<App />);
+  await click("Dashboard");
+  const card = await screen.findByRole("button", { name: /^Agent workflows/ });
+  expect(card.closest("li")!.textContent).toContain("1 open");
+  expect(within(screen.getAllByRole("navigation")[0]!).queryByText(/workflows/i)).toBeNull();
+  await user.click(card);
+  await screen.findByText("There are no workflows yet.");
+  await click(/^Pause: Build a feature/);
+  expect(api.pauseRun).toHaveBeenCalledWith("r1");
+});
+
+test("a run stops without a connection to its server, too", async () => {
+  runHere({ server: "https://other.example.com/" });
+  startWith({ server: null });
+  render(<App />);
+  await click("Dashboard");
+  await click(/^Agent workflows/);
+  await screen.findByText(/other\.example\.com/);
+  expect(screen.queryByRole("button", { name: /^Show/ })).toBeNull();
+  await click(/^Pause: Build a feature/);
+  expect(api.pauseRun).toHaveBeenCalledWith("r1");
 });

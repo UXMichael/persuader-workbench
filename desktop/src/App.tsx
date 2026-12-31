@@ -923,6 +923,7 @@ function Window({ loaded }: { loaded: LoadedSettings }) {
       )}
       {area === "dashboard" && (
         <DashboardView
+          library={library}
           page={dashboardPage}
           onPage={setDashboardPage}
           onServer={showServer}
