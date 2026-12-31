@@ -3574,7 +3574,7 @@ checksum = "9b4f627cb1b25917193a259e49bdad08f671f8d9708acfd5fe0a8c1455d87220"
 [[package]]
 name = "persuader-agent"
 version = "0.1.0"
-source = "git+https://github.com/UXMichael/persuader-server?rev=01be7e1cd2b7b7be22ef1278f0b0be9e63d4bb9f#01be7e1cd2b7b7be22ef1278f0b0be9e63d4bb9f"
+source = "git+https://github.com/UXMichael/persuader-server?rev=95a481c165d4745bdcdf386a001f4cb935b3a203#95a481c165d4745bdcdf386a001f4cb935b3a203"
 dependencies = [
  "serde",
  "serde_json",
@@ -3595,7 +3595,7 @@ dependencies = [
 [[package]]
 name = "persuader-client"
 version = "0.5.0"
-source = "git+https://github.com/UXMichael/persuader-server?rev=01be7e1cd2b7b7be22ef1278f0b0be9e63d4bb9f#01be7e1cd2b7b7be22ef1278f0b0be9e63d4bb9f"
+source = "git+https://github.com/UXMichael/persuader-server?rev=95a481c165d4745bdcdf386a001f4cb935b3a203#95a481c165d4745bdcdf386a001f4cb935b3a203"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
@@ -3627,7 +3627,7 @@ dependencies = [
 
 [[package]]
 name = "persuader-desktop"
-version = "0.38.1"
+version = "0.38.2"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
@@ -3684,7 +3684,7 @@ dependencies = [
 [[package]]
 name = "persuader-package"
 version = "0.1.0"
-source = "git+https://github.com/UXMichael/persuader-server?rev=01be7e1cd2b7b7be22ef1278f0b0be9e63d4bb9f#01be7e1cd2b7b7be22ef1278f0b0be9e63d4bb9f"
+source = "git+https://github.com/UXMichael/persuader-server?rev=95a481c165d4745bdcdf386a001f4cb935b3a203#95a481c165d4745bdcdf386a001f4cb935b3a203"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
@@ -3693,8 +3693,8 @@ dependencies = [
 
 [[package]]
 name = "persuader-runs"
-version = "0.1.0"
-source = "git+https://github.com/UXMichael/persuader-server?rev=01be7e1cd2b7b7be22ef1278f0b0be9e63d4bb9f#01be7e1cd2b7b7be22ef1278f0b0be9e63d4bb9f"
+version = "0.2.0"
+source = "git+https://github.com/UXMichael/persuader-server?rev=95a481c165d4745bdcdf386a001f4cb935b3a203#95a481c165d4745bdcdf386a001f4cb935b3a203"
 dependencies = [
  "adk-graph",
  "anyhow",
@@ -3716,7 +3716,7 @@ dependencies = [
 [[package]]
 name = "persuader-workflows"
 version = "0.2.0"
-source = "git+https://github.com/UXMichael/persuader-server?rev=01be7e1cd2b7b7be22ef1278f0b0be9e63d4bb9f#01be7e1cd2b7b7be22ef1278f0b0be9e63d4bb9f"
+source = "git+https://github.com/UXMichael/persuader-server?rev=95a481c165d4745bdcdf386a001f4cb935b3a203#95a481c165d4745bdcdf386a001f4cb935b3a203"
 dependencies = [
  "serde",
  "uuid",
