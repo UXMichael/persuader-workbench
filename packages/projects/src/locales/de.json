@@ -715,6 +715,13 @@
     "deleteNote": "Das löscht ihn für alle im Projekt.",
     "gone": "Diesen Durchlauf gibt es nicht mehr.",
     "at": "Schritt: {{steps}}",
+    "branch": {
+      "title": "Branch mit den Änderungen",
+      "hint": "In {{repository}}. Prüfe ihn, bevor du ihn übernimmst. Der Runner führt nichts zusammen.",
+      "copy": "Namen kopieren",
+      "copied": "Kopiert",
+      "failed": "Kopieren nicht möglich"
+    },
     "runner": {
       "queued": "Wartet auf Runner",
       "pausing": "Wird angehalten",
@@ -770,6 +777,10 @@
     "noFiles_one": "{{agents}} soll Dateien bearbeiten, hat dort aber keine",
     "noFiles_other": "{{agents}} sollen Dateien bearbeiten, haben dort aber keine",
     "noFilesHint": "Agenten auf dem Server arbeiten nur mit dem Projekt, ohne Dateien und Befehle. Für einen Ablauf mit Code wähle diesen Computer.",
+    "someFiles": "Ohne Dateien arbeitet: {{names}}",
+    "someFilesHint": "Übernimmt dieser Runner den Lauf, können die Agenten keine Dateien bearbeiten.",
+    "files": "Mit den Dateien aus {{names}}",
+    "filesHint": "Was die Agenten ändern, landet in einem eigenen Branch, den du prüfst. Befehle wie Tests führen sie dort nicht aus.",
     "changes_one": "{{agents}} darf „{{project}}“ ändern",
     "changes_other": "{{agents}} dürfen „{{project}}“ ändern",
     "changesHint": "Das betrifft Boards, Workitems und Meilensteine. Vor jeder Änderung wirst du gefragt.",

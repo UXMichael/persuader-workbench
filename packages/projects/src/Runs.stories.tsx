@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { RunsPage } from "./pages/RunsPage.tsx";
 import { RunList } from "./parts/RunList.tsx";
 import { Demo } from "./testing.tsx";
-import { fakeTool, RUN, RUNNER_ROUTES, WORKFLOW_ROUTES } from "./testing.workflows.tsx";
+import { CHECKOUT_ROUTES, fakeTool, RUN, RUNNER_ROUTES, WORKFLOW_ROUTES } from "./testing.workflows.tsx";
 
 const meta = {
   title: "Pages/Runs",
@@ -54,4 +54,9 @@ export const Open: Story = {
       />
     ),
   },
+};
+
+/** A run whose agents have changed files: the branch is the result. */
+export const WithBranch: Story = {
+  args: { path: "/workflows/w1/runs/r1", routes: { ...WORKFLOW_ROUTES, ...CHECKOUT_ROUTES }, workflows: undefined },
 };

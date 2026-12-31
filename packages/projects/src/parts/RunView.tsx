@@ -1,5 +1,6 @@
 import {
   Badge,
+  CopyButton,
   Disclosure,
   Drawer,
   FlowChart,
@@ -113,6 +114,20 @@ export function RunView(props: {
               <p className="p-muted">
                 {run.runner.name ? t("runs.runner.at", { name: run.runner.name }) : t("runs.runner.none")}
               </p>
+            )}
+            {run.runner?.branch && (
+              <section className="p-stack p-stack--close">
+                <h3 className="p-title">{t("runs.branch.title")}</h3>
+                <p className="p-written">
+                  <code>{run.runner.branch}</code>
+                </p>
+                <p className="p-muted">{t("runs.branch.hint", { repository: run.runner.repository ?? "" })}</p>
+                <div className="p-row">
+                  <CopyButton small text={run.runner.branch} copied={t("runs.branch.copied")} failed={t("runs.branch.failed")}>
+                    {t("runs.branch.copy")}
+                  </CopyButton>
+                </div>
+              </section>
             )}
             <section className="p-stack p-stack--close">
               <h3 className="p-title">{t("runs.input")}</h3>

@@ -66,6 +66,9 @@ function ServerForm({ workflow, all, runners, onStarted }: StartRunProps & { run
   const changing = agents.filter(({ definition }) => definition.project === "write");
   const servers = [...new Set(agents.flatMap(({ definition }) => (definition.servers ?? []).map(({ name }) => name)))];
   const online = runners.filter((runner) => runner.online);
+  // Any runner of the project may take the run.
+  const withoutFiles = runners.filter(({ repository }) => !repository);
+  const repositories = [...new Set(runners.flatMap(({ repository }) => repository || []))];
   const start = async () => {
     setStarting(true);
     const isStarted = await run(async () => {
@@ -95,9 +98,19 @@ function ServerForm({ workflow, all, runners, onStarted }: StartRunProps & { run
           {t("start.offlineHint")}
         </Notice>
       )}
-      {editing.length > 0 && (
+      {editing.length > 0 && repositories.length === 0 && (
         <Notice kind="warn" title={t("start.noFiles", { count: editing.length, agents: names(editing) })}>
           {t("start.noFilesHint")}
+        </Notice>
+      )}
+      {editing.length > 0 && repositories.length > 0 && withoutFiles.length > 0 && (
+        <Notice kind="warn" title={t("start.someFiles", { names: withoutFiles.map(({ name }) => name).join(", ") })}>
+          {t("start.someFilesHint")}
+        </Notice>
+      )}
+      {repositories.length > 0 && (
+        <Notice kind="info" title={t("start.files", { names: repositories.join(", ") })}>
+          {t("start.filesHint")}
         </Notice>
       )}
       {changing.length > 0 && (
