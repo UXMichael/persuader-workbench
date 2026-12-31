@@ -3,9 +3,9 @@
 import { Badge, Button, Checkbox, CodeBlock, Disclosure, Field, Message, Notice, Select, Textarea } from "@uxmichael/glut";
 import {
   isRunOver,
-  LanguageContext,
   RunList,
   useKept,
+  useTask,
   type AgentServer,
   type OpenWorkflow,
   type WorkflowTool,
@@ -31,7 +31,7 @@ import {
   type WorkflowRun,
 } from "./api";
 import { Question } from "./ChatView";
-import { language, t as text, useTexts } from "./i18n";
+import { t as text, useTexts } from "./i18n";
 import { LibraryModelInput, listingOf, NO_LIBRARY, type LibraryState } from "./library";
 import { Markdown } from "./markdown";
 import { useSettings } from "./settings";
@@ -197,21 +197,19 @@ export function OpenRuns({ onOpen }: { onOpen: (path: string) => void }) {
     <section className="p-stack p-stack--close">
       <h3 className="p-title">{t("workflows:open.title")}</h3>
       {runs.length === 0 && <p className="p-muted">{t("workflows:open.none")}</p>}
-      <LanguageContext value={language()}>
-        <RunList
-          label={t("workflows:open.title")}
-          tool={WORKFLOW_TOOL}
-          runs={runs.map((run) => {
-            const isHere = run.server === settings.server;
-            return {
-              run: { ...run, asks: asks.get(run.id) },
-              name: run.name,
-              place: isHere ? undefined : new URL(run.server).host,
-              onOpen: isHere ? () => onOpen(pathOf(run)) : undefined,
-            };
-          })}
-        />
-      </LanguageContext>
+      <RunList
+        label={t("workflows:open.title")}
+        tool={WORKFLOW_TOOL}
+        runs={runs.map((run) => {
+          const isHere = run.server === settings.server;
+          return {
+            run: { ...run, asks: asks.get(run.id) },
+            name: run.name,
+            place: isHere ? undefined : new URL(run.server).host,
+            onOpen: isHere ? () => onOpen(pathOf(run)) : undefined,
+          };
+        })}
+      />
       <p className="p-muted">{t("workflows:open.background")}</p>
     </section>
   );
@@ -343,7 +341,7 @@ function StartForm({ workflow, onStarted }: { workflow: OpenWorkflow; onStarted:
   const [starting, setStarting] = useState(false);
   // Whoever looks something up on another page finds what they have written.
   const draft = `start ${server} ${workflow.id}`;
-  const [task, setTask, forgetTask] = useKept(draft, "");
+  const [task, setTask, forgetTask] = useTask(workflow.id);
   const [ownWorktree, setOwnWorktree, forgetWorktree] = useKept(`${draft} worktree`, false);
   const [allowed, setAllowed] = useState(false);
   const { projects, workspaceProjects } = settings;

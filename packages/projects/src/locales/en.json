@@ -714,7 +714,20 @@
     "deleteQuestion": "Delete this run?",
     "deleteNote": "This deletes it for everybody in the project.",
     "gone": "This run does not exist any more.",
-    "at": "Step: {{steps}}"
+    "at": "Step: {{steps}}",
+    "runner": {
+      "queued": "Waits for a runner",
+      "pausing": "Pausing",
+      "cancelling": "Ending",
+      "at": "On the server, runner “{{name}}”",
+      "none": "On the server. No runner has taken the run yet.",
+      "problem": {
+        "lost": "Three runners have failed during this run.",
+        "rights": "Whoever started the run may not work in the project any more.",
+        "cost": "The run has reached the cost limit of the runner.",
+        "unanswered": "A question stayed open for 24 hours. Continue the run and the step asks again."
+      }
+    }
   },
   "files": {
     "title": "Attachments",
@@ -739,6 +752,50 @@
     "last": "Last runs",
     "none": "There are no workflows yet.",
     "noneHint": "Workflows belong to a project. Open one and create a workflow there, for example with the template \"Project planner\".",
-    "toProjects": "To the projects"
+    "toProjects": "To the projects",
+    "server": "On the server",
+    "serverNone": "Nothing is running there at the moment."
+  },
+  "start": {
+    "where": "Where should the workflow run?",
+    "here": "On this computer",
+    "server": "On the server",
+    "hereHint": "The agents work in one of your folders, with your models.",
+    "serverHint": "A runner works it off, also while your computer is off. The models are those of the runner.",
+    "input": "What is it about?",
+    "inputHint": "The steps get this text. Leave it empty if they need none.",
+    "ready": "Ready: {{names}}",
+    "offline": "No runner can be reached at the moment.",
+    "offlineHint": "The run waits until one is back.",
+    "noFiles_one": "{{agents}} should edit files, but has none there",
+    "noFiles_other": "{{agents}} should edit files, but have none there",
+    "noFilesHint": "Agents on the server work only with the project, without files and commands. For a workflow about code choose this computer.",
+    "changes_one": "{{agents}} may change “{{project}}”",
+    "changes_other": "{{agents}} may change “{{project}}”",
+    "changesHint": "This is about boards, work items and milestones. You are asked before each change.",
+    "servers": "MCP servers: {{names}}",
+    "serversHint": "The runner only starts what its operator has allowed. Otherwise the run fails."
+  },
+  "questions": {
+    "title": "Waits for you",
+    "open": "Show run",
+    "openNamed": "Show run: {{name}}, {{date}}",
+    "approval": "Approval needed",
+    "details": "Details",
+    "tool": "May the agent run “{{tool}}”?",
+    "byAgent": "{{agent}}: {{question}}",
+    "allow": "Allow",
+    "reject": "Reject",
+    "underWay": "The question is about to come, or your answer is still on its way."
+  },
+  "proposal": {
+    "board": "Create the board “{{name}}”",
+    "items_one": "Create {{count}} work item on “{{board}}”",
+    "items_other": "Create {{count}} work items on “{{board}}”",
+    "milestones_one": "Create {{count}} milestone",
+    "milestones_other": "Create {{count}} milestones",
+    "list": "What is created",
+    "noDue": "No date",
+    "forAgent": "For {{name}}"
   }
 }

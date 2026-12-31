@@ -714,7 +714,20 @@
     "deleteQuestion": "Diesen Durchlauf löschen?",
     "deleteNote": "Das löscht ihn für alle im Projekt.",
     "gone": "Diesen Durchlauf gibt es nicht mehr.",
-    "at": "Schritt: {{steps}}"
+    "at": "Schritt: {{steps}}",
+    "runner": {
+      "queued": "Wartet auf Runner",
+      "pausing": "Wird angehalten",
+      "cancelling": "Wird beendet",
+      "at": "Auf dem Server, Runner „{{name}}“",
+      "none": "Auf dem Server. Noch hat kein Runner den Lauf übernommen.",
+      "problem": {
+        "lost": "Drei Runner sind bei diesem Lauf ausgefallen.",
+        "rights": "Wer den Lauf gestartet hat, darf im Projekt nicht mehr arbeiten.",
+        "cost": "Der Lauf hat das Kostenlimit des Runners erreicht.",
+        "unanswered": "Eine Frage blieb 24 Stunden offen. Setze den Lauf fort, dann fragt der Schritt noch einmal."
+      }
+    }
   },
   "files": {
     "title": "Anhänge",
@@ -739,6 +752,50 @@
     "last": "Letzte Durchläufe",
     "none": "Es gibt noch keine Abläufe.",
     "noneHint": "Abläufe gehören zu einem Projekt. Öffne eines und lege dort einen an, zum Beispiel mit der Vorlage „Projektplaner“.",
-    "toProjects": "Zu den Projekten"
+    "toProjects": "Zu den Projekten",
+    "server": "Auf dem Server",
+    "serverNone": "Gerade läuft dort nichts."
+  },
+  "start": {
+    "where": "Wo soll der Ablauf laufen?",
+    "here": "Auf diesem Computer",
+    "server": "Auf dem Server",
+    "hereHint": "Die Agenten arbeiten in einem deiner Ordner, mit deinen Modellen.",
+    "serverHint": "Ein Runner führt den Ablauf aus, auch wenn dein Computer aus ist. Es gelten die Modelle des Runners.",
+    "input": "Worum geht es?",
+    "inputHint": "Diesen Text bekommen die Schritte. Lass ihn leer, wenn sie keinen brauchen.",
+    "ready": "Bereit: {{names}}",
+    "offline": "Gerade ist kein Runner erreichbar.",
+    "offlineHint": "Der Lauf wartet, bis einer wieder da ist.",
+    "noFiles_one": "{{agents}} soll Dateien bearbeiten, hat dort aber keine",
+    "noFiles_other": "{{agents}} sollen Dateien bearbeiten, haben dort aber keine",
+    "noFilesHint": "Agenten auf dem Server arbeiten nur mit dem Projekt, ohne Dateien und Befehle. Für einen Ablauf mit Code wähle diesen Computer.",
+    "changes_one": "{{agents}} darf „{{project}}“ ändern",
+    "changes_other": "{{agents}} dürfen „{{project}}“ ändern",
+    "changesHint": "Das betrifft Boards, Workitems und Meilensteine. Vor jeder Änderung wirst du gefragt.",
+    "servers": "MCP-Server: {{names}}",
+    "serversHint": "Der Runner startet nur, was sein Betreiber freigegeben hat. Fehlt die Freigabe, scheitert der Lauf."
+  },
+  "questions": {
+    "title": "Wartet auf dich",
+    "open": "Lauf ansehen",
+    "openNamed": "Lauf ansehen: {{name}}, {{date}}",
+    "approval": "Freigabe nötig",
+    "details": "Einzelheiten",
+    "tool": "Darf der Agent „{{tool}}“ ausführen?",
+    "byAgent": "{{agent}}: {{question}}",
+    "allow": "Erlauben",
+    "reject": "Ablehnen",
+    "underWay": "Die Frage kommt gleich, oder deine Antwort ist noch unterwegs."
+  },
+  "proposal": {
+    "board": "Board „{{name}}“ anlegen",
+    "items_one": "{{count}} Workitem auf „{{board}}“ anlegen",
+    "items_other": "{{count}} Workitems auf „{{board}}“ anlegen",
+    "milestones_one": "{{count}} Meilenstein anlegen",
+    "milestones_other": "{{count}} Meilensteine anlegen",
+    "list": "Was angelegt wird",
+    "noDue": "Ohne Termin",
+    "forAgent": "Für {{name}}"
   }
 }

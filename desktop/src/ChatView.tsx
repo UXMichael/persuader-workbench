@@ -32,7 +32,7 @@ import { fromSource, useTexts, wordingOf } from "./i18n";
 import { ModelPicker, type LibraryState } from "./library";
 import { Markdown } from "./markdown";
 import { ReviewContext, ReviewedDiff, ReviewSummary, useReview } from "./review";
-import { useProposal } from "./proposals";
+import { useProposal } from "@uxmichael/persuader-projects";
 import { AnswerUsage, SessionUsage } from "./usage";
 import { SidePanel, type ShowChat } from "./SidePanel";
 

@@ -41,7 +41,6 @@ desktop/              the app, see desktop/README.md
                       DashboardView.tsx (cards that lead to the user's work items and boards of the server, and to the workflows of agents),
                       ServerView.tsx (sign-in at a persuader-server; its portfolios, projects and teams are in packages/projects),
                       workflows.tsx (starts and shows runs of workflows of agents, which packages/projects draws),
-                      proposals.tsx (what such an agent wants to create in its project, in the question to the user),
                       settings.tsx (the app's own settings), i18n.ts + locales/, testing.ts (stand-in for tests)
   src-tauri/src/      agent.rs (the agent of each task, commands of the window), config.rs (config files), llm.rs
                       (providers and model lists of liter-llm), library.rs (`models.json`), settings.rs

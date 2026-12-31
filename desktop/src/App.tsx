@@ -21,7 +21,7 @@ import {
   TrashIcon,
   type KindMark,
 } from "@uxmichael/glut";
-import { areaOf } from "@uxmichael/persuader-projects";
+import { areaOf, LanguageContext } from "@uxmichael/persuader-projects";
 import logo from "../app-icon.svg";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -59,7 +59,7 @@ import {
 } from "./config";
 import { Field, Form, Problems, Property, type FieldProblem } from "./fields";
 import { extensionProfiles, ExtensionsView, useExtensions, waitingCount } from "./ExtensionsView";
-import { componentLabels, useTexts } from "./i18n";
+import { componentLabels, language, useTexts } from "./i18n";
 import { LOOKS } from "./kinds";
 import { useLibrary, type LibraryState } from "./library";
 import { ModelsView } from "./ModelsView";
@@ -682,6 +682,7 @@ function Window({ loaded }: { loaded: LoadedSettings }) {
   return (
     <SettingsProvider value={app}>
     <LabelsProvider value={componentLabels()}>
+    <LanguageContext value={language()}>
     <div className="app g-root">
       <NavBar
         brand={
@@ -995,6 +996,7 @@ function Window({ loaded }: { loaded: LoadedSettings }) {
       </div>
       </div>
     </div>
+    </LanguageContext>
     </LabelsProvider>
     </SettingsProvider>
   );

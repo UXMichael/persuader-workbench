@@ -118,6 +118,29 @@ export interface ProjectWorkflows {
   project_access?: boolean;
   agents: WorkflowAgent[];
   workflows: Workflow[];
+  /** Those that may run the workflows of the project. Servers before version 0.25 do not send it. */
+  runners?: Runner[];
+}
+
+/** A program beside the server that runs workflows. */
+export interface Runner extends Named {
+  online: boolean;
+}
+
+/** The agents that a run of a workflow uses, also in the workflows inside of it. */
+export function agentsOf(root: string, { workflows, agents }: Pick<ProjectWorkflows, "workflows" | "agents">) {
+  const seen = new Set<string>();
+  const used = new Set<string>();
+  const open = [root];
+  for (let id = open.pop(); id !== undefined; id = open.pop()) {
+    if (seen.has(id)) continue;
+    seen.add(id);
+    for (const step of workflows.find((workflow) => workflow.id === id)?.definition.steps ?? []) {
+      if (step.kind === "workflow" && step.workflow) open.push(step.workflow);
+      if ("agent" in step && step.agent && (step.kind !== "decision" || step.by === "agent")) used.add(step.agent);
+    }
+  }
+  return agents.filter(({ id }) => used.has(id));
 }
 
 export interface WorkflowVersion {
@@ -160,10 +183,54 @@ export interface Run {
   task: string;
   started_at: string;
   updated_at: string;
+  /** Without it the run is on the computer of a user. */
+  runner?: RunnerState | null;
 }
 export interface OpenRun extends Run {
   records: RunRecord[];
 }
+
+/** Where a run is that belongs to a runner. */
+export interface RunnerState {
+  /** The one that has it, or had it last. */
+  name: string | null;
+  /** Whether one has it now; a run that is `running` without one waits for it. */
+  claimed: boolean;
+  /** What the runner has been told and may not have done yet. */
+  wanted: "run" | "pause" | "cancel";
+  /** Why it does not go on: a word such as `lost`, or a text; "" without a reason. */
+  problem: string;
+}
+
+/** What an agent on a runner wants to do and may not without an answer. */
+export interface PermissionRequest {
+  title: string;
+  input?: unknown;
+  /** Such as the change of a file. */
+  content?: unknown;
+  /** The member of a team that asks. */
+  agent?: string | null;
+  options: { optionId: string; name: string; kind: string }[];
+}
+
+/** A question of a run on a runner to the signed-in user. */
+export type RunQuestion = {
+  id: string;
+  run_id: string;
+  workflow_id: string;
+  workflow: string;
+  project_id: string;
+  project: string;
+  /** Those of its record. */
+  step: string;
+  round: number;
+  asked_at: string;
+} & (
+  | { kind: "approval"; question: { name: string; message?: string | null } }
+  | { kind: "permission"; question: PermissionRequest }
+);
+/** `option` null rejects. */
+export type RunAnswer = { approved: boolean; note: string } | { option: string | null };
 
 // What is missing
 

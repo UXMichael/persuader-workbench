@@ -126,6 +126,5 @@
     "should": "Should",
     "could": "Could",
     "wont": "Won’t"
-  },
-  "forAgent": "For {{name}}"
+  }
 }

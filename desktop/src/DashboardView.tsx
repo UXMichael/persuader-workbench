@@ -21,6 +21,7 @@ import {
   RunsPage,
   TodoPage,
   useOwnItems,
+  useQuestions,
   useTeamBoards,
   type Area,
 } from "@uxmichael/persuader-projects";
@@ -153,7 +154,7 @@ function Cards({ onPage, onServer, counts }: CardsProps & { counts?: Partial<Rec
   const t = useTexts();
   // Known without a server.
   const runs = useOpenRuns().length;
-  const all = { ...counts, runs: runs > 0 ? t("dashboard:runs", { count: runs }) : undefined };
+  const all = { ...counts, runs: counts?.runs ?? (runs > 0 ? t("dashboard:runs", { count: runs }) : undefined) };
   return (
     <SummaryGrid aria-label={t("dashboard:pages")}>
       {(Object.keys(PAGES) as DashboardPage[]).map((page) => (
@@ -184,6 +185,7 @@ function CountedCards(props: CardsProps) {
   const t = useTexts();
   const { value: own } = useOwnItems();
   const { value: teams } = useTeamBoards();
+  const { value: questions } = useQuestions();
   const boards = teams?.reduce((sum, { boards }) => sum + boards.length, 0);
   return (
     <Cards
@@ -191,6 +193,8 @@ function CountedCards(props: CardsProps) {
       counts={{
         todo: own ? t("dashboard:open", { count: own.items.length }) : undefined,
         team: boards === undefined ? undefined : t("dashboard:boards", { count: boards }),
+        // They matter more than how many runs are open.
+        runs: questions?.length ? t("dashboard:questions", { count: questions.length }) : undefined,
       }}
     />
   );

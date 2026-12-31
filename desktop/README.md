@@ -160,6 +160,9 @@ missing is in [the plan](../docs/gui-implementation-plan.md).
 - "Agent workflows" on the dashboard is the overview of the workflows, and the only entry to it. It shows the open runs on
   this computer, of all servers and also without a connection, to pause, continue and end them; it starts the
   workflows of all projects and lists the last runs that the server knows (`RunsPage` in packages/projects).
+  When an administrator has released a runner for a project (persuader-server 0.26), you choose where a workflow runs. The
+  page then also shows the runs on the server and what their agents ask you, and the card on the dashboard counts these
+  questions. The app does not notify you of them while it is closed or on another page.
 - "Usage" sums up tokens and costs of app and terminal by day or month, by model and by workspace. The
   numbers come from the log in `~/.persuader/usage/`.
 

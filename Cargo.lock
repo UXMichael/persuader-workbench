@@ -3627,7 +3627,7 @@ dependencies = [
 
 [[package]]
 name = "persuader-desktop"
-version = "0.38.2"
+version = "0.39.0"
 dependencies = [
  "anyhow",
  "base64 0.22.1",

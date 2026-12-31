@@ -26,5 +26,7 @@
   "noServerHint": "Your work items and the boards of your teams are kept there.",
   "connect": "Connect to a server",
   "runs_one": "{{count}} open",
-  "runs_other": "{{count}} open"
+  "runs_other": "{{count}} open",
+  "questions_one": "{{count}} question for you",
+  "questions_other": "{{count}} questions for you"
 }
