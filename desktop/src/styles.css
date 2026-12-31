@@ -1206,24 +1206,20 @@ footer {
   margin-top: var(--space-5);
 }
 
-/* The workbench fills the window below the navigation. */
-.dashboard {
-  display: grid;
-  min-height: 0;
-  padding: 0;
+.dashboard--page > * {
+  max-width: 1080px;
 }
 
-.dashboard > * {
-  max-width: none;
-}
-
-.dashboard-message {
-  max-width: 560px;
-  min-height: 0;
+.dashboard > * + * {
+  margin-top: var(--space-4);
 }
 
 .dashboard .g-notice p {
   margin: 0 0 var(--space-2);
+}
+
+.dashboard .g-notice + .g-summaries {
+  margin-top: var(--space-4);
 }
 
 /* The pages of a persuader-server, see @uxmichael/persuader-projects. */

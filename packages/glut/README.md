@@ -74,8 +74,6 @@ export const App = () => (
 - `FlowChart` is a canvas with steps and lines between them, which people move, connect and zoom with pointer or keyboard.
   It knows nothing of what the steps mean: the application passes `steps` and `lines` and keeps what changes.
 - `BarChart` shows one series. Give the numbers in a table, too.
-- `Workbench` with `WorkbenchIcon` and `WorkbenchWindow` is a screen after the desktops of the late eighties. Pictures
-  for its icons are `PixelArt`: lines of text with a character for each pixel.
 - `Message` shows what it gets. Sanitize formatted text of a model in the application.
 - The fonts are under the SIL Open Font License. Pass its text on with the application; it is in each
   `@fontsource-variable/*` package.

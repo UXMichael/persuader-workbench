@@ -38,7 +38,7 @@ desktop/              the app, see desktop/README.md
                       workspaceFolders.tsx (the folders of a workspace besides its own),
                       serverProjects.tsx (which project on the server a workspace belongs to),
                       boards.ts (starts a team when its board has work) + BoardsView.tsx, ExtensionsView.tsx,
-                      DashboardView.tsx (workbench with the user's work items and boards of the server),
+                      DashboardView.tsx (cards that lead to the user's work items and boards of the server),
                       ServerView.tsx (sign-in at a persuader-server; its portfolios, projects and teams are in packages/projects),
                       workflows.tsx (starts and shows runs of workflows of agents, which packages/projects draws),
                       proposals.tsx (what such an agent wants to create in its project, in the question to the user),
