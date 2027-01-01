@@ -1,6 +1,6 @@
 {
   "title": "Arbeitsbereiche",
-  "subtitle": "Ein Arbeitsbereich ist ein Ordner auf diesem Computer, in dem Agenten arbeiten. Er kann zu einem Projekt auf dem persuader-server gehören. Weitere Ordner, etwa eigene Bibliotheken, lassen sich dazunehmen. Seine Boards arbeiten AI Teams ab, solange er geöffnet ist.",
+  "subtitle": "Ein Arbeitsbereich ist ein Ordner auf diesem Computer, in dem Agenten arbeiten. Er kann zu einem Projekt auf dem persuader-server und zu mehreren seiner Boards gehören. Weitere Ordner, etwa eigene Bibliotheken, lassen sich dazunehmen. Seine Boards arbeiten AI Teams ab, solange er geöffnet ist.",
   "add": "Arbeitsbereich hinzufügen",
   "empty": "Noch kein Arbeitsbereich. Fügen Sie einen Ordner hinzu, in dem Agenten arbeiten sollen.",
   "front": "Im Vordergrund",
@@ -9,10 +9,10 @@
   "show": "Anzeigen",
   "showNamed": "{{name}} anzeigen",
   "closeNamed": "{{name}} schließen",
-  "removeHint": "Nimmt den Arbeitsbereich nur aus dieser Liste, mit seiner Zuordnung zu einem Projekt und seinen weiteren Ordnern. Der Ordner und die Boards bleiben.",
+  "removeHint": "Nimmt den Arbeitsbereich nur aus dieser Liste, mit seinen Zuordnungen zu Projekt und Boards und seinen weiteren Ordnern. Der Ordner und die Boards bleiben.",
   "newBoard": "Neues Board",
   "newBoardNamed": "Neues Board für {{name}}",
-  "noBoards": "Noch kein Board",
+  "noBoards": "Noch kein Board auf diesem Computer",
   "unreadable": "Die Boards lassen sich nicht lesen",
   "folders": {
     "label": "Weitere Ordner",
@@ -50,6 +50,16 @@
     "none": "Noch kein Arbeitsbereich gehört zu diesem Projekt.",
     "choose": "Arbeitsbereich zuordnen",
     "other": "Anderer Ordner …",
-    "releaseNamed": "Zuordnung von {{name}} lösen"
+    "releaseNamed": "Zuordnung von {{name}} lösen",
+    "boards": "Boards: {{names}}"
+  },
+  "board": {
+    "label": "Boards auf dem Server",
+    "none": "Keinem Board zugeordnet",
+    "open": "Board {{name}} öffnen",
+    "assign": "Board zuordnen",
+    "assignNamed": "{{name}} einem Board zuordnen",
+    "release": "Zuordnung von {{name}} zum Board {{board}} lösen",
+    "noWorkspace": "Noch keiner"
   }
 }

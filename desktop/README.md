@@ -54,7 +54,9 @@ missing is in [the plan](../docs/gui-implementation-plan.md).
   them, and steps of a workflow that change files then work one after another.
 - A workspace can belong to one project on a persuader-server (`src/serverProjects.tsx`): assign it on the page
   "Workspaces" or on the page of the project, which lists its workspaces on this computer. `gui.json` keeps that by
-  path (`workspaceProjects`), so it only counts on this computer. In the code, in `gui.json` and in persuader's config
+  path (`workspaceProjects`), so it only counts on this computer. In the same way it can be assigned to several boards of
+  that project, on its entry in "Workspaces" or on the page of the board, and a board can have several workspaces, such as
+  an API and its frontend (`workspaceBoards`). A workspace that leaves the project leaves its boards, too. In the code, in `gui.json` and in persuader's config
   a workspace is called `project`.
 
 - The page "Boards" (`src/BoardsView.tsx`, `KanbanBoard`, `Drawer` and `CommentList` of the component

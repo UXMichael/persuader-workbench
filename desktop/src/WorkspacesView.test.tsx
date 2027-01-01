@@ -94,7 +94,7 @@ test("adds a workspace, and removing one only takes it off the list", async () =
   await open();
   vi.mocked(api.chooseFolder).mockResolvedValue("/w/site");
   await go("Add workspace");
-  expect((await workspace("site")).getByText("No board yet")).toBeTruthy();
+  expect((await workspace("site")).getByText("No board on this computer yet")).toBeTruthy();
   await go("Remove site");
   await waitFor(() => expect(screen.queryByRole("listitem", { name: "site" })).toBeNull());
   await go("Remove api");
@@ -173,7 +173,7 @@ test("a board moves to another workspace and gets a team of it", async () => {
   expect(api.moveBoard).toHaveBeenCalledWith("/w/shop", "Web", "/w/api", "server", true);
   expect(await screen.findByRole("button", { name: "Change workspace: api" })).toBeTruthy();
   await go("Workspaces");
-  expect((await workspace("shop")).getByText("No board yet")).toBeTruthy();
+  expect((await workspace("shop")).getByText("No board on this computer yet")).toBeTruthy();
 });
 
 const SERVER = "https://persuader.example.com/";
@@ -205,6 +205,53 @@ test("a workspace is assigned to a project of the server, and released", async (
   await go("Change the project of shop");
   await go("Remove assignment");
   expect(await (await workspace("shop")).findByText("Assigned to no project")).toBeTruthy();
+});
+
+test("a workspace is assigned to boards of its project, and released", async () => {
+  const project = { server: SERVER, project: "x1", name: "Portal" };
+  startWith({ ...shop, server: SERVER, workspaceProjects: { "/w/shop": project } });
+  const boards = [{ id: "b1", name: "Forms" }, { id: "b2", name: "Operations" }];
+  answer(200, [{ ...PROJECTS[0], boards }, { ...PROJECTS[1], boards: [{ id: "b3", name: "Foreign" }] }]);
+  await open();
+  const entry = await workspace("shop");
+  expect(entry.getByText("Assigned to no board")).toBeTruthy();
+  // Without a project there are no boards to choose from.
+  expect((await workspace("api")).queryByText("Assigned to no board")).toBeNull();
+  const choice = await entry.findByRole<HTMLSelectElement>("combobox", { name: "Assign shop to a board" });
+  expect([...choice.options].map(({ value }) => value)).toEqual(["choose", "b1", "b2"]);
+  await user.selectOptions(choice, "b1");
+  expect(api.changeSettings).toHaveBeenLastCalledWith({
+    kind: "assignBoard",
+    path: "/w/shop",
+    project,
+    board: { board: "b1", name: "Forms" },
+    on: true,
+  });
+  await user.selectOptions(choice, "b2");
+  expect(await entry.findByRole("button", { name: "Open the board Operations" })).toBeTruthy();
+  // There is nothing left to choose.
+  expect(entry.queryByRole("combobox", { name: "Assign shop to a board" })).toBeNull();
+  await user.click(entry.getByRole("button", { name: "Remove shop from the board Forms" }));
+  await waitFor(() => expect(entry.queryByRole("button", { name: "Open the board Forms" })).toBeNull());
+  expect(entry.getByRole("button", { name: "Open the board Operations" })).toBeTruthy();
+  // It can be chosen again.
+  expect(entry.getByRole("option", { name: "Forms" })).toBeTruthy();
+});
+
+test("boards of a workspace stay readable and can be released when the server does not answer", async () => {
+  startWith({
+    ...shop,
+    server: SERVER,
+    workspaceProjects: { "/w/shop": { server: SERVER, project: "x1", name: "Portal" } },
+    workspaceBoards: { "/w/shop": [{ board: "b1", name: "Forms" }] },
+  });
+  vi.mocked(api.requestServer).mockRejectedValue("timeout");
+  await open();
+  const entry = await workspace("shop");
+  expect(entry.getByText("Forms")).toBeTruthy();
+  expect(entry.queryByRole("button", { name: "Open the board Forms" })).toBeNull();
+  await user.click(entry.getByRole("button", { name: "Remove shop from the board Forms" }));
+  expect(await entry.findByText("Assigned to no board")).toBeTruthy();
 });
 
 test("an assignment stays readable when the project cannot be found or is on another server", async () => {

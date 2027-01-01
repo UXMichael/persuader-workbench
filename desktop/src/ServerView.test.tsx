@@ -257,3 +257,40 @@ test("the page of a project shows its workspaces on this computer and takes more
   await click("Remove the assignment of shop");
   await waitFor(() => expect(list.queryByRole("listitem", { name: "shop" })).toBeNull());
 });
+
+test("the page of a board takes several workspaces and releases them", async () => {
+  const portal = { server: SERVER, project: "x1", name: "Portal" };
+  startWith({
+    server: SERVER,
+    projects: ["/w/web", "/w/api", "/w/site"],
+    workspaceProjects: { "/w/web": portal, "/w/site": { ...portal, project: "x2", name: "Site" } },
+  });
+  const board = { id: "b1", project_id: "x1", name: "Forms", team_id: null, version: 1, revision: 1, open: 0, done: 0 };
+  const project = {
+    id: "x1", name: "Portal", kind: "project", description: "", version: 1, updated_at: "", teams: [], boards: [board],
+    parent_id: null, parent: null, status: "running", phase: "planning", priority: null, manage: false, can_delete: false,
+  };
+  routes["GET /api/v1/projects"] = { body: [project] };
+  routes["GET /api/v1/projects/x1"] = { body: project };
+  routes["GET /api/v1/units/x1"] = { body: { ...project, roles: [], assign: [], steps: [], documents: [] } };
+  routes["GET /api/v1/boards/b1"] = {
+    body: { ...board, project: { id: "x1", name: "Portal" }, teams: [], roles: [], items: [], manage: false, work: true },
+  };
+  render(<App />);
+  await open("Projects");
+  await click("Portal");
+  await click("Forms");
+  const choice = await screen.findByRole<HTMLSelectElement>("combobox", { name: "Assign workspace" });
+  // Those of other projects are not offered.
+  expect([...choice.options].map(({ value }) => value)).toEqual(["choose", "/w/web", "/w/api", ""]);
+  await user.selectOptions(choice, "/w/web");
+  await user.selectOptions(choice, "/w/api");
+  const list = within(await screen.findByRole("list", { name: "Workspaces on this computer" }));
+  await waitFor(() => expect(list.getAllByRole("listitem").map(({ textContent }) => textContent)).toEqual(["web", "api"]));
+  await click("Remove web from the board Forms");
+  await waitFor(() => expect(list.getAllByRole("listitem")).toHaveLength(1));
+  // It belongs to the project of the board, too, whose page names the board.
+  await click("Portal");
+  const entry = within(await screen.findByRole("listitem", { name: "api" }));
+  expect(entry.getByText("Boards: Forms")).toBeTruthy();
+});

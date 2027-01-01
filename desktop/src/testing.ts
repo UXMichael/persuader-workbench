@@ -32,7 +32,18 @@ export function startWith(start: Partial<api.Settings> = {}) {
     const { favoriteModels, hiddenModels, openProjects, projects, setupSkipped } = settings;
     const assigned = (path: string, project: api.ServerProject | null) => {
       const { [path]: _, ...rest } = settings.workspaceProjects;
-      return { workspaceProjects: project ? { ...rest, [path]: project } : rest };
+      const isSame = settings.workspaceProjects[path]?.project === project?.project;
+      const { [path]: own = [], ...boards } = settings.workspaceBoards;
+      return {
+        workspaceProjects: project ? { ...rest, [path]: project } : rest,
+        workspaceBoards: isSame && own.length > 0 ? { ...boards, [path]: own } : boards,
+      };
+    };
+    const onBoard = (path: string, project: api.ServerProject, board: api.ServerBoard, on: boolean) => {
+      const next = on ? assigned(path, project) : settings;
+      const { [path]: own = [], ...rest } = next.workspaceBoards;
+      const boards = [...own.filter((other) => other.board !== board.board), ...(on ? [board] : [])];
+      return { ...next, workspaceBoards: boards.length > 0 ? { ...rest, [path]: boards } : rest };
     };
     const withFolders = (path: string, folders: string[]) => {
       const { [path]: _, ...rest } = settings.workspaceFolders;
@@ -56,6 +67,8 @@ export function startWith(start: Partial<api.Settings> = {}) {
             ? { projects: toggle(projects, change.path, false), ...assigned(change.path, null), ...withFolders(change.path, []) }
           : change.kind === "assignProject"
             ? assigned(change.path, change.project)
+            : change.kind === "assignBoard"
+              ? onBoard(change.path, change.project, change.board, change.on)
             : change.kind === "workspaceFolder"
               ? withFolders(change.path, toggle(settings.workspaceFolders[change.path] ?? [], change.folder, change.on))
             : change.kind === "quitOnClose"
