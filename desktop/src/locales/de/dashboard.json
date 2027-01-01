@@ -13,15 +13,15 @@
   },
   "hint": {
     "todo": "Dir zugewiesene Workitems",
-    "team": "Boards deiner Teams",
+    "team": "Projekte und Boards deiner Teams",
     "portfolios": "Bündeln Programme und Projekte",
     "projects": "Mit ihren Teams und Boards",
     "runs": "Ansehen, starten und stoppen"
   },
   "open_one": "{{count}} offen",
   "open_other": "{{count}} offen",
-  "boards_one": "{{count}} Board",
-  "boards_other": "{{count}} Boards",
+  "projects": "Projekte",
+  "boards": "Boards",
   "noServer": "Du bist an keinem persuader-server angemeldet.",
   "noServerHint": "Dort liegen deine Workitems und die Boards deiner Teams.",
   "connect": "Mit einem Server verbinden",

@@ -42,6 +42,7 @@ const item = (number: number, title: string, assignee_id: string | null) => ({
   created_at: DATE,
   updated_at: DATE,
 });
+const teamCard = () => screen.getByRole("button", { name: /^My Team/ }).closest("li")!;
 /** The answers of the server by path. */
 let routes: Record<string, { status?: number; body?: unknown }>;
 
@@ -81,7 +82,7 @@ test("the cards count the user's work, and ToDo leads to a work item on its boar
   render(<App />);
   await click("Dashboard");
   expect((await screen.findByText("1 open")).closest("li")!.textContent).toContain("ToDo");
-  expect((await screen.findByText("1 board")).closest("li")!.textContent).toContain("My Team");
+  await waitFor(() => expect(teamCard().textContent).toContain("Projects1Boards1"));
   await click(/^ToDo/);
   await user.click(await screen.findByRole("button", { name: "Upload a file" }));
   // The page "Projects" shows the board with the item.
@@ -91,6 +92,21 @@ test("the cards count the user's work, and ToDo leads to a work item on its boar
   expect(table.queryByText("Not mine")).toBeNull();
   await click("Back to the dashboard");
   expect(await screen.findByRole("button", { name: /^My Team/ })).toBeTruthy();
+});
+
+test("My Team counts the projects of the user's teams, also those without a board", async () => {
+  const others = { ...TEAM, id: "t2", members: [{ id: "2", name: "Bob", role: "member", active: true }] };
+  const second = { ...TEAM, id: "t3", name: "Data" };
+  const body = [
+    // Two teams of the user in one project count once.
+    { ...PROJECT, teams: [TEAM, second] },
+    { ...PROJECT, id: "x2", name: "Empty", boards: [] },
+    { ...PROJECT, id: "x3", name: "Of others", teams: [others] },
+  ];
+  routes["/api/v1/projects"] = { body };
+  render(<App />);
+  await click("Dashboard");
+  await waitFor(() => expect(teamCard().textContent).toContain("Projects2Boards1"));
 });
 
 test("the bar at the top says who is signed in, and when the session has ended", async () => {

@@ -160,7 +160,7 @@ missing is in [the plan](../docs/gui-implementation-plan.md).
     window is minimized instead. Quitting pauses the run; "Continue" starts interrupted and failed steps again. The server need not be reachable meanwhile.
   - On request the whole run gets a worktree, which you merge or delete like that of a task.
 - "Dashboard" shows cards. "ToDo" opens all work items of the persuader-server that are assigned to you, "My Team" the
-  boards on which your teams work, and both say how many there are; a click leads to the board on the page "Projects".
+  boards on which your teams work. The cards say how many work items, projects of your teams and boards there are; a click leads to the board on the page "Projects".
   The cards "Portfolios" and "Projects" open these pages, which have no entry of their own in the top bar. The
   server's own interface has no dashboard.
 - "Agent workflows" on the dashboard is the overview of the workflows, and the only entry to it. It shows the open runs on

@@ -29,7 +29,7 @@ const api = createApi(
   one portfolio, programme or project below them. `areaOf` says which entry of the navigation an address belongs to.
 - `TodoPage` and `MyTeamPage` show the work items of the signed-in user on all boards and the boards of their teams.
   They have no address: an application that wants them renders them inside the provider, as the dashboard of
-  persuader-workbench does. `useOwnItems` and `useTeamBoards` give it the same data, for example to count.
+  persuader-workbench does. `useOwnItems` and `useTeamWork` give it the same data, for example to count.
 - The page of a project shows its milestones, and a new workflow can begin with a template (`src/templates.ts`). Both need
   persuader-server 0.21.
 - Work items have priorities, attachments and can go to programs such as "Claude" with persuader-server 0.23; `OpenBoard.agents`

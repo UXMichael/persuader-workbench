@@ -22,7 +22,7 @@ import {
   TodoPage,
   useOwnItems,
   useQuestions,
-  useTeamBoards,
+  useTeamWork,
   type Area,
 } from "@uxmichael/persuader-projects";
 import { useMemo, type ReactNode } from "react";
@@ -150,7 +150,13 @@ function Frame(
 
 type CardsProps = Pick<DashboardViewProps, "onPage" | "onServer">;
 
-function Cards({ onPage, onServer, counts }: CardsProps & { counts?: Partial<Record<DashboardPage, string>> }) {
+interface Numbers {
+  counts?: Partial<Record<DashboardPage, string>>;
+  /** What belongs to the teams of the user. */
+  team?: { projects: number; boards: number } | null;
+}
+
+function Cards({ onPage, onServer, counts, team }: CardsProps & Numbers) {
   const t = useTexts();
   // Known without a server.
   const runs = useOpenRuns().length;
@@ -164,6 +170,14 @@ function Cards({ onPage, onServer, counts }: CardsProps & { counts?: Partial<Rec
           title={t(`dashboard:page.${page}`)}
           badge={all[page] && <Badge outline>{all[page]}</Badge>}
           detail={t(`dashboard:hint.${page}`)}
+          figures={
+            page === "team" && team
+              ? [
+                  { label: t("dashboard:projects"), value: team.projects },
+                  { label: t("dashboard:boards"), value: team.boards },
+                ]
+              : undefined
+          }
           onOpen={() => onPage(page)}
         />
       ))}
@@ -184,18 +198,22 @@ function Cards({ onPage, onServer, counts }: CardsProps & { counts?: Partial<Rec
 function CountedCards(props: CardsProps) {
   const t = useTexts();
   const { value: own } = useOwnItems();
-  const { value: teams } = useTeamBoards();
+  const { value: team } = useTeamWork();
   const { value: questions } = useQuestions();
-  const boards = teams?.reduce((sum, { boards }) => sum + boards.length, 0);
   return (
     <Cards
       {...props}
       counts={{
         todo: own ? t("dashboard:open", { count: own.items.length }) : undefined,
-        team: boards === undefined ? undefined : t("dashboard:boards", { count: boards }),
         // They matter more than how many runs are open.
         runs: questions?.length ? t("dashboard:questions", { count: questions.length }) : undefined,
       }}
+      team={
+        team && {
+          projects: team.projects.length,
+          boards: team.teams.reduce((sum, { boards }) => sum + boards.length, 0),
+        }
+      }
     />
   );
 }

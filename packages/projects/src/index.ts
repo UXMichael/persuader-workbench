@@ -18,4 +18,4 @@ export { moved } from "./pages/BoardPage.tsx";
 export { LANE_TONES } from "./parts/tones.ts";
 export { AREAS, areaOf, isWide, ProjectPages, type Area } from "./ProjectPages.tsx";
 export { LanguageContext, type Language } from "./texts.ts";
-export { missingBoards, teamBoards, useLastRuns, useOwnItems, useQuestions, useTeamBoards, useWorkflows, type BoardOfProject, type OwnItem, type MissingBoards, type TeamBoards, type WorkflowOfProject } from "./work.ts";
+export { missingBoards, teamBoards, teamProjects, useLastRuns, useOwnItems, useQuestions, useTeamWork, useWorkflows, type BoardOfProject, type OwnItem, type MissingBoards, type TeamBoards, type WorkflowOfProject } from "./work.ts";
