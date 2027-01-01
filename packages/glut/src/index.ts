@@ -73,6 +73,17 @@ export {
   type FlowSelection,
   type FlowStep,
 } from "./components/FlowChart.tsx";
+export {
+  FormCard,
+  type FormCardLabels,
+  type FormCardProps,
+  type FormDraft,
+  type FormInfo,
+  type FormInput,
+  type FormOption,
+  type FormPart,
+  type FormValues,
+} from "./components/FormCard.tsx";
 export { ForgeSymbol, type ForgeSymbolProps } from "./components/ForgeSymbol.tsx";
 export {
   AgentIcon,

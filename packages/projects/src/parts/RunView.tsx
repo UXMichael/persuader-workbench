@@ -12,7 +12,7 @@ import { useState, type ReactNode } from "react";
 import { useProjects, type LocalRun } from "../context.tsx";
 import { STEP_MARKS } from "../kinds.tsx";
 import { useDates, useTexts } from "../texts.ts";
-import { isRunOver, START, type Definition, type FlowLine, type OpenRun, type RunQuestion, type RunRecord } from "../workflows.ts";
+import { isOfAgent, isRunOver, START, type Definition, type FlowLine, type OpenRun, type RunQuestion, type RunRecord } from "../workflows.ts";
 import { chartLines, chartSteps, RecordBadge, useCosts, useRunnerProblem, type Named } from "./flow.tsx";
 import { Markdown } from "./Markdown.tsx";
 import { Decide, RunQuestionForm } from "./Questions.tsx";
@@ -49,7 +49,7 @@ export function RunView(props: {
   const formatDate = useDates();
   const wordProblem = useRunnerProblem();
   const problem = local?.problem ?? wordProblem(run);
-  const asks = local?.asks ?? (questions ?? []).filter(({ kind }) => kind === "permission").map(({ step }) => step);
+  const asks = local?.asks ?? (questions ?? []).filter(isOfAgent).map(({ step }) => step);
   // Opens where somebody is needed.
   const isAsking = ({ state, step }: RunRecord) => state === "running" && asks.includes(step);
   const [chosen, setChosen] = useState<string | null | undefined>(undefined);

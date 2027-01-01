@@ -221,6 +221,36 @@ export interface PermissionRequest {
   options: { optionId: string; name: string; kind: string }[];
 }
 
+/** What an agent asks with the tool `ask_user`; the format is form.rs of the crate persuader-workflows. */
+export interface AgentForm {
+  title: string;
+  parts: AgentFormPart[];
+}
+type Needed = { required?: boolean };
+export type AgentFormPart =
+  | { component: "Text"; text: string }
+  | { component: "Stat"; label: string; value: string; detail?: string }
+  | { component: "BarChart"; label: string; bars: { label: string; value: number }[] }
+  | ({ component: "TextField"; id: string; label: string; variant?: "shortText" | "longText" | "number"; value?: string; placeholder?: string } & Needed)
+  | { component: "CheckBox"; id: string; label: string; value?: boolean }
+  | ({
+      component: "ChoicePicker";
+      id: string;
+      label: string;
+      variant?: "mutuallyExclusive" | "multipleSelection";
+      options: { label: string; value: string }[];
+      value?: string[];
+    } & Needed)
+  /** Only days, such as `2027-03-31`. */
+  | ({ component: "DateTimeInput"; id: string; label: string; value?: string } & Needed);
+/** The answers by the id of their part, or null when the user does not want to answer. */
+export type FormAnswer = Readonly<Record<string, string | number | boolean | readonly string[]>> | null;
+export interface FormRequest {
+  form: AgentForm;
+  /** The member of a team that asks. */
+  agent?: string | null;
+}
+
 /** A question of a run on a runner to the signed-in user. */
 export type RunQuestion = {
   id: string;
@@ -236,9 +266,12 @@ export type RunQuestion = {
 } & (
   | { kind: "approval"; question: { name: string; message?: string | null } }
   | { kind: "permission"; question: PermissionRequest }
+  | { kind: "form"; question: FormRequest }
 );
+/** Whether an agent asks in the middle of its work. An approval is a step of its own. */
+export const isOfAgent = ({ kind }: RunQuestion) => kind !== "approval";
 /** `option` null rejects. */
-export type RunAnswer = { approved: boolean; note: string } | { option: string | null };
+export type RunAnswer = { approved: boolean; note: string } | { option: string | null } | { values: FormAnswer };
 
 // Trying out
 

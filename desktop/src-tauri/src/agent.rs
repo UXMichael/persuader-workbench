@@ -156,6 +156,17 @@ pub async fn answer_permission(
     agent.answer(id, option.as_deref())
 }
 
+/// Passes on what the user has filled into a form of the agent; `None` when they do not want to answer.
+#[tauri::command]
+pub async fn fill_form(
+    state: tauri::State<'_, AgentState>,
+    task: String,
+    id: u64,
+    values: Option<Value>,
+) -> Result<(), String> {
+    state.running(&task).await?.fill(id, values.as_ref())
+}
+
 #[tauri::command]
 pub async fn set_mode(
     state: tauri::State<'_, AgentState>,

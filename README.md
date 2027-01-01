@@ -20,6 +20,7 @@ the config files, models, chats and notes with the app, if you use both.
 - **Changes** as diffs in the chat. Comment on single lines, and undo the agent's last change.
 - **Approvals**: the app asks before the agent edits files, runs commands or calls external tools. The rules
   are set for each tool.
+- **Forms**: an agent that needs several answers asks with fields, choices and figures instead of in a text.
 - **Several tasks at the same time**, each with its own agent and terminal, on request in a Git worktree of its own.
 - **Teams and Kanban boards**: a team lead coordinates several agents, which work off the items of a board.
 - **Workflows of agents**: draw freely which agent works when, with parallel branches, decisions, loops and approvals.

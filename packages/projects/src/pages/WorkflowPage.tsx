@@ -39,6 +39,7 @@ import {
   freeName,
   INPUT,
   isFault,
+  isOfAgent,
   isRunOver,
   isSameDefinition,
   MAX_ROUNDS,
@@ -716,7 +717,7 @@ function OneRun({ id, page }: { id: string; page: Page }) {
       <Head page={page} name={workflow.name}>
         {run && (
           <>
-            <RunStateBadge run={run} asks={!!local?.asks?.length || !!questions?.some(({ kind }) => kind === "permission")} />
+            <RunStateBadge run={run} asks={!!local?.asks?.length || !!questions?.some(isOfAgent)} />
             {drawn.value && (
               <Badge outline>{t("runs.roundOf", { round: roundOf(run), max: drawn.value.max_rounds })}</Badge>
             )}

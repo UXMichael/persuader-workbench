@@ -9,7 +9,7 @@ import { RunList } from "../parts/RunList.tsx";
 import { StartRun, useCanStart } from "../parts/StartRun.tsx";
 import { useTexts } from "../texts.ts";
 import { useLastRuns, useQuestions, useWorkflows, type WorkflowOfProject } from "../work.ts";
-import { isRunOver, problemsOf, type OpenWorkflow, type ProjectWorkflows, type Run, type RunQuestion } from "../workflows.ts";
+import { isOfAgent, isRunOver, problemsOf, type OpenWorkflow, type ProjectWorkflows, type Run, type RunQuestion } from "../workflows.ts";
 
 /** So many of the last runs are shown. */
 const LAST = 10;
@@ -145,7 +145,7 @@ function Runs(props: {
         const { workflow, project, manage } = byId.get(run.workflow_id)!;
         const { name } = workflow;
         const onOpen = () => navigate(`/workflows/${workflow.id}/runs/${run.id}`);
-        const asks = questions.filter(({ kind, run_id }) => kind === "permission" && run_id === run.id);
+        const asks = questions.filter((question) => isOfAgent(question) && question.run_id === run.id);
         return { run: { asks: asks.map(({ step }) => step), ...run }, name, place: project.name, control: controlOf(run, manage), onOpen };
       });
   const open = list(saved.filter(isOnServer));

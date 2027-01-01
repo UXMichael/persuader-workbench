@@ -138,6 +138,8 @@ pnpm storybook                      # all components; pnpm build-storybook for a
 
 - The agent decides what needs approval, the app only shows the question. No answer, a closed window or a lost
   connection means "rejected".
+- A form of an agent (`FormQuestion` in `packages/projects`) is written by a model: all its texts are plain text with invisible
+  characters written out (`visible`). A new part needs no link, picture, button or covered field. An answer never allows a tool call.
 - Opening a folder runs nothing: a project config can name programs. The agent starts only when the user asks.
 - Model output is untrusted: no raw HTML, no images, links only in the browser. Do not loosen the CSP.
 - Removing a worktree (`worktrees.rs` of `persuader-runs`) must never lose uncommitted work without the user's confirmation: it

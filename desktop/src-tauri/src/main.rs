@@ -73,6 +73,7 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             agent::add_files,
             agent::answer_permission,
+            agent::fill_form,
             agent::cancel_prompt,
             agent::chat_files,
             agent::delete_session,
@@ -146,6 +147,7 @@ fn main() {
             topics::sync_topic,
             usage::usage_overview,
             workflows::answer_run,
+            workflows::fill_run,
             workflows::write_run,
             workflows::cancel_run,
             workflows::decide_run,

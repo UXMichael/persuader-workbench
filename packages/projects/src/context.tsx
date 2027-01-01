@@ -107,6 +107,17 @@ function Labels({ children }: { children: ReactNode }) {
         zoomOut: t("flow.zoomOut"),
         fit: t("flow.fit"),
       },
+      formCard: {
+        submit: t("form.submit"),
+        dismiss: t("form.dismiss"),
+        optional: t("form.optional"),
+        none: t("form.none"),
+        choose: t("form.choose"),
+        missing: t("form.missing"),
+        missingChoice: t("form.missingChoice"),
+        notNumber: t("form.notNumber"),
+        notDay: t("form.notDay"),
+      },
       markdownEditor: {
         format: t("markdown.format"),
         bold: t("markdown.bold"),

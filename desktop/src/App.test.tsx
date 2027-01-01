@@ -34,6 +34,7 @@ vi.mock("./api", () => ({
   cancelRun: vi.fn(),
   decideRun: vi.fn(),
   answerRun: vi.fn(),
+  fillRun: vi.fn(),
   listWorktrees: vi.fn(),
   createWorktree: vi.fn(),
   worktreeState: vi.fn(),
@@ -44,6 +45,7 @@ vi.mock("./api", () => ({
   sendPrompt: vi.fn(() => Promise.resolve()),
   cancelPrompt: vi.fn(() => Promise.resolve()),
   answerPermission: vi.fn(() => Promise.resolve()),
+  fillForm: vi.fn(() => Promise.resolve()),
   setMode: vi.fn(() => Promise.resolve()),
   chatFiles: vi.fn(() => Promise.resolve([])),
   addFiles: vi.fn(() => Promise.resolve([])),
@@ -633,6 +635,34 @@ test("tool calls are decided one after the other", async () => {
   expect(api.answerPermission).toHaveBeenLastCalledWith(ANY, 8, "reject_once");
   expect(screen.queryByRole("region", { name: "Approval needed" })).toBeNull();
   expect(screen.getByText("Allow: Tool call: fs/write")).toBeTruthy();
+});
+
+test("a form of the agent is filled in or closed without an answer", async () => {
+  const report = await chat();
+  await user.type(screen.getByRole("textbox", { name: "Message" }), "go{Enter}");
+  const form = (id: number): api.AgentEvent => ({
+    type: "form",
+    id,
+    form: { title: `Which part ${id}?`, parts: [{ component: "TextField", id: "part", label: "Part", required: true }] },
+  });
+  report(form(4), form(5));
+  vi.mocked(api.fillForm).mockRejectedValueOnce("The agent is gone.").mockResolvedValue();
+  await user.type(await screen.findByRole("textbox", { name: "Part" }), "Drafts");
+  const send = screen.getByRole("button", { name: "Send answer" });
+  await waitFor(() => expect(send).toHaveProperty("disabled", false));
+  await user.click(send);
+  expect(await screen.findByText("The agent is gone.")).toBeTruthy();
+  expect(screen.getByRole("textbox", { name: "Part" })).toHaveProperty("value", "Drafts");
+  vi.mocked(api.fillForm).mockClear();
+  await decide("Send answer");
+  // The double click did not close the next one, too.
+  expect(vi.mocked(api.fillForm).mock.calls).toEqual([[ANY, 4, { part: "Drafts" }]]);
+  expect(await screen.findByText("Answered: Which part 4?")).toBeTruthy();
+  expect(screen.getByRole("textbox", { name: "Part" })).toHaveProperty("value", "");
+  await decide("Do not answer");
+  expect(api.fillForm).toHaveBeenLastCalledWith(ANY, 5, null);
+  expect(await screen.findByText("Not answered: Which part 5?")).toBeTruthy();
+  expect(api.answerPermission).not.toHaveBeenCalled();
 });
 
 test("calls and questions name the team member they come from", async () => {

@@ -49,6 +49,9 @@ App.tsx, *View.tsx
 4. Its updates come as `AgentEvent`s. `chat.ts` turns them into the conversation, `ChatView.tsx` shows it.
 5. Before a tool does something that the rules (`approvals`) do not allow, the agent asks. `answer_permission` brings
    the answer back. No answer means no.
+6. An agent that needs to know something can ask with a form (tool `ask_user`): texts, key figures, a bar chart, fields and
+   choices. `FormQuestion` of `packages/projects` shows it, `fill_form` and `fill_run` bring the answers back. `persuader-adk`
+   has checked the form, and checks the answers. They are information and never allow a tool call.
 
 ## Workflows
 

@@ -1,5 +1,5 @@
 // The conversation as a list of items, built from the agent's events.
-import type { AgentEvent, FileDiff, SessionUpdate, ToolContent, Usage } from "./api";
+import type { AgentEvent, AgentQuestion, FileDiff, FormOfAgent, SessionUpdate, ToolContent, Usage } from "./api";
 import type { Json } from "./config";
 import { t, type Wording } from "./i18n";
 
@@ -99,3 +99,5 @@ function applyUpdate(items: Item[], update: SessionUpdate) {
 }
 
 export { visible, visibleFile } from "@uxmichael/persuader-projects";
+
+export const isForm = (question: AgentQuestion): question is FormOfAgent => "form" in question;
