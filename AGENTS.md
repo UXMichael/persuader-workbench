@@ -4,14 +4,16 @@ Guidance for AI agents that work in this repository.
 
 ## What this is
 
-`persuader-workbench` is the desktop app (Tauri 2, React, TypeScript) for persuader, a coding agent written in
-Rust. This repository is **only the GUI**. The agent, its command line, tools, prompts, providers and config
-format are developed in [UXMichael/persuader](https://github.com/UXMichael/persuader), which is included
-as the Git submodule `core/`.
+`persuader-workbench` is the desktop app (Tauri 2, React, TypeScript) for agents that work on the computer of a user, and
+for the projects on a persuader-server. The agents work inside of the app: the crates `persuader-adk` (the agent, on ADK-Rust),
+`persuader-agent` and `persuader-runs` (workflows, the runner in the background) of
+[UXMichael/persuader-server](https://github.com/UXMichael/persuader-server). The command line tool
+[UXMichael/persuader](https://github.com/UXMichael/persuader) is a program of its own, which the app never builds, packs or
+starts. Its repository is the submodule `core/`, for its crates and the config schema.
 
 - **Never change files in `core/`.** What needs a change of the agent, its crates or the config schema is a
   change in the repository persuader first; afterwards the submodule moves to the new commit.
-- The essential logic lives in Rust. Logic of the agent belongs to persuader, logic of the app to
+- The essential logic lives in Rust. Logic of the agents belongs to persuader-server (`crates/`), logic of the app to
   `desktop/src-tauri`; the frontend shows and operates it.
 - Target platforms: Windows, macOS on Apple Silicon (no Intel) and Linux. Keep paths and shell handling
   cross-platform. The author develops on Windows with RustRover.
@@ -24,9 +26,9 @@ Cargo.toml            Cargo workspace with one member, desktop/src-tauri; `core`
 pnpm-workspace.yaml   pnpm workspace of desktop and packages/*, one lockfile in the root
 core/                 submodule UXMichael/persuader at a fixed commit. Used from it: crates/persuader-{boards,
                       config,extensions,models}, config/persuader.conf.schema.json, sources that tests compare
-                      with, THIRD-PARTY-NOTICES.md, and the binary `persuader` (the agent)
+                      with, and THIRD-PARTY-NOTICES.md. Never its program
 desktop/              the app, see desktop/README.md
-  scripts/            core.mjs (how the agent is built), dev.mjs (`pnpm tauri dev`), bundle.mjs (`pnpm bundle`)
+  scripts/            bundle.mjs (`pnpm bundle`)
   src/                config.ts (schema, diff), validation.ts (Zod schema built from the JSON Schema, rules across
                       keys), fields.tsx (form generated from the schema), sections.ts (settings pages by topic), kinds.tsx (color and icon of
                       each kind of thing; those of the server are in packages/projects/src/kinds.tsx), App.tsx, api.ts (all calls
@@ -45,6 +47,8 @@ desktop/              the app, see desktop/README.md
   src-tauri/src/      agent.rs (the agent of each task, commands of the window), config.rs (config files), llm.rs
                       (providers and model lists of liter-llm), library.rs (`models.json`), settings.rs
                       (`gui.json`), worktrees.rs (commands), terminal.rs (a shell per task), review.rs (words the comments),
+                      computer.rs (the runner in the background: runs that the user has started elsewhere for this computer),
+                      notes.rs (the memory of the agents),
                       background.rs (hides the window while workflows run, icon in the notification area),
                       boards.rs, extensions.rs, usage.rs, servers.rs (sign-in and requests to persuader-servers),
                       workflows.rs (commands for runs of workflows, and what `persuader-runs` needs of the app), topics.rs (syncs knowledge with them)
@@ -70,8 +74,8 @@ pnpm typecheck && pnpm test         # frontend
 pnpm build                          # type check and dist/, needed once before the next line
 cargo test -p persuader-desktop     # Rust side
 cargo clippy -p persuader-desktop --all-targets
-pnpm tauri dev                      # run the app; builds the agent from core/
-pnpm bundle                         # installer with the agent inside
+pnpm tauri dev                      # run the app
+pnpm bundle                         # installer
 cd ../packages/glut
 pnpm typecheck && pnpm test         # component library
 pnpm storybook                      # all components; pnpm build-storybook for a static page
@@ -79,23 +83,21 @@ pnpm storybook                      # all components; pnpm build-storybook for a
 
 - On Linux the Rust side needs the packages of Tauri: `libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev
   libsoup-3.0-dev`.
-- The agent's default feature `embeddings` downloads the ONNX Runtime from `cdn.pyke.io` while building. Where
-  that is blocked (cloud containers), build the agent by hand:
-  `cd core && cargo build --bin persuader --no-default-features --target-dir ../target`.
 - No CI builds or tests this repository. Run the checks for what you touched before you push.
 
 ## Architecture rules
 
-- Two ways to persuader only: config files, models, boards and extensions through its crates, everything else
-  through `persuader --acp` (JSON-RPC on stdio), never around it. What ACP lacks becomes an extension method
-  `_persuader/...` in persuader.
+- Neither the app nor anything it starts may need the command line tool persuader. Config files, models, boards and extensions are
+  changed through its crates. The window speaks with an agent only through `persuader-agent` (ACP, in memory), never around it.
+  What ACP lacks becomes an extension method `_persuader/...` in `persuader-adk`. The notes are files, so `notes.rs` needs no agent.
+- Who does what: accounts, teams, roles, portfolios, projects, boards, workflows and documents (RAG) are kept and decided by the
+  server; the app shows and changes them through its interface. Workspaces, models, MCP servers, extensions, AI Teams, notes and running
+  agents are of this computer. `docs/architecture.md` of persuader-server has the whole list.
 - persuader-server is reached only through its crate `persuader-client`. Its tokens never reach the window: requests go
   through `request_server`.
 - The process and protocol of the agent (`persuader-agent`), and all that runs workflows (`persuader-runs`: engine, steps,
   tools for the project, Git worktrees, files of the runs) are crates of persuader-server, so that other programs can use
   them, too. Change them there. All its crates are Git dependencies at the same fixed commit.
-- `MIN_VERSION` in the crate `persuader-agent` is the oldest agent the app works with. Raise it when the
-  app needs something newer.
 - What the agent does stays in the shared config files and `models.json`. Only what the terminal has no use for
   goes into `gui.json` (`desktop/src-tauri/src/settings.rs`).
 - Write config files only through `persuader_config::update_file`, which keeps the user's comments.

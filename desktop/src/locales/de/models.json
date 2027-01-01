@@ -30,7 +30,7 @@
   "addModel": "Modell hinzufügen",
   "listMissing": "{{name}}: Die Modellliste fehlt",
   "source": {
-    "claudeCli": "Ihr Claude-Abonnement, ohne API-Schlüssel",
+    "claudeCli": "Ihr Claude-Abonnement. Nur persuader im Terminal kann es verwenden, die Agenten in dieser App nicht.",
     "keyFrom": "API-Schlüssel aus {{variable}}",
     "fromConfig": "{{facts}}. Stammt aus Ihrer Benutzerkonfiguration, siehe Einstellungen.",
     "edit": "Profil bearbeiten",

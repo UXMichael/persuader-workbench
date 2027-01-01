@@ -1,6 +1,6 @@
 //! persuader's desktop app: a Tauri window around the web frontend in
-//! `desktop/src`. It manages the config files and runs the agent as a separate
-//! `persuader --acp` process.
+//! `desktop/src`. It manages the config files, and the agents and workflows
+//! run inside of it.
 
 // No console window behind the app in Windows release builds.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
@@ -8,11 +8,13 @@
 mod agent;
 mod background;
 mod boards;
+mod computer;
 mod config;
 mod extensions;
 mod library;
 mod llm;
 mod mcp;
+mod notes;
 mod review;
 mod servers;
 mod settings;
@@ -55,6 +57,7 @@ fn main() {
         .plugin(tauri_plugin_opener::init())
         .plugin(stay_in_app())
         .manage(agent::AgentState::default())
+        .manage(computer::Background::default())
         .manage(library::Metadata::default())
         .manage(servers::ServerState::default())
         .manage(persuader_client::LiveConnections::default())
@@ -63,7 +66,8 @@ fn main() {
         .manage(workflows::runs())
         .setup(|app| {
             let runs = app.state::<persuader_runs::Runs>().inner().clone();
-            tauri::async_runtime::spawn(workflows::serve(runs));
+            tauri::async_runtime::spawn(workflows::serve(runs.clone()));
+            app.state::<computer::Background>().start(runs);
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -73,7 +77,7 @@ fn main() {
             agent::chat_files,
             agent::delete_session,
             agent::drop_files,
-            agent::knowledge,
+            agent::get_team,
             agent::last_change,
             agent::list_sessions,
             agent::project_files,
@@ -111,6 +115,12 @@ fn main() {
             llm::list_providers,
             mcp::mcp_entry,
             mcp::save_mcp_extension,
+            notes::clear_notes,
+            notes::delete_note,
+            notes::list_notes,
+            notes::read_note,
+            notes::search_notes,
+            notes::write_note,
             review::review_message,
             servers::cancel_connect,
             servers::close_live,
@@ -153,6 +163,10 @@ fn main() {
         .build(tauri::generate_context!());
     match app {
         Ok(app) => app.run(|_app, _event| {
+            if let tauri::RunEvent::Exit = _event {
+                let background = _app.state::<computer::Background>();
+                tauri::async_runtime::block_on(background.stop());
+            }
             // A click on the icon in the Dock.
             #[cfg(target_os = "macos")]
             if let tauri::RunEvent::Reopen { .. } = _event {

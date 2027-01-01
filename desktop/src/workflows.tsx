@@ -153,6 +153,7 @@ export const WORKFLOW_TOOL: WorkflowTool = {
     );
   },
   StartForm,
+  useComputer: () => useSettings().settings.computer ?? null,
   watchRuns: (workflow, onRuns) => {
     let last: unknown[] | undefined;
     const tell = () => {

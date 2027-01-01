@@ -1,10 +1,11 @@
-//! Workflows go on while the window is closed: it hides, and an icon in the notification area brings it back or quits.
+//! Workflows go on while the window is closed, and those that the user starts for this computer somewhere else begin: it hides, and an icon in the notification area brings it back or quits.
 //! The frontend has the texts and decides what is lost, so it asks here when the window closes (`guardClose` in
 //! `src/api.ts`).
 //!
 //! On Linux not every desktop shows such icons, and nobody could reach a hidden window there. So the user is asked,
 //! and the window is only minimized.
 
+use crate::{computer, settings};
 use persuader_runs::Runs;
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, State};
@@ -14,7 +15,7 @@ use tauri_plugin_notification::NotificationExt;
 #[derive(Debug, Clone, Copy, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Closing {
-    /// No workflow runs, so it can close.
+    /// Nothing runs or waits, so it can close.
     Close,
     /// It is hidden, and the workflows go on.
     Hidden,
@@ -32,8 +33,20 @@ pub struct Words {
 
 /// Not async: icons and menus belong to the main thread.
 #[tauri::command]
-pub fn close_window(app: AppHandle, runs: State<'_, Runs>, words: Words) -> Closing {
-    if !runs.are_working() {
+pub fn close_window(
+    app: AppHandle,
+    runs: State<'_, Runs>,
+    background: State<'_, computer::Background>,
+    words: Words,
+) -> Closing {
+    let works = runs.are_working() || background.is_working();
+    // Without an icon it would only be in the way, so on Linux it waits for runs as long as the user leaves it open.
+    let waits = || {
+        cfg!(not(target_os = "linux"))
+            && background.is_waiting()
+            && settings::load_settings().is_ok_and(|loaded| !loaded.settings().quit_on_close)
+    };
+    if !works && !waits() {
         return Closing::Close;
     }
     match hide(&app, &words) {

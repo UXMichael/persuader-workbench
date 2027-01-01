@@ -1,8 +1,9 @@
-//! The agents of the tasks: a `persuader --acp` for each one, see the crate `persuader-agent` of persuader-server.
+//! The agents of the tasks. They work inside of this program, see the crates `persuader-adk` and `persuader-agent` of
+//! persuader-server.
 
 use crate::terminal::Terminals;
 use persuader_agent::{
-    Agent, AgentError, AgentEvent, AgentInfo, ClientInfo, PROFILE_OPTION, Slot, command, program,
+    Agent, AgentError, AgentEvent, AgentInfo, ClientInfo, PROFILE_OPTION, Slot,
 };
 use serde_json::{Value, json};
 use std::collections::HashMap;
@@ -15,6 +16,14 @@ pub const CLIENT: ClientInfo = ClientInfo {
     name: "persuader-desktop",
     version: env!("CARGO_PKG_VERSION"),
 };
+
+/// An agent for the user of this computer, with their config, rules and notes. `chats`: they can go on with them later.
+pub fn options(chats: bool) -> persuader_adk::Options {
+    persuader_adk::Options {
+        search: Some(Arc::new(crate::topics::search)),
+        ..persuader_adk::Options::of_user(chats)
+    }
+}
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(PoisonError::into_inner)
@@ -84,14 +93,17 @@ pub async fn start_agent(
     crate::config::ensure_project(&project)
         .map_err(|error| AgentError::new(format!("{error:#}")))?;
     let folders = crate::settings::workspace_folders(&workspace).map_err(AgentError::new)?;
-    let command = command(&program(), &project, board.as_deref());
+    let options = persuader_adk::Options {
+        board,
+        ..options(true)
+    };
     // A channel, unlike events, belongs to this agent alone.
     let on_event = Arc::new(move |event| {
         let _ = on_event.send(event);
     });
     state
         .slot(&task)
-        .start(command, &project, &folders, session.as_deref(), on_event)
+        .start(options, &project, &folders, session.as_deref(), on_event)
         .await
 }
 
@@ -282,34 +294,15 @@ pub async fn delete_session(
     agent.call("session/delete", params).await.map(|_| ())
 }
 
-/// What the page may call through [`knowledge`].
-const KNOWLEDGE: [&str; 10] = [
-    "memory/list",
-    "memory/search",
-    "memory/read",
-    "memory/write",
-    "memory/delete",
-    "docs/list",
-    "docs/search",
-    "docs/add",
-    "docs/delete",
-    "team/get",
-];
-
-/// Manages memory notes and documents and reads what the agents of the team know;
-/// see `core/src/acp/knowledge.rs` and `core/src/team/overview.rs`.
+/// The team `name` of the config, or the one of the chat.
 #[tauri::command]
-pub async fn knowledge(
+pub async fn get_team(
     state: tauri::State<'_, AgentState>,
     task: String,
-    method: String,
-    params: Value,
+    name: Option<String>,
 ) -> Result<Value, String> {
-    if !KNOWLEDGE.contains(&method.as_str()) || !params.is_object() {
-        return Err(format!("`{method}` cannot be called"));
-    }
     let agent = state.running(&task).await?;
-    agent.extension(&method, params).await
+    agent.extension("team/get", json!({"team": name})).await
 }
 
 #[cfg(test)]
@@ -355,17 +348,6 @@ mod tests {
                 return seen;
             }
         }
-    }
-
-    #[test]
-    fn the_agent_in_core_knows_the_edit_format_of_the_app() {
-        let command = command(Path::new("persuader"), Path::new("."), None);
-        let envs: Vec<_> = command.as_std().get_envs().collect();
-        let format = Some("tools".as_ref());
-        assert_eq!(envs, [("PERSUADER_DEFAULT_EDIT_FORMAT".as_ref(), format)]);
-        // Only a default: `PERSUADER_EDIT_FORMAT` would win over the project's config.
-        let args = include_str!("../../../core/src/cli/args.rs");
-        assert!(args.contains("env = \"PERSUADER_DEFAULT_EDIT_FORMAT\""));
     }
 
     #[tokio::test]

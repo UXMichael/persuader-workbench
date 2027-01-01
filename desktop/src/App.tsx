@@ -1173,6 +1173,11 @@ function Editor(props: {
         <main key={query === "" ? page.id : "search"}>
           <h2 className="title-2">{query === "" ? t(`pages:${page.title}`) : t("settings:results")}</h2>
           {query === "" && <p className="page-description">{t(`pages:${page.description}`)}</p>}
+          {query === "" && page.terminalOnly && (
+            <Notice kind="info" title={t("settings:terminalOnly.title")}>
+              {t("settings:terminalOnly.text")}
+            </Notice>
+          )}
           {layer.error && (
             <Notice kind="danger" title={t("settings:file.unreadable")}>
               {layer.error}

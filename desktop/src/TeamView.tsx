@@ -14,18 +14,14 @@ import {
 } from "@uxmichael/glut";
 import { useCallback, useEffect, useState } from "react";
 import type { Agent } from "./agent";
-import { getTeam, type Area, type Team, type TeamAgent } from "./api";
+import { getTeam, type Team, type TeamAgent } from "./api";
 import { DEFAULT_TEAM } from "./boards";
 import { visible } from "./chat";
 import { t, useTexts } from "./i18n";
 import { LOOKS } from "./kinds";
-import { DocumentList, sameArea } from "./KnowledgeView";
 
 /** Opens the settings at an agent of the team `team`, or at the team; see `Team.name`. */
 export type ShowTeamSettings = (team: string, agent?: { name: string; lead: boolean }) => void;
-
-/** Documents named on a card. */
-const NAMED = 3;
 
 export function TeamView(props: {
   agent: Agent;
@@ -132,12 +128,8 @@ export function TeamView(props: {
             />
             <Details
               key={selected.name}
-              agent={agent}
-              hidden={hidden}
               member={selected}
-              areas={areasOf(selected, team)}
               running={team.running}
-              onChanged={load}
               onSettings={() => onSettings(team.name, selected)}
             />
           </div>
@@ -154,32 +146,16 @@ function sharedServers({ mcpServers, sharedMcpServers }: TeamAgent) {
   return shared.length > 0 ? t("team:shared", { what: shared.join(", ") }) : t("team:servers.noneShared");
 }
 
-/** The knowledge areas it finds with their number of documents; null when it finds all of them. */
-function areasOf({ knowledge }: TeamAgent, { areas }: Team) {
-  return (
-    knowledge?.map((name) => ({
-      name,
-      documents: areas?.find((area) => sameArea(area.name, name))?.documents ?? 0,
-    })) ?? null
-  );
-}
-
-function sharedDocuments(member: TeamAgent, team: Team) {
-  const areas = areasOf(member, team);
-  if (!member.sharedDocs || areas?.length === 0) return t("team:documents.onlyOwn");
-  if (areas) return t("team:shared", { what: areas.map(({ name }) => visible(name)).join(", ") });
-  const count = team.sharedDocuments ?? 0;
-  return count > 0
-    ? t("team:shared", { what: t("team:documents.count", { count }) })
-    : t("team:documents.noneShared");
+/** In which documents of the page "Knowledge" an agent searches. */
+function documentsOf({ sharedDocs, knowledge }: TeamAgent) {
+  if (!sharedDocs || knowledge?.length === 0) return t("team:documents.none");
+  return knowledge ? knowledge.map(visible).join(", ") : t("team:documents.all");
 }
 
 const workingStyle = (member: TeamAgent) =>
   `${visible(member.model)} · ${t(`team:mode.${member.mode === "code" || member.mode === "ask" ? member.mode : "architect"}`)}`;
 
 function cardOf(member: TeamAgent, team: Team): TeamChartAgent {
-  const { documents } = member;
-  const more = (documents?.length ?? 0) - NAMED;
   return {
     id: member.name,
     name: member.name,
@@ -201,32 +177,17 @@ function cardOf(member: TeamAgent, team: Team): TeamChartAgent {
       },
       {
         label: t("team:documents.title"),
-        tags: [
-          ...(documents ?? []).slice(0, NAMED).map(({ scope, name }) => ({
-            label: visible(name),
-            id: `${scope}/${name}`,
-          })),
-          ...(more > 0 ? [{ label: t("team:documents.more", { count: more }), id: "more" }] : []),
-        ],
-        note: documents === null ? t("knowledge:document.off") : sharedDocuments(member, team),
+        tags: [],
+        note: documentsOf(member),
       },
     ],
   };
 }
 
-/** Everything about one agent; its documents can be changed here. */
-function Details(props: {
-  agent: Agent;
-  hidden: boolean;
-  member: TeamAgent;
-  areas: Area[] | null;
-  /** Whether its servers have been started. */
-  running: boolean;
-  onChanged: () => Promise<void>;
-  onSettings: () => void;
-}) {
+/** Everything about one agent. */
+function Details(props: { member: TeamAgent; running: boolean; onSettings: () => void }) {
   const t = useTexts();
-  const { agent, hidden, member, areas, running, onChanged, onSettings } = props;
+  const { member, running, onSettings } = props;
   return (
     <Panel
       small
@@ -288,34 +249,7 @@ function Details(props: {
       </section>
       <section>
         <h4>{t("team:documents.title")}</h4>
-        <DocumentList
-          task={agent.task}
-          active={!hidden}
-          busy={agent.busy}
-          member={member.id}
-          onChanged={onChanged}
-        />
-        {member.sharedDocs && areas && areas.length > 0 ? (
-          <>
-            <p className="origin">{t("team:documents.areasHint")}</p>
-            <ul className="team-tools" aria-label={t("team:documents.areas")}>
-              {areas.map(({ name, documents }) => (
-                <li key={name}>
-                  {visible(name)}{" "}
-                  {documents > 0 ? (
-                    <Badge outline>{t("team:documents.count", { count: documents })}</Badge>
-                  ) : (
-                    <Badge state="incomplete">{t("team:documents.emptyArea")}</Badge>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </>
-        ) : (
-          <p className="origin">
-            {member.sharedDocs && !areas ? t("team:documents.sharedHint") : t("team:documents.onlyOwnHint")}
-          </p>
-        )}
+        <p className="origin">{documentsOf(member)}</p>
       </section>
     </Panel>
   );

@@ -93,7 +93,9 @@ test("the texts of the agent and the catalog are translated", () => {
   for (const text of offered) expect(agentTexts).toHaveProperty([text]);
   // Left over once persuader words them differently.
   const sources = commands + acp + acpOptions + boardComments + extensionQuestions;
-  for (const text of Object.keys(agentTexts)) expect(sources).toContain(`"${text}"`);
+  // From persuader-adk (`MODES` in src/lib.rs), which is not here.
+  const own = ["The agent changes files"];
+  for (const text of Object.keys(agentTexts)) if (!own.includes(text)) expect(sources).toContain(`"${text}"`);
   for (const start of ["Tool call: {", "Edit {", "Run command: {", "Start the MCP server of this project ({FILE}): {"]) {
     expect(acp).toContain(start);
   }

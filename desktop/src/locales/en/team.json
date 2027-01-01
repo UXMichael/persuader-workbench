@@ -47,16 +47,7 @@
   },
   "documents": {
     "title": "Knowledge base",
-    "intro": "Documents that only this agent searches.",
-    "count_one": "{{count}} document",
-    "count_other": "{{count}} documents",
-    "more": "+{{count}} more",
-    "onlyOwn": "Only its own",
-    "onlyOwnHint": "This agent does not find the shared documents, but the files of the repository.",
-    "noneShared": "No shared documents",
-    "sharedHint": "This agent also finds the shared documents on the page Knowledge.",
-    "areas": "Knowledge areas",
-    "areasHint": "Of the shared documents, this agent finds only those in these knowledge areas:",
-    "emptyArea": "no documents"
+    "all": "All documents of the page Knowledge",
+    "none": "No documents"
   }
 }

@@ -47,16 +47,7 @@
   },
   "documents": {
     "title": "Wissensbasis",
-    "intro": "Dokumente, die nur dieser Agent durchsucht.",
-    "count_one": "{{count}} Dokument",
-    "count_other": "{{count}} Dokumente",
-    "more": "+{{count}} weitere",
-    "onlyOwn": "Nur eigene",
-    "onlyOwnHint": "Dieser Agent findet die gemeinsamen Dokumente nicht, wohl aber die Dateien des Repositorys.",
-    "noneShared": "Keine gemeinsamen Dokumente",
-    "sharedHint": "Dieser Agent findet auch die gemeinsamen Dokumente der Seite „Wissen“.",
-    "areas": "Wissensbereiche",
-    "areasHint": "Von den gemeinsamen Dokumenten findet dieser Agent nur die in diesen Wissensbereichen:",
-    "emptyArea": "keine Dokumente"
+    "all": "Alle Dokumente der Seite „Wissen“",
+    "none": "Keine Dokumente"
   }
 }

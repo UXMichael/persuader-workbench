@@ -1,6 +1,6 @@
 {
   "title": "Erweiterungen",
-  "intro": "Pakete aus Werkzeugen (MCP-Servern), Skills, Befehlen, Agentenprofilen, Prompts und Hooks, die Werkzeugaufrufe prüfen. Das Terminal verwendet dieselben. Nichts darin wirkt, bevor Sie es erlauben, und die Werkzeuge fragen auch dann nach, bevor sie etwas tun.",
+  "intro": "Pakete aus Werkzeugen (MCP-Servern), Skills, Befehlen, Agentenprofilen, Prompts und Hooks, die Werkzeugaufrufe prüfen. Das Terminal verwendet dieselben. Nichts darin wirkt, bevor Sie es erlauben, und die Werkzeuge fragen auch dann nach, bevor sie etwas tun. Die Agenten in dieser App nutzen die Werkzeuge und Agentenprofile einer Erweiterung. Skills, Befehle, Prompts und Hooks wirken nur im Terminal. Wo ein Hook ein Werkzeug prüfen würde, werden stattdessen Sie gefragt.",
   "unreadable": "Die Erweiterungen konnten nicht gelesen werden",
   "waiting_one": "Eine Erweiterung wartet auf Ihre Entscheidung",
   "waiting_other": "{{count}} Erweiterungen warten auf Ihre Entscheidung",

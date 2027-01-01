@@ -1,49 +1,22 @@
-// What the model knows beyond the code: memory notes and documents. Both are
-// read again when the view opens and after each answer, which may add notes.
-// TopicsView.tsx has the documents of persuader-servers.
-import {
-  Badge,
-  Button,
-  CodeBlock,
-  Disclosure,
-  Field,
-  FileActions,
-  FileList,
-  FileName,
-  ForgeSymbol,
-  Input,
-  Notice,
-  PlusIcon,
-  Segment,
-  Select,
-  Textarea,
-  Thinking,
-} from "@uxmichael/glut";
-import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
+// What the agents know beyond the code: their memory, which are short notes, and the documents of persuader-servers
+// (TopicsView.tsx). The notes are read again when the view opens and after each answer, which may add some.
+import { Badge, Button, Disclosure, Field, Input, Notice, PlusIcon, Segment, Textarea } from "@uxmichael/glut";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import type { Agent } from "./agent";
 import {
-  addDocuments,
-  chooseDocuments,
+  clearNotes,
   confirmDelete,
-  deleteDocument,
   deleteNote,
-  listDocuments,
   listNotes,
   readNote,
-  searchDocuments,
   searchNotes,
   writeNote,
-  type Area,
-  type Documents,
-  type Excerpt,
-  type Found,
   type Note,
   type NoteText,
   type Scope,
 } from "./api";
 import { visible } from "./chat";
-import { isArea } from "./config";
-import { formatNumber, t, useTexts } from "./i18n";
+import { t, useTexts } from "./i18n";
 import { useSettings } from "./settings";
 import { TopicsView } from "./TopicsView";
 
@@ -119,17 +92,6 @@ function Search(props: {
   );
 }
 
-function Ranking({ found, count }: { found: Found; count: number }) {
-  const t = useTexts();
-  return (
-    <p className="origin" role="status">
-      {count === 0 ? t("knowledge:search.nothing") : t("knowledge:search.found", { total: count })}{" "}
-      {found.semantic ? t("knowledge:search.byMeaning") : t("knowledge:search.byKeywords")}
-      {found.warning && ` ${visible(found.warning)}`}
-    </p>
-  );
-}
-
 function NoteForm(props: {
   /** The note to change; without one a new note is written. */
   note?: Note & NoteText;
@@ -191,14 +153,14 @@ function NoteForm(props: {
 }
 
 function NoteEntry(props: {
-  task: string;
+  project: string;
   note: Note;
   disabled: boolean;
   onEdit: (note: Note & NoteText) => void;
   onDelete: (note: Note) => void;
 }) {
   const t = useTexts();
-  const { task, note, disabled } = props;
+  const { project, note, disabled } = props;
   const [content, setContent] = useState<NoteText | null>(null);
   const [error, setError] = useState<string | null>(null);
   const name = visible(note.name);
@@ -212,7 +174,7 @@ function NoteEntry(props: {
       onToggle={(event) => {
         if (!event.currentTarget.open) return setContent(null);
         setError(null);
-        readNote(task, note).then(setContent, (reason) => setError(String(reason)));
+        readNote(project, note).then(setContent, (reason) => setError(String(reason)));
       }}
     >
       <p className="origin">{visible(note.path)}</p>
@@ -242,36 +204,56 @@ function NoteEntry(props: {
   );
 }
 
-/** What both lists need: whether to read them, and whether they can change. */
-interface ListProps {
-  task: string;
+function Notes(props: {
+  /** The folder in which the agents work. */
+  project: string;
+  /** Whether the user sees them. */
   active: boolean;
+  /** An agent may be writing some, so they are read again when it is done. */
   busy: boolean;
-}
-
-function Notes({ task, active, busy }: ListProps) {
+}) {
+  const { project, active, busy } = props;
   const t = useTexts();
-  const [notes, setNotes] = useState<Note[] | null | undefined>(undefined);
-  const [found, setFound] = useState<(Found & { notes: Note[] }) | null>(null);
+  const [notes, setNotes] = useState<Note[] | undefined>(undefined);
+  const [enabled, setEnabled] = useState(true);
+  const [found, setFound] = useState<Note[] | null>(null);
   const [form, setForm] = useState<"new" | (Note & NoteText) | null>(null);
   const { running, doing, error, run } = useRequests();
-  const disabled = busy || running;
+  const disabled = running;
 
   const load = useCallback(async () => {
-    setNotes(await listNotes(task));
+    const next = await listNotes(project);
+    setNotes(next.notes);
+    setEnabled(next.enabled);
     setFound(null);
-  }, [task]);
+  }, [project]);
   useEffect(() => {
-    if (active && !busy) void run(load);
+    if (active) void run(load);
   }, [active, busy, load, run]);
 
-  if (notes === null) return <p>{t("knowledge:note.off")}</p>;
-  const shown = found?.notes ?? notes ?? [];
+  const shown = found ?? notes ?? [];
+  const clear = async (scope: Scope) => {
+    const names = (notes ?? []).filter((note) => note.scope === scope).map(({ name }) => name);
+    const what = t(`knowledge:note.clear.${scope}`, { count: names.length });
+    if (!(await confirmDelete(what))) return;
+    await run(async () => {
+      try {
+        await clearNotes(project, scope, names);
+      } finally {
+        await load();
+      }
+    });
+  };
   return (
     <>
       <p className="description">
         {t("knowledge:note.intro")}
       </p>
+      {!enabled && (
+        <Notice kind="info" title={t("knowledge:note.off")}>
+          {t("knowledge:note.offHint")}
+        </Notice>
+      )}
       {error && (
         <Notice kind="danger" title={t("failed")}>
           {error}
@@ -287,7 +269,7 @@ function Notes({ task, active, busy }: ListProps) {
           onSave={async (scope, text) => {
             const name = form === "new" ? null : form.name;
             const saved = await run(async () => {
-              await writeNote(task, scope, name, text);
+              await writeNote(project, scope, name, text);
               await load();
             }, "save");
             if (saved) setForm(null);
@@ -302,15 +284,19 @@ function Notes({ task, active, busy }: ListProps) {
         label={t("knowledge:note.search")}
         searching={doing === "search"}
         disabled={disabled}
-        onSearch={(query) => void run(async () => setFound(await searchNotes(task, query)), "search")}
+        onSearch={(query) => void run(async () => setFound(await searchNotes(project, query)), "search")}
         onReset={found ? () => setFound(null) : undefined}
       />
-      {found && <Ranking found={found} count={found.notes.length} />}
+      {found && (
+        <p className="origin" role="status">
+          {found.length === 0 ? t("knowledge:search.nothing") : t("knowledge:search.found", { total: found.length })}
+        </p>
+      )}
       {notes?.length === 0 && <p className="origin">{t("knowledge:note.empty")}</p>}
       <div className="entries">
         {shown.map((note) => (
           <NoteEntry
-            task={task}
+            project={project}
             key={`${note.scope}/${note.name}/${note.description}`}
             note={note}
             disabled={disabled}
@@ -318,249 +304,31 @@ function Notes({ task, active, busy }: ListProps) {
             onDelete={async (note) => {
               if (!(await confirmDelete(visible(note.name)))) return;
               await run(async () => {
-                await deleteNote(task, note);
+                await deleteNote(project, note);
                 await load();
               });
             }}
           />
         ))}
       </div>
-    </>
-  );
-}
-
-const size = (bytes: number) => `${formatNumber(Math.ceil(bytes / 1024))} KB`;
-
-/** Names of areas are the same regardless of case, like folders on Windows. */
-export const sameArea = (first: string, second: string) => first.toLowerCase() === second.toLowerCase();
-
-/** The option of the list that names a new area; no folder can be called that. */
-const NEW_AREA = "/";
-
-/** Chooses the area that is shown, searched and added to. */
-function AreaChoice(props: {
-  areas: Area[];
-  value: string;
-  onChange: (area: string) => void;
-  /** The name of an area that does not exist yet; null while there is none. */
-  added: string | null;
-  onAdded: (name: string | null) => void;
-}) {
-  const t = useTexts();
-  const { areas, value, added } = props;
-  // An area is gone with its last document.
-  const options = value === "" || areas.some(({ name }) => name === value) ? areas : [...areas, { name: value, documents: 0 }];
-  return (
-    <div className="area-choice">
-      <Field label={t("knowledge:area.label")} hint={t("knowledge:area.hint")}>
-        {(control) => (
-          <Select
-            {...control}
-            value={added === null ? value : NEW_AREA}
-            onChange={({ target }) => {
-              if (target.value === NEW_AREA) return props.onAdded("");
-              props.onAdded(null);
-              props.onChange(target.value);
-            }}
-          >
-            <option value="">{t("knowledge:area.all")}</option>
-            {options.map(({ name, documents }) => (
-              <option key={name} value={name}>
-                {t("knowledge:area.option", { name: visible(name), total: documents })}
-              </option>
+      {!found && (
+        <div className="row">
+          {(["project", "user"] as const)
+            .filter((scope) => notes?.some((note) => note.scope === scope))
+            .map((scope) => (
+              <Button
+                key={scope}
+                small
+                variant="ghost"
+                purpose="remove"
+                disabled={disabled}
+                onClick={() => void clear(scope)}
+              >
+                {t(`knowledge:note.clearAll.${scope}`)}
+              </Button>
             ))}
-            <option value={NEW_AREA}>{t("knowledge:area.new")}</option>
-          </Select>
-        )}
-      </Field>
-      {added !== null && (
-        <Field
-          label={t("knowledge:area.name")}
-          hint={t("knowledge:area.nameHint")}
-          error={added.trim() !== "" && !isArea(added.trim()) ? t("knowledge:area.invalid") : undefined}
-        >
-          {(control) => (
-            <Input {...control} autoFocus value={added} onChange={(event) => props.onAdded(event.target.value)} />
-          )}
-        </Field>
-      )}
-    </div>
-  );
-}
-
-/** With `member` the documents that only this agent of the team has. */
-export function DocumentList({
-  task,
-  active,
-  busy,
-  member,
-  onChanged,
-}: ListProps & { member?: string; onChanged?: () => Promise<void> }) {
-  const t = useTexts();
-  const [list, setList] = useState<Documents | undefined>(undefined);
-  const [found, setFound] = useState<(Found & { excerpts: Excerpt[] }) | null>(null);
-  const [scope, setScope] = useState<Scope>("project");
-  const [area, setArea] = useState("");
-  const [added, setAdded] = useState<string | null>(null);
-  const { running, doing, error, run } = useRequests();
-  const disabled = busy || running;
-  // An agent of the team has all of its own documents in any case.
-  const areas = member === undefined ? list?.areas : undefined;
-
-  const load = useCallback(async () => setList(await listDocuments(task, member)), [task, member]);
-  useEffect(() => {
-    if (active && !busy) void run(load);
-  }, [active, busy, load, run]);
-
-  if (list?.documents === null) return <p>{t("knowledge:document.off")}</p>;
-  const documents = (list?.documents ?? []).filter(
-    (document) =>
-      document.scope === scope && (area === "" || (document.area != null && sameArea(document.area, area))),
-  );
-  /** Where added files go; undefined for no area. */
-  const target = (added ?? area).trim() || undefined;
-  const mayAdd = added === null || (target !== undefined && isArea(target));
-
-  const add = async (folder: boolean) => {
-    const paths = await chooseDocuments(folder);
-    if (!paths) return;
-    await run(async () => {
-      try {
-        await addDocuments(task, scope, paths, { agent: member, area: target });
-        if (added !== null && target !== undefined) {
-          const known = areas?.find(({ name }) => sameArea(name, target));
-          setArea(known?.name ?? target);
-          setAdded(null);
-        }
-      } finally {
-        // Some may be copied before one fails.
-        await load();
-        await onChanged?.();
-      }
-    }, folder ? "folder" : "files");
-  };
-  const adding = (what: "files" | "folder") =>
-    doing === what ? { state: "loading" as const } : { disabled: disabled || !mayAdd };
-
-  let entries: ReactNode;
-  if (found) {
-    entries = (
-      <>
-        <Ranking found={found} count={found.excerpts.length} />
-        <div className="entries">
-          {found.excerpts.map((excerpt, index) => (
-            <Disclosure
-              key={index}
-              summary={
-                <>
-                  {visible(excerpt.location)}{" "}
-                  <span className="origin">{visible(excerpt.title)}</span>
-                </>
-              }
-            >
-              <CodeBlock wrap>{visible(excerpt.text)}</CodeBlock>
-            </Disclosure>
-          ))}
         </div>
-      </>
-    );
-  } else {
-    entries = (
-      <>
-        <div className="row documents-head">
-          <Segment options={scopeOptions()} label={t("knowledge:document.scope")} value={scope} onChange={setScope} />
-          <Button small purpose="start" icon={<PlusIcon />} {...adding("files")} onClick={() => void add(false)}>
-            {t(doing === "files" ? "knowledge:document.adding" : "knowledge:document.addFiles")}
-          </Button>
-          <Button small purpose="start" icon={<PlusIcon />} {...adding("folder")} onClick={() => void add(true)}>
-            {t(doing === "folder" ? "knowledge:document.adding" : "knowledge:document.addFolder")}
-          </Button>
-        </div>
-        <p className="origin">
-          {t("knowledge:document.copied")}
-          {areas !== undefined &&
-            mayAdd &&
-            ` ${target === undefined ? t("knowledge:area.addToNone") : t("knowledge:area.addTo", { name: visible(target) })}`}
-          {list?.formats && ` ${t("knowledge:document.formats", { formats: list.formats })}`}
-        </p>
-        {list && documents.length === 0 && (
-          <p className="origin">{area === "" ? t("knowledge:document.empty") : t("knowledge:area.empty")}</p>
-        )}
-        <FileList>
-          {documents.map((document) => {
-            const name = visible(document.name);
-            return (
-              <li key={document.name}>
-                <FileActions
-                  name={<FileName name={name} title={visible(document.path)} />}
-                  size={size(document.bytes)}
-                >
-                  <Button
-                    small
-                    variant="ghost"
-                    purpose="remove"
-                    aria-label={t("deleteNamed", { name })}
-                    disabled={disabled}
-                    onClick={async () => {
-                      if (!(await confirmDelete(name))) return;
-                      await run(async () => {
-                        await deleteDocument(task, document, member);
-                        await load();
-                        await onChanged?.();
-                      });
-                    }}
-                  >
-                    {t("delete")}
-                  </Button>
-                </FileActions>
-              </li>
-            );
-          })}
-        </FileList>
-      </>
-    );
-  }
-
-  return (
-    <>
-      <p className="description">
-        {member === undefined ? t("knowledge:document.intro") : t("team:documents.intro")}
-      </p>
-      {error && (
-        <Notice kind="danger" title={t("failed")}>
-          {error}
-        </Notice>
       )}
-      {areas !== undefined && (
-        <AreaChoice
-          areas={areas}
-          value={area}
-          onChange={(next) => {
-            setArea(next);
-            setFound(null);
-          }}
-          added={added}
-          onAdded={(name) => {
-            setAdded(name);
-            // Nothing is in it yet, so all are shown.
-            setArea("");
-            setFound(null);
-          }}
-        />
-      )}
-      {member === undefined && (
-        <Search
-          label={t("knowledge:document.search")}
-          searching={doing === "search"}
-          disabled={disabled}
-          onSearch={(query) => void run(async () => setFound(await searchDocuments(task, query, area || undefined)), "search")}
-          onReset={found ? () => setFound(null) : undefined}
-        />
-      )}
-      {running && member === undefined && (
-        <Thinking symbol={<ForgeSymbol />}>{t("knowledge:document.searching")}</Thinking>
-      )}
-      {entries}
     </>
   );
 }
@@ -576,36 +344,22 @@ export function KnowledgeView(props: {
   const { agent, workspace, folder, hidden } = props;
   const t = useTexts();
   const { settings } = useSettings();
-  const { task, status, busy } = agent;
-  const [tab, setTab] = useState<"notes" | "documents" | "topics">("notes");
-  const ready = status.state === "ready";
-  const usable = ready && status.memory && status.docs;
+  const [tab, setTab] = useState<"notes" | "topics">("notes");
   return (
     <main className="knowledge" hidden={hidden}>
       <Segment
         label={t("knowledge:kind")}
         options={[
           { value: "notes", label: t("knowledge:notes") },
-          { value: "documents", label: t("knowledge:documents") },
-          { value: "topics", label: t("knowledge:topics.title") },
+          { value: "topics", label: t("knowledge:documents") },
         ]}
         value={tab}
         onChange={setTab}
       />
-      {tab !== "topics" && !ready && <p>{t("knowledge:needsAgent")}</p>}
-      {tab !== "topics" && ready && !usable && <p>{t("knowledge:tooOld", { version: status.version })}</p>}
-      {usable && (
-        <>
-          {busy && tab !== "topics" && <p className="origin">{t("knowledge:busy")}</p>}
-          <section aria-label={t("knowledge:notes")} hidden={tab !== "notes"}>
-            <Notes task={task} active={!hidden && tab === "notes"} busy={busy} />
-          </section>
-          <section aria-label={t("knowledge:documents")} hidden={tab !== "documents"}>
-            <DocumentList task={task} active={!hidden && tab === "documents"} busy={busy} />
-          </section>
-        </>
-      )}
-      <section aria-label={t("knowledge:topics.title")} hidden={tab !== "topics"}>
+      <section aria-label={t("knowledge:notes")} hidden={tab !== "notes"}>
+        <Notes key={folder} project={folder} active={!hidden && tab === "notes"} busy={agent.busy} />
+      </section>
+      <section aria-label={t("knowledge:documents")} hidden={tab !== "topics"}>
         <TopicsView
           project={folder}
           assigned={settings.workspaceProjects[workspace]}

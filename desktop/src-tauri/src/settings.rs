@@ -10,6 +10,7 @@ use serde_json::{Value, json};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, PoisonError};
+use uuid::Uuid;
 
 const SETTINGS_FILE: &str = "gui.json";
 /// The projects opened longest ago are forgotten beyond this number.
@@ -69,6 +70,10 @@ pub struct Settings {
     pub hidden_models: Vec<String>,
     /// The persuader-server whose pages are shown; `servers.json` has all of them.
     pub server: Option<String>,
+    /// Ends the app with its window, in place of waiting in the background for runs of workflows.
+    pub quit_on_close: bool,
+    /// By which the servers know this computer; chosen once.
+    pub computer: Option<Uuid>,
 }
 
 #[derive(Debug, Serialize)]
@@ -77,6 +82,12 @@ pub struct Loaded {
     settings: Settings,
     /// Why the file could not be read; the settings are the defaults then.
     error: Option<String>,
+}
+
+impl Loaded {
+    pub fn settings(&self) -> &Settings {
+        &self.settings
+    }
 }
 
 /// One thing the user changed.
@@ -112,6 +123,9 @@ pub enum Request {
     },
     SkipSetup {
         path: String,
+        on: bool,
+    },
+    QuitOnClose {
         on: bool,
     },
     CollapseSidePanel {
@@ -206,6 +220,20 @@ fn read(path: &Path) -> Result<Settings, String> {
     Ok(settings)
 }
 
+/// The id of this computer, which is chosen the first time.
+pub fn computer() -> Result<Uuid, String> {
+    computer_in(&settings_path()?)
+}
+
+fn computer_in(path: &Path) -> Result<Uuid, String> {
+    if let Some(id) = read(path)?.computer {
+        return Ok(id);
+    }
+    let id = Uuid::new_v4();
+    change_file(path, |settings| settings.computer = Some(id))?;
+    Ok(id)
+}
+
 /// Writes only the keys that differ, so comments and unknown keys stay.
 fn change_file(path: &Path, change: impl FnOnce(&mut Settings)) -> Result<Settings, String> {
     let old = read(path)?;
@@ -286,6 +314,7 @@ impl Settings {
                 }
             }
             Request::SkipSetup { path, on } => toggle(&mut self.setup_skipped, path, on),
+            Request::QuitOnClose { on } => self.quit_on_close = on,
             Request::CollapseSidePanel { on } => self.side_panel_collapsed = on,
             Request::CollapseTaskList { on } => self.task_list_collapsed = on,
             Request::Server { url } => self.server = url,
@@ -399,6 +428,16 @@ mod tests {
         let both = change(&path, json!({"kind": "openProject", "path": "/b"}));
         assert_eq!(both.open_projects, ["/a", "/b"]);
         assert_eq!(read(&path).unwrap(), both);
+    }
+
+    #[test]
+    fn a_computer_keeps_its_id_and_waits_in_the_background_unless_told_otherwise() {
+        let temp = tempfile::tempdir().unwrap();
+        let path = temp.path().join(SETTINGS_FILE);
+        let id = computer_in(&path).unwrap();
+        let settings = change(&path, json!({"kind": "quitOnClose", "on": true}));
+        assert!(settings.quit_on_close && !Settings::default().quit_on_close);
+        assert_eq!(computer_in(&path).unwrap(), id);
     }
 
     #[test]

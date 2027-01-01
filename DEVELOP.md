@@ -13,11 +13,10 @@
 ```sh
 cd desktop
 pnpm install                # once, and after changes to package.json
-pnpm tauri dev              # builds agent and app and starts it; changes to desktop/src show at once
+pnpm tauri dev              # builds the app and starts it; changes to desktop/src show at once
 ```
 
-The first start takes several minutes, because it builds the agent, too. The app runs the `persuader` next to its
-own binary, else the one on the `PATH`.
+The first start takes several minutes. The agents are a part of the app.
 
 In the app: **Open project**, choose a folder, then **New task**. The model comes from the config
 (**Settings**, or `.persuader.conf.json`).
@@ -25,9 +24,7 @@ In the app: **Open project**, choose a folder, then **New task**. The model come
 To try the app like a user, without the development server:
 
 ```sh
-cd core
-cargo build --bin persuader --target-dir ../target    # the agent
-cd ../desktop
+cd desktop
 pnpm tauri build --debug --no-bundle
 ../target/debug/persuader-desktop
 ```
@@ -50,8 +47,10 @@ cd ../packages/glut
 pnpm typecheck && pnpm test       # component library
 ```
 
-The tests of the agent and its crates run in the repository
-[persuader](https://github.com/UXMichael/persuader).
+The tests of the agents, of workflows and of the background runner are in the repository
+[persuader-server](https://github.com/UXMichael/persuader-server) (`crates/`). To try the app with a change there, point Cargo to
+your clone in a `.cargo/config.toml` outside of the repository, or push a branch and use its commit in
+`desktop/src-tauri/Cargo.toml`.
 
 ## Update the core
 
@@ -81,7 +80,7 @@ cd desktop
 pnpm bundle
 ```
 
-This builds agent and app in release mode and packs both. The installer is in `target/release/bundle/`, on Windows
+This builds the app in release mode and packs it. The installer is in `target/release/bundle/`, on Windows
 `nsis/persuader desktop_<version>_x64-setup.exe`. It installs for the current user, without administrator rights;
 the app is then in the start menu as "persuader desktop" and is removed in the Windows settings under "Apps".
 It is not signed, so Windows may warn about it.
