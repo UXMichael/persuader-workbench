@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { RunsPage } from "./pages/RunsPage.tsx";
 import { RunList } from "./parts/RunList.tsx";
 import { Demo } from "./testing.tsx";
-import { CHECKOUT_ROUTES, fakeTool, RUN, RUNNER_ROUTES, WORKFLOW_ROUTES } from "./testing.workflows.tsx";
+import { CHECKOUT_ROUTES, fakeTool, RUN, RUNNER_ROUTES, SCHEDULE_ROUTES, WORKFLOW_ROUTES } from "./testing.workflows.tsx";
 
 const meta = {
   title: "Pages/Runs",
@@ -30,6 +30,11 @@ export const WithRunnerInGerman: Story = { args: { ...WithRunner.args, language:
 export const RunOnRunner: Story = {
   args: { path: "/workflows/w3/runs/s1", routes: { ...WORKFLOW_ROUTES, ...RUNNER_ROUTES }, workflows: undefined },
 };
+/** Workflows that start by themselves; the page of a workflow makes them. */
+export const WithSchedules: Story = {
+  args: { children: <RunsPage />, routes: { ...WORKFLOW_ROUTES, ...SCHEDULE_ROUTES } },
+};
+export const WithSchedulesInGerman: Story = { args: { ...WithSchedules.args, language: "de" } };
 export const NoProjects: Story = {
   args: { children: <RunsPage />, routes: { "GET /api/v1/projects": () => ({ body: [] }) } },
 };

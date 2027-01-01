@@ -72,7 +72,7 @@ function RunEntry({ run, name, place, onOpen, tool, control = tool }: ListedRun 
       title={name}
       meta={formatDate(run.started_at)}
       badges={<RunStateBadge run={run} asks={!!run.asks?.length} />}
-      description={[place, run.user, steps.length > 0 && t("runs.at", { steps: [...new Set(steps)].join(", ") })]
+      description={[place, run.user, run.runner?.scheduled && t("schedules.started"), steps.length > 0 && t("runs.at", { steps: [...new Set(steps)].join(", ") })]
         .filter(Boolean)
         .join(" · ")}
       actions={

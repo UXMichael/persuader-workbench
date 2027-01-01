@@ -10,6 +10,7 @@ import type {
   Run,
   RunAnswer,
   RunQuestion,
+  ScheduleDraft,
   WorkflowVersion,
 } from "./workflows.ts";
 
@@ -517,6 +518,12 @@ export function createApi(call: Call) {
       call<{ id: string }>("POST", `${v1}/workflows/${workflow}/runs`, { version, task, computer }),
     controlRun: (id: string, action: "pause" | "resume" | "cancel") =>
       call<null>("POST", `${v1}/runs/${id}/${action}`),
+    createSchedule: (workflow: string, draft: ScheduleDraft) =>
+      call<{ id: string }>("POST", `${v1}/workflows/${workflow}/schedules`, draft),
+    updateSchedule: (id: string, draft: ScheduleDraft) => call<null>("PUT", `${v1}/schedules/${id}`, draft),
+    controlSchedule: (id: string, action: "pause" | "resume") => call<null>("POST", `${v1}/schedules/${id}/${action}`),
+    /** The runs that it has started stay. */
+    deleteSchedule: (id: string) => call<null>("DELETE", `${v1}/schedules/${id}`),
     /** What waits for an answer of the user, in all projects. */
     listQuestions: () => call<RunQuestion[]>("GET", `${v1}/questions`),
     answerQuestion: (id: string, answer: RunAnswer) => call<null>("POST", `${v1}/questions/${id}/answer`, answer),

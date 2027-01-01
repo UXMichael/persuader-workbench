@@ -411,6 +411,21 @@
 .g-check-label:has(> [disabled]) { opacity: .45; }
 
 /* Options that need an explanation, one below the other */
+/* Wochentage: Kästchen, die wie Tasten nebeneinanderstehen. Der Haken fehlt, darum zeigen Rand, Fläche und Gewicht die Wahl. */
+.g-weekdays { display: grid; gap: 6px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.g-weekdays legend { margin-bottom: 6px; padding: 0; font: 600 14px/20px var(--font-text); color: var(--ink); }
+.g-weekdays .g-hint { font: 450 12.5px/18px var(--font-text); color: var(--ink-muted); }
+.g-weekdays__list { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--space-1); max-width: 420px; }
+.g-weekdays__day { position: relative; display: grid; place-items: center; min-height: var(--control-md); border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md); background: var(--surface); color: var(--ink-muted); font: 450 14px/20px var(--font-text); cursor: pointer; }
+.g-weekdays__day:hover { color: var(--ink); }
+.g-weekdays__day > input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: inherit; }
+.g-weekdays__day:has(> :checked) { border-color: var(--brand-strong); background: var(--brand-tint); color: var(--ink); font-weight: 600; }
+.g-weekdays__day:has(> :focus-visible) { outline: 2px solid var(--brand-strong); outline-offset: 2px; }
+.g-weekdays--wrong .g-weekdays__day { border-color: var(--danger); }
+.g-weekdays:disabled .g-weekdays__day { opacity: .45; cursor: not-allowed; }
+@media (forced-colors: active) { .g-weekdays__day:has(> :checked) { outline: 2px solid Highlight; outline-offset: -3px; } }
+
 .g-choice-cards { min-width: 0; margin: 0; padding: 0; border: 0; }
 .g-choice-cards legend { margin-bottom: var(--space-2); padding: 0; font: 600 14px/20px var(--font-text); color: var(--ink); }
 .g-choice-cards__list { display: grid; gap: var(--space-2); }

@@ -12,6 +12,7 @@ export { RunsPage } from "./pages/RunsPage.tsx";
 export { RunList, type ListedRun, type RunListProps } from "./parts/RunList.tsx";
 export { FormQuestion, type FormQuestionProps } from "./parts/FormQuestion.tsx";
 export { useProposal, type Proposal } from "./parts/proposal.tsx";
+export { ScheduleList, Schedules, type ListedSchedule } from "./parts/Schedules.tsx";
 export { StartRun, useTask, type StartRunProps } from "./parts/StartRun.tsx";
 export { visible, visibleFile } from "./visible.ts";
 export { TodoPage } from "./pages/TodoPage.tsx";

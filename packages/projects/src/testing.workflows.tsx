@@ -12,6 +12,7 @@ import type {
   Trial,
   TrialReply,
   WorkflowAgent,
+  Schedule,
 } from "./workflows.ts";
 
 const DATE = "2026-12-29T10:00:00Z";
@@ -225,6 +226,44 @@ export const RUNNER_ROUTES = {
   }),
   "GET /api/v1/runs/s1": () => ({ body: SERVER_RUN }),
   "GET /api/v1/questions": () => ({ body: [PERMISSION, APPROVAL] }),
+};
+
+const schedule: Schedule = {
+  id: "h1",
+  workflow_id: "w1",
+  user_id: "1",
+  user: "Ada Lovelace",
+  task: "What is new since yesterday?",
+  days: [1, 2, 3, 4, 5],
+  time: "07:30",
+  time_zone: "Europe/Berlin",
+  next_at: "2027-01-04T06:30:00Z",
+  last_at: "2027-01-01T06:30:00Z",
+  problem: "",
+  workflow_version: 6,
+  outdated: true,
+};
+export const SCHEDULES: Schedule[] = [
+  schedule,
+  {
+    ...schedule,
+    id: "h2",
+    user_id: "2",
+    user: "Bob Miller",
+    task: "",
+    days: [6],
+    time: "18:00",
+    problem: "busy",
+    outdated: false,
+  },
+  { ...schedule, id: "h3", days: [1, 3], next_at: null, problem: "rights", outdated: false },
+];
+/** Workflows that start by themselves. */
+export const SCHEDULE_ROUTES = {
+  ...RUNNER_ROUTES,
+  "GET /api/v1/projects/x1/workflows": () => ({
+    body: { ...WORKFLOWS, runners: [{ id: "n1", name: "office", online: true }], schedules: SCHEDULES },
+  }),
 };
 
 const REPOSITORY = "github.com/shop/app";

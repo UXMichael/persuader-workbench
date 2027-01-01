@@ -27,6 +27,7 @@ import { isAtField, NameFields } from "../parts/NameFields.tsx";
 import { Question } from "../parts/Question.tsx";
 import { RunView, roundOf } from "../parts/RunView.tsx";
 import { StartRun, useCanStart } from "../parts/StartRun.tsx";
+import { Schedules } from "../parts/Schedules.tsx";
 import { LineForm, StepForm } from "../parts/StepForm.tsx";
 import { TrialView } from "../parts/TrialView.tsx";
 import { useUsedBy } from "../parts/usedBy.ts";
@@ -84,7 +85,7 @@ const draftOf = (base: OpenWorkflow): Draft => ({
 const isChanged = ({ base, name, description, definition }: Draft) =>
   name !== base.name || description !== base.description || !isSameDefinition(definition, base.definition);
 
-type Side = "settings" | "history" | "problems" | "run" | { agent: string | null; step: string } | null;
+type Side = "settings" | "history" | "problems" | "run" | "schedules" | { agent: string | null; step: string } | null;
 
 interface Page {
   workflow: OpenWorkflow;
@@ -144,6 +145,9 @@ function Editor({ page, onChanged }: { page: Page; onChanged: () => void }) {
   const [trying, setTrying] = useState(false);
   const { failure, run } = useAction();
   const changed = isChanged(draft);
+  const schedules = (all.schedules ?? []).filter(({ workflow_id }) => workflow_id === id);
+  // They need a runner; an older server knows none.
+  const hasSchedules = all.schedules !== undefined && (schedules.length > 0 || (work && !!all.runners?.length));
   // A new version of somebody else appears by itself, but never over a drawing that is not saved.
   const isBehind = workflow.version > draft.base.version;
   if (isBehind && !changed) setDraft(draftOf(workflow));
@@ -265,6 +269,11 @@ function Editor({ page, onChanged }: { page: Page; onChanged: () => void }) {
           <Button small onClick={() => show("history")}>
             {t("flow.history")}
           </Button>
+          {hasSchedules && (
+            <Button small onClick={() => show("schedules")}>
+              {schedules.length > 0 ? `${t("schedules.title")} (${schedules.length})` : t("schedules.title")}
+            </Button>
+          )}
           {tool?.tryOut && (
             <Button
               small
@@ -459,6 +468,16 @@ function Editor({ page, onChanged }: { page: Page; onChanged: () => void }) {
             />
           </Drawer>
         )}
+        {side === "schedules" && (
+          <Drawer className="p-flow-side" title={t("schedules.title")} onClose={() => show(null)}>
+            <Schedules
+              workflow={workflow}
+              all={all}
+              problem={problems.length > 0 ? t("flow.gapsNote") : changed ? t("schedules.unsaved") : undefined}
+              onChanged={onChanged}
+            />
+          </Drawer>
+        )}
         {side === "run" && hasStart && (
           <Drawer
             className="p-flow-side"
@@ -615,7 +634,7 @@ function History({ workflow, onRestore }: { workflow: OpenWorkflow; onRestore?: 
               key={id}
               title={formatDate(started_at)}
               badges={<RunStateBadge run={{ state, runner }} asks={false} />}
-              description={[user, t("flow.version", { version: workflow_version })].filter(Boolean).join(" · ")}
+              description={[user, runner?.scheduled && t("schedules.started"), t("flow.version", { version: workflow_version })].filter(Boolean).join(" · ")}
               actions={
                 <Button
                   small
