@@ -366,6 +366,22 @@
       "pqa": "Checks the quality independently of the team."
     }
   },
+  "markdown": {
+    "format": "Format",
+    "bold": "Bold",
+    "italic": "Italic",
+    "heading": "Heading",
+    "list": "List",
+    "numbers": "Numbered list",
+    "tasks": "Checklist",
+    "quote": "Quote",
+    "code": "Code",
+    "link": "Link",
+    "view": "View",
+    "write": "Write",
+    "preview": "Preview",
+    "empty": "Nothing is written here yet."
+  },
   "documents": {
     "title": "Documents",
     "subtitle": "The documents of PM². Those marked “Required” have to be approved, or waived, before a phase gate opens.",
@@ -384,9 +400,6 @@
     "back": "All documents",
     "start": "Start with the template",
     "edit": "Edit",
-    "write": "Write",
-    "preview": "Preview",
-    "view": "View",
     "text": "Text (Markdown)",
     "empty": "Nobody has started this document yet.",
     "current": "Current",

@@ -121,6 +121,11 @@ export {
   type KanbanLane,
 } from "./components/KanbanBoard.tsx";
 export { LanguageSelect, type LanguageOption, type LanguageSelectProps } from "./components/LanguageSelect.tsx";
+export {
+  MarkdownEditor,
+  type MarkdownEditorLabels,
+  type MarkdownEditorProps,
+} from "./components/MarkdownEditor.tsx";
 export { Message, type MessageProps } from "./components/Message.tsx";
 export { Meter, type MeterProps } from "./components/Meter.tsx";
 export {

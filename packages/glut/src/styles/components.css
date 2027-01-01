@@ -395,6 +395,15 @@
 
 /* Mehrzeilige Eingabe und Checkbox, zu Feld */
 .g-textarea { display: block; width: 100%; padding: var(--space-2) var(--space-3); line-height: 21px; resize: vertical; }
+/* Markdown: the choice of the view and the buttons above the text, in two lines where there is little room */
+.g-markdown { display: grid; gap: var(--space-2); min-width: 0; }
+.g-markdown__bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); }
+.g-markdown__actions { display: flex; flex-wrap: wrap; }
+.g-markdown__actions > .g-btn { width: var(--control-sm); padding: 0; }
+.g-markdown__actions > .g-btn > svg { margin: 0; }
+.g-markdown .g-textarea[hidden] { display: none; }
+.g-markdown__text { min-width: 0; }
+.g-markdown__empty { margin: 0; font: 400 14px/21px var(--font-text); color: var(--ink-muted); }
 .g-check { flex: none; width: 16px; height: 16px; margin: 0; accent-color: var(--brand-strong); }
 
 .g-check-label { display: flex; align-items: center; gap: var(--space-2); min-height: var(--control-sm); font: 400 14px/21px var(--font-text); cursor: pointer; }
