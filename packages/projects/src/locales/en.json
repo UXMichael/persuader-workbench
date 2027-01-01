@@ -785,7 +785,15 @@
     "changes_other": "{{agents}} may change “{{project}}”",
     "changesHint": "This is about boards, work items and milestones. You are asked before each change.",
     "servers": "MCP servers: {{names}}",
-    "serversHint": "The runner only starts what its operator has allowed. Otherwise the run fails."
+    "serversHint": "The runner only starts what its operator has allowed. Otherwise the run fails.",
+    "computer": "On my computer",
+    "computerHint": "Persuader works there in the background, in the folder that belongs to the project, with your models. It asks you here.",
+    "which": "Which computer?",
+    "computerOffline": "{{name}} cannot be reached at the moment.",
+    "computerOfflineHint": "The run waits until persuader is open there.",
+    "ownFiles": "The agents work with your files",
+    "ownFilesHint": "They use the workspace that belongs to the project there. In a Git repository the changes go to a branch of its own, which you review. Without a workspace they have no files.",
+    "ownServersHint": "They only start if you have allowed them on that computer before. Otherwise the run fails."
   },
   "questions": {
     "title": "Waits for you",

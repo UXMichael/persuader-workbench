@@ -1,4 +1,4 @@
-import { Button, Field, Notice, Segment, Textarea } from "@uxmichael/glut";
+import { Button, Field, Notice, Segment, Select, Textarea } from "@uxmichael/glut";
 import { useState } from "react";
 import { useProjects } from "../context.tsx";
 import { useAction, useFailureText, useKept } from "../hooks.ts";
@@ -15,64 +15,90 @@ export interface StartRunProps {
   onStarted: (run: string) => void;
 }
 
-/** Whether somebody can start workflows of a project: the application, or a runner. */
+/** Whether somebody can start workflows of a project: the application, a runner, or a computer of the user. */
 export const useCanStart = () => {
   const { workflows } = useProjects();
-  return ({ runners }: Pick<ProjectWorkflows, "runners">) => workflows !== undefined || !!runners?.length;
+  return ({ runners, computers }: Pick<ProjectWorkflows, "runners" | "computers">) =>
+    workflows !== undefined || !!runners?.length || !!computers?.length;
 };
 
-/** Starts a run on this computer or on a runner of the project, whichever there is; the user chooses between both. */
+const NOWHERE = () => null;
+
+type Place = "here" | "computer" | "server";
+
+/**
+ * Starts a run on this computer, on another one of the user or on a runner of the project, whichever there are; the
+ * user chooses between them.
+ */
 export function StartRun({ workflow, all, onStarted }: StartRunProps) {
   const { workflows: tool } = useProjects();
   const t = useTexts();
-  const [place, setPlace] = useKept<"here" | "server">(`place ${workflow.id}`, "here");
+  const here = (tool?.useComputer ?? NOWHERE)();
+  const [wanted, setPlace] = useKept<Place>(`place ${workflow.id}`, "here");
   const runners = all.runners ?? [];
-  if (runners.length === 0) return tool ? <tool.StartForm workflow={workflow} onStarted={onStarted} /> : null;
-  if (!tool) return <ServerForm workflow={workflow} all={all} runners={runners} onStarted={onStarted} />;
+  const computers = (all.computers ?? []).filter(({ id }) => id !== here);
+  const places: Place[] = [
+    ...(tool ? (["here"] as const) : []),
+    ...(computers.length > 0 ? (["computer"] as const) : []),
+    ...(runners.length > 0 ? (["server"] as const) : []),
+  ];
+  const place = places.includes(wanted) ? wanted : places[0];
+  if (place === undefined) return null;
   return (
     <div className="p-stack">
-      <fieldset className="p-choices">
-        <legend>{t("start.where")}</legend>
-        <Segment
-          label={t("start.where")}
-          options={[
-            { value: "here", label: t("start.here") },
-            { value: "server", label: t("start.server") },
-          ]}
-          value={place}
-          onChange={setPlace}
-        />
-        <p className="p-muted">{t(place === "here" ? "start.hereHint" : "start.serverHint")}</p>
-      </fieldset>
-      {place === "here" ? (
+      {places.length > 1 && (
+        <fieldset className="p-choices">
+          <legend>{t("start.where")}</legend>
+          <Segment
+            label={t("start.where")}
+            options={places.map((value) => ({ value, label: t(`start.${value}`) }))}
+            value={place}
+            onChange={setPlace}
+          />
+          <p className="p-muted">{t(`start.${place}Hint`)}</p>
+        </fieldset>
+      )}
+      {place === "here" && tool ? (
         <tool.StartForm workflow={workflow} onStarted={onStarted} />
       ) : (
-        <ServerForm workflow={workflow} all={all} runners={runners} onStarted={onStarted} />
+        <ServerForm
+          key={place}
+          workflow={workflow}
+          all={all}
+          runners={place === "computer" ? computers : runners}
+          own={place === "computer"}
+          onStarted={onStarted}
+        />
       )}
     </div>
   );
 }
 
-function ServerForm({ workflow, all, runners, onStarted }: StartRunProps & { runners: readonly Runner[] }) {
+/** `own`: `runners` are computers of the user, of which one is chosen. */
+function ServerForm(props: StartRunProps & { runners: readonly Runner[]; own: boolean }) {
+  const { workflow, all, runners, own, onStarted } = props;
   const { api } = useProjects();
   const t = useTexts();
   const word = useFailureText();
   const [task, setTask, forgetTask] = useTask(workflow.id);
   const [starting, setStarting] = useState(false);
   const { failure, run } = useAction();
+  const [chosen, setChosen] = useState(runners[0]?.id);
+  // It may be gone since.
+  const computer = runners.find(({ id }) => id === chosen) ?? runners[0];
   const agents = agentsOf(workflow.id, all);
   const names = (chosen: typeof agents) => chosen.map(({ name }) => name).join(", ");
   const editing = agents.filter(({ definition }) => definition.mode === "code");
   const changing = agents.filter(({ definition }) => definition.project === "write");
   const servers = [...new Set(agents.flatMap(({ definition }) => (definition.servers ?? []).map(({ name }) => name)))];
-  const online = runners.filter((runner) => runner.online);
+  const online = (own && computer ? [computer] : runners).filter((runner) => runner.online);
   // Any runner of the project may take the run.
-  const withoutFiles = runners.filter(({ repository }) => !repository);
+  const withoutFiles = own ? [] : runners.filter(({ repository }) => !repository);
   const repositories = [...new Set(runners.flatMap(({ repository }) => repository || []))];
   const start = async () => {
     setStarting(true);
     const isStarted = await run(async () => {
-      const { id } = await api.startRun(workflow.id, workflow.version, task);
+      const { id } = await api.startRun(workflow.id, workflow.version, task, own ? computer?.id : undefined);
       forgetTask();
       onStarted(id);
     });
@@ -91,14 +117,32 @@ function ServerForm({ workflow, all, runners, onStarted }: StartRunProps & { run
           <Textarea {...control} rows={5} maxLength={20000} value={task} onChange={({ target }) => setTask(target.value)} />
         )}
       </Field>
+      {own && runners.length > 1 && (
+        <Field label={t("start.which")}>
+          {(control) => (
+            <Select {...control} value={computer?.id} onChange={({ target }) => setChosen(target.value)}>
+              {runners.map(({ id, name }) => (
+                <option key={id} value={id}>
+                  {name}
+                </option>
+              ))}
+            </Select>
+          )}
+        </Field>
+      )}
       {online.length > 0 ? (
         <p className="p-muted">{t("start.ready", { names: online.map(({ name }) => name).join(", ") })}</p>
       ) : (
-        <Notice kind="warn" title={t("start.offline")}>
-          {t("start.offlineHint")}
+        <Notice kind="warn" title={own ? t("start.computerOffline", { name: computer?.name ?? "" }) : t("start.offline")}>
+          {t(own ? "start.computerOfflineHint" : "start.offlineHint")}
         </Notice>
       )}
-      {editing.length > 0 && repositories.length === 0 && (
+      {own && editing.length > 0 && (
+        <Notice kind="info" title={t("start.ownFiles")}>
+          {t("start.ownFilesHint")}
+        </Notice>
+      )}
+      {!own && editing.length > 0 && repositories.length === 0 && (
         <Notice kind="warn" title={t("start.noFiles", { count: editing.length, agents: names(editing) })}>
           {t("start.noFilesHint")}
         </Notice>
@@ -123,7 +167,7 @@ function ServerForm({ workflow, all, runners, onStarted }: StartRunProps & { run
       )}
       {servers.length > 0 && (
         <Notice kind="info" title={t("start.servers", { names: servers.join(", ") })}>
-          {t("start.serversHint")}
+          {t(own ? "start.ownServersHint" : "start.serversHint")}
         </Notice>
       )}
       {failure && <Notice kind="danger" title={word(failure)} />}

@@ -512,9 +512,9 @@ export function createApi(call: Call) {
     deleteRun: (id: string) => call<null>("DELETE", `${v1}/runs/${id}`),
 
     // On a runner; servers before version 0.25 have none.
-    /** `version` is the one that the user has seen. */
-    startRun: (workflow: string, version: number, task: string) =>
-      call<{ id: string }>("POST", `${v1}/workflows/${workflow}/runs`, { version, task }),
+    /** `version` is the one that the user has seen. `computer`: one of their own computers in place of a runner. */
+    startRun: (workflow: string, version: number, task: string, computer?: string) =>
+      call<{ id: string }>("POST", `${v1}/workflows/${workflow}/runs`, { version, task, computer }),
     controlRun: (id: string, action: "pause" | "resume" | "cancel") =>
       call<null>("POST", `${v1}/runs/${id}/${action}`),
     /** What waits for an answer of the user, in all projects. */

@@ -785,7 +785,15 @@
     "changes_other": "{{agents}} dürfen „{{project}}“ ändern",
     "changesHint": "Das betrifft Boards, Workitems und Meilensteine. Vor jeder Änderung wirst du gefragt.",
     "servers": "MCP-Server: {{names}}",
-    "serversHint": "Der Runner startet nur, was sein Betreiber freigegeben hat. Fehlt die Freigabe, scheitert der Lauf."
+    "serversHint": "Der Runner startet nur, was sein Betreiber freigegeben hat. Fehlt die Freigabe, scheitert der Lauf.",
+    "computer": "Auf meinem Computer",
+    "computerHint": "Persuader arbeitet dort im Hintergrund, im Ordner des Projekts und mit deinen Modellen. Gefragt wirst du hier.",
+    "which": "Auf welchem Computer?",
+    "computerOffline": "{{name}} ist gerade nicht erreichbar.",
+    "computerOfflineHint": "Der Lauf wartet, bis Persuader dort geöffnet ist.",
+    "ownFiles": "Die Agenten arbeiten mit deinen Dateien",
+    "ownFilesHint": "Sie nutzen den Arbeitsbereich, der dort zum Projekt gehört. In einem Git-Repository landen die Änderungen in einem eigenen Branch, den du prüfst. Ohne Arbeitsbereich haben sie keine Dateien.",
+    "ownServersHint": "Sie starten nur, wenn du sie auf diesem Computer schon einmal erlaubt hast. Sonst scheitert der Lauf."
   },
   "questions": {
     "title": "Wartet auf dich",
