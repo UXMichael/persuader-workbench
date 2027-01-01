@@ -200,6 +200,14 @@
   color: var(--brand-text);
 }
 
+.p-document .task-list-item {
+  list-style: none;
+}
+
+.p-document .contains-task-list {
+  padding-left: var(--space-1);
+}
+
 .p-document table {
   display: block;
   overflow-x: auto;

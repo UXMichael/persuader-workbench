@@ -382,6 +382,32 @@ test("a plugin of the server says why an item cannot be moved", async () => {
   expect(screen.getByLabelText("Lane")).toHaveProperty("value", "backlog");
 });
 
+test("the description of a work item is shown as Markdown and written in its editor", async () => {
+  const description = "First line\nSecond line\n\n- [x] Draft\n- [ ] Form\n\n<b>raw</b> ![secret](https://example.com/x.png)";
+  const items = BOARD.items.map((item) => ({ ...item, description }));
+  const { calls } = open("/boards/b1", { "GET /api/v1/boards/b1": () => ({ body: { ...BOARD, items } }) });
+  await user.click(await screen.findByRole("button", { name: "Upload a certificate" }));
+  const drawer = await screen.findByRole("dialog");
+  const boxes = within(drawer).getAllByRole<HTMLInputElement>("checkbox");
+  expect(boxes.map(({ checked }) => checked)).toEqual([true, false]);
+  // Whoever wrote it without Markdown finds their lines again.
+  expect(within(drawer).getByText(/First line/, { selector: "p" }).querySelector("br")).toBeTruthy();
+  // Others wrote it: no HTML, and nothing is loaded.
+  expect(drawer.querySelector("b, img")).toBeNull();
+
+  await user.click(screen.getByRole("button", { name: "Write" }));
+  const text = screen.getByLabelText<HTMLTextAreaElement>("Description");
+  expect(text.value).toBe(description);
+  await user.clear(text);
+  await user.click(screen.getByRole("button", { name: "Heading" }));
+  await user.type(text, "Goal");
+  await user.click(screen.getByRole("button", { name: "Preview" }));
+  expect(within(drawer).getByRole("heading", { name: "Goal" })).toBeTruthy();
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  const saved = calls.find(([key]) => key === "PUT /api/v1/boards/b1/items/2");
+  expect(saved?.[1]).toMatchObject({ description: "## Goal" });
+});
+
 test("whoever may only look at a board changes nothing", async () => {
   open("/boards/b1", { "GET /api/v1/boards/b1": () => ({ body: { ...BOARD, manage: false, work: false } }) }, BOB);
   expect(await screen.findByText(/You can look at this board/)).toBeTruthy();

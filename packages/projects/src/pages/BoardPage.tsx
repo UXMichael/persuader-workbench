@@ -10,6 +10,7 @@ import {
   Field,
   Input,
   KanbanBoard,
+  MarkdownEditor,
   Notice,
   PlusIcon,
   Select,
@@ -34,6 +35,7 @@ import { useAction, useFailureText, useLoaded } from "../hooks.ts";
 import { useDates, useDays, useTexts } from "../texts.ts";
 import { Question } from "../parts/Question.tsx";
 import { Attachments } from "../parts/Attachments.tsx";
+import { Markdown } from "../parts/Markdown.tsx";
 import { BoardForm } from "../parts/BoardForm.tsx";
 import { ITEM_MARKS, MARKS } from "../kinds.tsx";
 import { LANE_TONES } from "../parts/tones.ts";
@@ -399,13 +401,15 @@ function ItemForm(props: {
       </Field>
       <Field label={t("items.description")} error={own("description")}>
         {(control) => (
-          <Textarea
+          <MarkdownEditor
             {...control}
-            rows={8}
+            rows={10}
             maxLength={20000}
             placeholder={t("items.descriptionExample")}
+            readOnly={!board.work}
             value={draft.description}
-            onChange={({ target }) => update({ description: target.value })}
+            onChange={(description) => update({ description })}
+            preview={(text) => <Markdown text={text} lines />}
           />
         )}
       </Field>

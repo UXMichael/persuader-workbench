@@ -366,6 +366,22 @@
       "pqa": "Prüft die Qualität unabhängig vom Team."
     }
   },
+  "markdown": {
+    "format": "Format",
+    "bold": "Fett",
+    "italic": "Kursiv",
+    "heading": "Überschrift",
+    "list": "Liste",
+    "numbers": "Nummerierte Liste",
+    "tasks": "Checkliste",
+    "quote": "Zitat",
+    "code": "Code",
+    "link": "Link",
+    "view": "Ansicht",
+    "write": "Schreiben",
+    "preview": "Vorschau",
+    "empty": "Hier steht noch nichts."
+  },
   "documents": {
     "title": "Dokumente",
     "subtitle": "Die Dokumente von PM². Was als „Pflicht“ markiert ist, muss genehmigt oder erlassen sein, bevor sich ein Phase Gate öffnet.",
@@ -384,9 +400,6 @@
     "back": "Alle Dokumente",
     "start": "Mit der Vorlage beginnen",
     "edit": "Bearbeiten",
-    "write": "Schreiben",
-    "preview": "Vorschau",
-    "view": "Ansicht",
     "text": "Text (Markdown)",
     "empty": "Dieses Dokument hat noch niemand begonnen.",
     "current": "Aktuell",

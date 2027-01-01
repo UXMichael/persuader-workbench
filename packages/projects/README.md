@@ -48,7 +48,7 @@ const api = createApi(
   is no connection, they ask every 10 seconds. `useNews` does the same for a page of the application.
 - `projectExtra` adds a part of the application to the page of a project, `boardExtra` to that of a board.
 - What somebody may do comes from the server with every answer; the pages only show it.
-- The texts of documents are untrusted Markdown: no HTML, no pictures, and links go through `openLink`.
+- The texts of documents and the descriptions of work items are untrusted Markdown: no HTML, no pictures, and links go through `openLink`.
 
 `src/locales/artefacts.*.json` has the documents of PM² with their purpose and sections, which become the template of
 a new document. The words follow the PM² guides of the European Commission, which allow reuse when the source is named;

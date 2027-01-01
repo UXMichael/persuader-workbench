@@ -23,6 +23,7 @@ import {
   KanbanBoard,
   SummaryCard,
   LabelsProvider,
+  MarkdownEditor,
   matchingOptions,
   Meter,
   LanguageSelect,
@@ -692,4 +693,49 @@ test("a text is copied, or the button says that it was not", async () => {
   );
   await user.click(byName("Copy"));
   expect(await screen.findByRole("button", { name: "Not allowed" })).toBeTruthy();
+});
+
+test("a Markdown editor shows a text first, and its buttons and keys change it", async () => {
+  const user = userEvent.setup();
+  function Editor({ start, readOnly }: { start: string; readOnly?: boolean }) {
+    const [value, setValue] = useState(start);
+    return (
+      <Field label="Description">
+        {(control) => (
+          <MarkdownEditor
+            {...control}
+            readOnly={readOnly}
+            value={value}
+            onChange={setValue}
+            preview={(text) => <em>{text}</em>}
+          />
+        )}
+      </Field>
+    );
+  }
+  const { rerender } = render(<Editor start="one two" />);
+  const text = screen.getByLabelText<HTMLTextAreaElement>("Description");
+  expect(screen.getByText("one two", { selector: "em" })).toBeTruthy();
+  expect(screen.queryByRole("group", { name: "Format" })).toBeNull();
+  await user.click(screen.getByRole("button", { name: "Write" }));
+  expect(screen.queryByText("one two", { selector: "em" })).toBeNull();
+  text.focus();
+  text.setSelectionRange(4, 7);
+  await user.click(screen.getByRole("button", { name: "Bold" }));
+  expect(text.value).toBe("one **two**");
+  expect([text.selectionStart, text.selectionEnd]).toEqual([6, 9]);
+  expect(document.activeElement).toBe(text);
+  await user.keyboard("{Control>}b{/Control}");
+  expect(text.value).toBe("one two");
+  await user.click(screen.getByRole("button", { name: "Checklist" }));
+  expect(text.value).toBe("- [ ] one two");
+
+  rerender(<Editor key="new" start="" />);
+  expect(screen.getByRole("button", { name: "Write" }).getAttribute("aria-pressed")).toBe("true");
+  await user.click(screen.getByRole("button", { name: "Preview" }));
+  expect(screen.getByText("Nothing is written here yet.")).toBeTruthy();
+
+  rerender(<Editor key="read" start="done" readOnly />);
+  expect(screen.getByText("done", { selector: "em" })).toBeTruthy();
+  expect(screen.queryByRole("button")).toBeNull();
 });

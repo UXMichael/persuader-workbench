@@ -5,6 +5,7 @@ import type { DrawerLabels } from "./components/Drawer.tsx";
 import type { ErrorSummaryLabels } from "./components/ErrorSummary.tsx";
 import type { FlowChartLabels } from "./components/FlowChart.tsx";
 import type { KanbanBoardLabels } from "./components/KanbanBoard.tsx";
+import type { MarkdownEditorLabels } from "./components/MarkdownEditor.tsx";
 import type { SideNavLabels } from "./components/Navigation.tsx";
 import type { SidePanelLabels } from "./components/SidePanel.tsx";
 import type { ThinkingLabels } from "./components/Thinking.tsx";
@@ -19,6 +20,7 @@ export interface Labels {
   errorSummary: ErrorSummaryLabels;
   flowChart: FlowChartLabels;
   kanbanBoard: KanbanBoardLabels;
+  markdownEditor: MarkdownEditorLabels;
   sideNav: SideNavLabels;
   sidePanel: SidePanelLabels;
   thinking: ThinkingLabels;

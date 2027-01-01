@@ -1,4 +1,4 @@
-import { ArrowLeftIcon, Button, Field, Notice, Panel, Segment, Textarea, TextLink } from "@uxmichael/glut";
+import { ArrowLeftIcon, Button, Field, MarkdownEditor, Notice, Panel, Segment, Textarea, TextLink } from "@uxmichael/glut";
 import { useCallback, useState, type FormEvent } from "react";
 import type { DocumentDecision, DocumentPage as Page } from "../api.ts";
 import { template, useArtefacts } from "../artefacts.ts";
@@ -165,7 +165,6 @@ function Editor(props: { unit: string; page: Page; start: string; onClose: () =>
   const t = useTexts();
   const word = useFailureText();
   const [content, setContent] = useState(start);
-  const [view, setView] = useState<"write" | "preview">("write");
   const [leaving, setLeaving] = useState(false);
   const [saving, setSaving] = useState(false);
   const { failure, run } = useAction();
@@ -189,32 +188,20 @@ function Editor(props: { unit: string; page: Page; start: string; onClose: () =>
           onNo={() => setLeaving(false)}
         />
       )}
-      <Segment
-        label={t("documents.view")}
-        options={[
-          { value: "write", label: t("documents.write") },
-          { value: "preview", label: t("documents.preview") },
-        ]}
-        value={view}
-        onChange={setView}
-      />
-      {view === "write" ? (
-        <Field label={t("documents.text")}>
-          {(control) => (
-            <Textarea
-              {...control}
-              code
-              autoFocus
-              rows={24}
-              maxLength={200000}
-              value={content}
-              onChange={({ target }) => setContent(target.value)}
-            />
-          )}
-        </Field>
-      ) : (
-        <Markdown text={content} />
-      )}
+      <Field label={t("documents.text")}>
+        {(control) => (
+          <MarkdownEditor
+            {...control}
+            start="write"
+            autoFocus
+            rows={24}
+            maxLength={200000}
+            value={content}
+            onChange={setContent}
+            preview={(text) => <Markdown text={text} />}
+          />
+        )}
+      </Field>
       <div className="p-row p-row--end">
         <Button onClick={() => (content === start ? onClose() : setLeaving(true))}>{t("cancel")}</Button>
         <Button type="submit" variant="primary" state={saving ? "loading" : undefined}>
