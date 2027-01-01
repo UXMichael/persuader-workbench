@@ -33,10 +33,12 @@ export const loadConfig = (project: string | null) =>
 export const saveConfig = (project: string | null, layer: LayerId, changes: ConfigChange[]) =>
   invoke<Snapshot>("save_config", { project, layer, changes });
 
-/** A built-in provider of liter-llm, chosen with the model prefix `<name>/`. */
+/** A provider that persuader knows, chosen with the model prefix `<name>/`. */
 export interface Provider {
   name: string;
   label: string;
+  /** It has no address that fits everybody, so a profile has to name one. */
+  needsAddress: boolean;
 }
 
 export const listProviders = () => invoke<Provider[]>("list_providers");

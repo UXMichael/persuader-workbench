@@ -55,6 +55,9 @@
     "nameExample": "OpenAI im Büro",
     "address": "Adresse (optional)",
     "addressHint": "Nur für einen eigenen Server oder Proxy, sonst gilt die Adresse des Anbieters.",
+    "addressNeeded": "Adresse",
+    "addressNeededHint": "Dieser Anbieter hat keine Adresse, die für alle gilt. Geben Sie eine mit OpenAI-kompatibler API ein, etwa die eines Gateways.",
+    "addressMissing": "Geben Sie die Adresse ein, dieser Anbieter hat keine eigene.",
     "key": "Umgebungsvariable mit dem API-Schlüssel (optional)",
     "keyHint": "Ihr Name, nicht der Schlüssel. Ohne Angabe gilt die übliche Variable des Anbieters, aber nie für eine eigene Adresse."
   },

@@ -5,10 +5,11 @@
 //! because the agent sends requests to its profiles. Which models are favorites
 //! or hidden is a matter of the app, see [`crate::settings`].
 
-use liter_llm::LlmConfig;
 use persuader_models::alias::resolve_model;
+use persuader_models::config::LlmConfig;
 use persuader_models::info::{ModelInfo, load_litellm_database};
 use persuader_models::library::{self, CLAUDE_CLI, Invalid, Library, Model, Profile};
+use persuader_models::providers;
 use serde::Serialize;
 use serde_json::Value;
 use std::path::PathBuf;
@@ -177,6 +178,19 @@ pub async fn library_models(
     })
 }
 
+/// Refuses a profile that could reach nobody. Only the app asks for it: a library
+/// with such a profile stays readable.
+fn check_address(profile: &Profile) -> Result<(), Refused> {
+    let known = providers::find(&profile.provider);
+    if profile.base_url.is_some() || known.is_none_or(|known| known.base_url.is_some()) {
+        return Ok(());
+    }
+    Err(Refused {
+        field: Some("base_url"),
+        message: "This provider needs an address with an OpenAI compatible API.".to_string(),
+    })
+}
+
 /// Writes a profile. `create` refuses an id that is in use.
 #[tauri::command]
 pub fn save_profile(id: String, profile: Profile, create: bool) -> Result<View, Refused> {
@@ -190,6 +204,7 @@ pub fn save_profile(id: String, profile: Profile, create: bool) -> Result<View, 
             });
         }
     }
+    check_address(&profile)?;
     library::save_profile(&library::library_path()?, &id, &profile)?;
     Ok(load_library()?)
 }
@@ -283,11 +298,9 @@ fn config_sources(config: &Value, library: &Library) -> Vec<(Source, LlmConfig)>
         }
     }
 
-    let built_in = liter_llm::provider::all_providers().unwrap_or_default();
     let name_of = |id: &str| {
-        let known = built_in.iter().find(|known| known.name == id);
-        known
-            .map(|known| known.display_name.clone().unwrap_or(known.name.clone()))
+        providers::find(id)
+            .map(|known| known.label.clone())
             .or_else(|| {
                 own.clone()
                     .any(|own| own.name == id)
@@ -387,6 +400,18 @@ mod tests {
 
     fn library(value: Value) -> Library {
         serde_json::from_value(value).unwrap()
+    }
+
+    #[test]
+    fn a_profile_needs_an_address_where_the_provider_has_none() {
+        let refused = |value: Value| {
+            let profile: Profile = serde_json::from_value(value).unwrap();
+            check_address(&profile).err().and_then(|error| error.field)
+        };
+        assert_eq!(refused(json!({"provider": "bedrock"})), Some("base_url"));
+        let gateway = json!({"provider": "bedrock", "base_url": "http://a/v1"});
+        assert_eq!(refused(gateway), None);
+        assert_eq!(refused(json!({"provider": "openai"})), None);
     }
 
     #[test]

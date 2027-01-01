@@ -1,7 +1,8 @@
 // The pages of the settings, ordered by topic, and the parts of a page. A part
 // lists keys of the schema; `llm.max_retries` is a key of the object `llm`, so
 // that a large object can be spread over several pages. What no page names shows
-// up under "Other", so a new option is editable without a change here. The texts
+// up under "Other", so a new option is editable without a change here, unless the
+// schema calls it deprecated. The texts
 // are in locales/<language>/pages.json, here are their keys.
 import { resolve, schema, type Schema } from "./config";
 import type { Key } from "./i18n";
@@ -48,7 +49,6 @@ const named: Page[] = [
         keys: ["llm.model", "llm.api_key", "llm.base_url", "llm.model_hint", "llm.load_env"],
       },
       { keys: ["llm.providers"] },
-      { keys: ["llm.bedrock"] },
     ],
   },
   {
@@ -65,23 +65,6 @@ const named: Page[] = [
       { title: "requests.part.network", keys: ["llm.blocked_networks", "llm.max_response_bytes"] },
       { keys: ["llm.headers"] },
       { keys: ["llm.extra_headers"] },
-    ],
-  },
-  {
-    id: "limits",
-    terminalOnly: true,
-    title: "limits.title",
-    group: "group.models",
-    description: "limits.description",
-    parts: [
-      {
-        title: "limits.part.monitoring",
-        keys: ["llm.cost_tracking", "llm.tracing", "llm.cooldown_secs", "llm.health_check_secs"],
-      },
-      { keys: ["llm.budget"] },
-      { keys: ["llm.rate_limit"] },
-      { keys: ["llm.in_flight_limit"] },
-      { keys: ["llm.cache"] },
     ],
   },
   {
@@ -252,7 +235,7 @@ function others(): string[] {
     .flatMap((key) =>
       spread.has(key) ? Object.keys(nodeOf(key).properties!).map((name) => `${key}.${name}`) : [key],
     )
-    .filter((key) => !known.has(key));
+    .filter((key) => !known.has(key) && !nodeOf(key).deprecated);
 }
 
 export const keysOf = (page: Page) => page.parts.flatMap(({ keys }) => keys);

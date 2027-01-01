@@ -9,7 +9,7 @@ import {
   schema,
   type JsonObject,
 } from "./config";
-import { keysOf, pageOf, pages, splitKey } from "./sections";
+import { keysOf, nodeOf, pageOf, pages, splitKey } from "./sections";
 
 suite("diff", () => {
   test("names only the keys that changed", () => {
@@ -45,7 +45,7 @@ test("descriptions lose the command line part, which names the variable", () => 
   expect(describe(node)).toBe("Token budget for the repository map (0 disables the map).");
 });
 
-test("every schema key is on exactly one page", () => {
+test("every schema key with an effect is on exactly one page", () => {
   const keys = pages.flatMap(keysOf);
   expect(new Set(keys).size).toBe(keys.length);
   const spread = new Set(keys.map(splitKey).flatMap(([top, name]) => (name ? [top] : [])));
@@ -55,7 +55,8 @@ test("every schema key is on exactly one page", () => {
       spread.has(key)
         ? Object.keys(resolve(schema.properties![key]!).properties!).map((name) => `${key}.${name}`)
         : [key],
-    );
+    )
+    .filter((key) => !nodeOf(key).deprecated);
   expect([...keys].sort()).toEqual(expected.sort());
 });
 
@@ -67,4 +68,6 @@ test("a path leads to the page with its field", () => {
   // The object as a whole is wrong.
   expect(pageOf("llm")?.id).toBe("provider");
   expect(pageOf("unknown")).toBeUndefined();
+  // Without effect, so it is offered nowhere.
+  expect(pageOf("llm.bedrock")).toBeUndefined();
 });

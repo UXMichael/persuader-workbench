@@ -31,13 +31,6 @@
       "network": "Network"
     }
   },
-  "limits": {
-    "title": "Limits and cache",
-    "description": "Costs, rate limits and the response cache of the LLM client. persuader is built without these functions at present, so the values have no effect.",
-    "part": {
-      "monitoring": "Monitoring"
-    }
-  },
   "conversation": {
     "title": "Conversation",
     "description": "How a chat starts and how the model answers.",
