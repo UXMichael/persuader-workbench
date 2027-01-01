@@ -56,6 +56,7 @@ export const App = () => (
   They have no visible label there, so pass `aria-label` and `title` (`Select`) or `label` (`Typeahead`).
 - `FormCard` asks for several things at once: its `parts` are data with texts, key figures, a bar chart, fields and choices. All
   texts are shown as they are, so a program may write them. `draft` and `onDraft` keep what somebody has typed.
+- `WeekdayPicker` chooses days of the week, 1 is Monday. The names come from the browser in the `language` you pass.
 - `MarkdownEditor` writes Markdown with buttons and shows how it will look. It brings no renderer: `preview` draws the text,
   because the application has to decide what it trusts.
 - `AccountButton` shows who is signed in, next to the `LanguageSelect` in a `NavBar`.

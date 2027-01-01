@@ -198,5 +198,6 @@ export {
   type TodoListLabels,
   type TodoListProps,
 } from "./components/TodoList.tsx";
+export { WeekdayPicker, weekdayName, type WeekdayPickerProps } from "./components/WeekdayPicker.tsx";
 export { LabelsProvider, type Labels, type TranslatedLabels } from "./labels.ts";
 export { applyTheme, followSystemTheme, type Theme } from "./theme.ts";

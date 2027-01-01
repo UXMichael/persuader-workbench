@@ -122,6 +122,36 @@ export interface ProjectWorkflows {
   runners?: Runner[];
   /** The computers of the user on which an application works off runs. Older servers do not send it. */
   computers?: Runner[];
+  /** Runs that start by themselves. Servers before version 0.35 do not send it. */
+  schedules?: Schedule[];
+}
+
+/** When a workflow starts by itself, on a runner. */
+export interface Schedule {
+  id: string;
+  workflow_id: string;
+  /** Whose rights its runs have, and who answers their questions. */
+  user_id: string;
+  user: string;
+  task: string;
+  /** From 1 (Monday) to 7. */
+  days: number[];
+  /** Such as `07:30`, on the clock of the time zone. */
+  time: string;
+  time_zone: string;
+  /** Null while it is paused. */
+  next_at: string | null;
+  last_at: string | null;
+  /** Why the last time had no run: `busy`, `no_runner`, `rights`, or "". */
+  problem: string;
+  workflow_version: number;
+  /** The workflow or one of its agents was changed since; it runs the old ones. */
+  outdated: boolean;
+}
+
+export interface ScheduleDraft extends Pick<Schedule, "task" | "days" | "time" | "time_zone"> {
+  /** That of the workflow which the user has seen: the schedule takes it over. Needed for a new one. */
+  version?: number;
 }
 
 /** A program beside the server that runs workflows. */
@@ -208,6 +238,8 @@ export interface RunnerState {
   repository?: string | null;
   /** The branch with the changes of the agents. */
   branch?: string | null;
+  /** A schedule has started it. */
+  scheduled?: boolean;
 }
 
 /** What an agent on a runner wants to do and may not without an answer. */

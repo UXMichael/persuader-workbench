@@ -7,6 +7,7 @@ import {
   BranchesIcon,
   BugIcon,
   CheckIcon,
+  ClockIcon,
   DecisionIcon,
   FlagIcon,
   FlowIcon,
@@ -31,6 +32,7 @@ export const MARKS = {
   document: { accent: "slate", icon: <BookIcon /> },
   workflow: { accent: "ember", icon: <FlowIcon /> },
   agent: { accent: "ember", icon: <AgentIcon />, round: true },
+  schedule: { accent: "ember", icon: <ClockIcon /> },
 } satisfies Record<string, KindMark>;
 
 /** The kinds of work items on a board. */

@@ -48,6 +48,7 @@ import {
   StarIcon,
   TrashIcon,
   Typeahead,
+  WeekdayPicker,
 } from "../index.ts";
 
 afterEach(cleanup);
@@ -823,4 +824,14 @@ test("a long choice in a form is a list, and a draft goes on", async () => {
   await waitFor(() => expect(byName("Do not answer")).toHaveProperty("disabled", false));
   await user.click(byName("Do not answer"));
   expect(onDismiss).toHaveBeenCalledTimes(1);
+});
+
+test("days of the week have their names and stay in order", async () => {
+  const onChange = vi.fn();
+  render(<WeekdayPicker label="Wiederholen" value={[3]} language="de" error="Mehr Tage" onChange={onChange} />);
+  expect(screen.getByRole("group", { name: "Wiederholen", description: "Mehr Tage" })).toBeTruthy();
+  expect(screen.getByRole("checkbox", { name: "Mittwoch" })).toHaveProperty("checked", true);
+  await user.click(screen.getByRole("checkbox", { name: "Montag" }));
+  await user.click(screen.getByRole("checkbox", { name: "Mittwoch" }));
+  expect(onChange.mock.calls).toEqual([[[1, 3]], [[]]]);
 });

@@ -6,6 +6,7 @@ import { MARKS } from "../kinds.tsx";
 import { useLocalRuns, useRunnerControl } from "../parts/flow.tsx";
 import { QuestionList } from "../parts/Questions.tsx";
 import { RunList } from "../parts/RunList.tsx";
+import { ScheduleList } from "../parts/Schedules.tsx";
 import { StartRun, useCanStart } from "../parts/StartRun.tsx";
 import { useTexts } from "../texts.ts";
 import { useLastRuns, useQuestions, useWorkflows, type WorkflowOfProject } from "../work.ts";
@@ -23,13 +24,26 @@ export function RunsPage() {
   const hasStart = useCanStart();
   const t = useTexts();
   const word = useFailureText();
-  const { value, error } = useWorkflows();
+  const { value, error, reload } = useWorkflows();
   const [starting, setStarting] = useState<{ workflow: OpenWorkflow; all: ProjectWorkflows } | null>(null);
   // Counts the runs that were started here, so that the list has them at once.
   const [started, setStarted] = useState(0);
   const { failure, run } = useAction();
   const questions = useQuestions();
   const problem = failure ?? error;
+  const schedules = (value ?? []).flatMap(({ workflow, project, work, manage, all }) =>
+    (all.schedules ?? [])
+      .filter(({ workflow_id }) => workflow_id === workflow.id)
+      .map((schedule) => ({
+        schedule,
+        name: workflow.name,
+        place: project.name,
+        version: workflow.version,
+        work,
+        manage,
+        onOpen: () => navigate(`/workflows/${workflow.id}`),
+      })),
+  );
   return (
     <div className="p-stack">
       {problem && <Notice kind="danger" title={word(problem)} />}
@@ -93,6 +107,12 @@ export function RunsPage() {
                 })}
               </EntryList>
             </section>
+            {schedules.length > 0 && (
+              <section className="p-stack p-stack--close">
+                <h3 className="p-title">{t("schedules.title")}</h3>
+                <ScheduleList schedules={schedules} onChanged={reload} />
+              </section>
+            )}
           </Runs>
         </>
       )}

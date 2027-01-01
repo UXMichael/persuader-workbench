@@ -86,15 +86,7 @@ function ServerForm(props: StartRunProps & { runners: readonly Runner[]; own: bo
   const [chosen, setChosen] = useState(runners[0]?.id);
   // It may be gone since.
   const computer = runners.find(({ id }) => id === chosen) ?? runners[0];
-  const agents = agentsOf(workflow.id, all);
-  const names = (chosen: typeof agents) => chosen.map(({ name }) => name).join(", ");
-  const editing = agents.filter(({ definition }) => definition.mode === "code");
-  const changing = agents.filter(({ definition }) => definition.project === "write");
-  const servers = [...new Set(agents.flatMap(({ definition }) => (definition.servers ?? []).map(({ name }) => name)))];
   const online = (own && computer ? [computer] : runners).filter((runner) => runner.online);
-  // Any runner of the project may take the run.
-  const withoutFiles = own ? [] : runners.filter(({ repository }) => !repository);
-  const repositories = [...new Set(runners.flatMap(({ repository }) => repository || []))];
   const start = async () => {
     setStarting(true);
     const isStarted = await run(async () => {
@@ -137,6 +129,35 @@ function ServerForm(props: StartRunProps & { runners: readonly Runner[]; own: bo
           {t(own ? "start.computerOfflineHint" : "start.offlineHint")}
         </Notice>
       )}
+      <PlaceNotes workflow={workflow} all={all} runners={runners} own={own} />
+      {failure && <Notice kind="danger" title={word(failure)} />}
+      <div className="p-row">
+        <Button type="submit" variant="primary" purpose="start" state={starting ? "loading" : undefined}>
+          {t("flow.startRun")}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+interface PlaceNotesProps extends Pick<StartRunProps, "workflow" | "all"> {
+  runners: readonly Runner[];
+  own: boolean;
+}
+
+/** What the agents of a workflow can reach and change where it runs: there is more to know than on the own computer. */
+export function PlaceNotes({ workflow, all, runners, own }: PlaceNotesProps) {
+  const t = useTexts();
+  const agents = agentsOf(workflow.id, all);
+  const names = (chosen: typeof agents) => chosen.map(({ name }) => name).join(", ");
+  const editing = agents.filter(({ definition }) => definition.mode === "code");
+  const changing = agents.filter(({ definition }) => definition.project === "write");
+  const servers = [...new Set(agents.flatMap(({ definition }) => (definition.servers ?? []).map(({ name }) => name)))];
+  // Any runner of the project may take the run.
+  const withoutFiles = own ? [] : runners.filter(({ repository }) => !repository);
+  const repositories = [...new Set(runners.flatMap(({ repository }) => repository || []))];
+  return (
+    <>
       {own && editing.length > 0 && (
         <Notice kind="info" title={t("start.ownFiles")}>
           {t("start.ownFilesHint")}
@@ -170,12 +191,6 @@ function ServerForm(props: StartRunProps & { runners: readonly Runner[]; own: bo
           {t(own ? "start.ownServersHint" : "start.serversHint")}
         </Notice>
       )}
-      {failure && <Notice kind="danger" title={word(failure)} />}
-      <div className="p-row">
-        <Button type="submit" variant="primary" purpose="start" state={starting ? "loading" : undefined}>
-          {t("flow.startRun")}
-        </Button>
-      </div>
-    </form>
+    </>
   );
 }
