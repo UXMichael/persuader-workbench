@@ -53,7 +53,10 @@ beforeEach(() => {
     repository: null,
     environment: [],
   });
-  vi.mocked(api.listProviders).mockResolvedValue([{ name: "openai", label: "OpenAI" }]);
+  vi.mocked(api.listProviders).mockResolvedValue([
+    { name: "openai", label: "OpenAI", needsAddress: false },
+    { name: "bedrock", label: "AWS Bedrock", needsAddress: true },
+  ]);
   vi.mocked(api.loadLibrary).mockResolvedValue(library);
   vi.mocked(api.libraryModels).mockImplementation(async (source) =>
     source === "work"
@@ -126,6 +129,23 @@ test("a refused profile shows the mistake at its field, a saved one opens", asyn
   const profile = { provider: "openai", api_key_env: "LAB_KEY" };
   expect(api.saveProfile).toHaveBeenLastCalledWith("lab", profile, true);
   expect(api.libraryModels).toHaveBeenCalledWith("lab");
+});
+
+test("a provider without an address of its own asks for one", async () => {
+  await open();
+  await go("Add profile");
+  await user.type(await screen.findByRole("combobox", { name: "Provider" }), "Bedrock{Enter}");
+  await user.type(screen.getByRole("textbox", { name: "Id" }), "aws");
+  vi.mocked(api.saveProfile).mockClear();
+  await go("Save");
+  const address = screen.getByRole("textbox", { name: /^Address/ });
+  await waitFor(() => expect(address.getAttribute("aria-invalid")).toBe("true"));
+  expect(api.saveProfile).not.toHaveBeenCalled();
+  vi.mocked(api.saveProfile).mockResolvedValue(library);
+  await user.type(address, "http://gateway/v1");
+  await go("Save");
+  const profile = { provider: "bedrock", base_url: "http://gateway/v1" };
+  await waitFor(() => expect(api.saveProfile).toHaveBeenLastCalledWith("aws", profile, true));
 });
 
 test("own values of a model are checked, saved and removed", async () => {

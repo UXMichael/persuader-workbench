@@ -1,11 +1,9 @@
-//! Which providers liter-llm knows and which models one of them offers, for the
-//! model library.
-//!
-//! This asks liter-llm directly instead of the agent, because a model has to be
-//! chosen before the agent can start. The CLI is built from the same lock file,
-//! so both know the same providers.
+//! Which providers there are and which models one of them offers, for the model
+//! library. This asks the servers itself instead of the agent, because a model
+//! has to be chosen before the agent can start.
 
-use liter_llm::{DefaultClient, LiterLlmError, LlmClient, LlmConfig};
+use persuader_models::config::LlmConfig;
+use persuader_models::{list, providers};
 use serde::Serialize;
 use std::time::Duration;
 
@@ -15,62 +13,36 @@ const CONNECT_TIMEOUT_SECS: u64 = 5;
 
 /// A provider that is chosen with the model prefix `<name>/`.
 #[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Provider {
     name: String,
     label: String,
+    /// It has no address that fits everybody, so a profile has to name one.
+    needs_address: bool,
 }
 
-/// liter-llm's built-in providers that can chat. The others offer only speech,
-/// images, embeddings or web search.
+/// The providers of chat models.
 #[tauri::command]
-pub fn list_providers() -> Result<Vec<Provider>, String> {
-    let all = liter_llm::provider::all_providers().map_err(|error| error.to_string())?;
-    let mut providers: Vec<Provider> = all
+pub fn list_providers() -> Vec<Provider> {
+    let mut all: Vec<Provider> = providers::all()
         .iter()
-        .filter(|provider| {
-            let endpoints = provider.endpoints.as_deref().unwrap_or_default();
-            // liter-llm reads the prefix up to the first slash.
-            endpoints.iter().any(|endpoint| endpoint == "chat") && !provider.name.contains('/')
-        })
         .map(|provider| Provider {
             name: provider.name.clone(),
-            label: provider
-                .display_name
-                .clone()
-                .unwrap_or_else(|| provider.name.clone()),
+            label: provider.label.clone(),
+            needs_address: provider.base_url.is_none(),
         })
         .collect();
-    providers.sort_by_key(|provider| provider.label.to_lowercase());
-    Ok(providers)
+    all.sort_by_key(|provider| provider.label.to_lowercase());
+    all
 }
 
 /// The models the provider of `config` offers, `None` if it has no list of them.
 pub async fn models(mut config: LlmConfig) -> Result<Option<Vec<String>>, String> {
-    config.max_retries = Some(0);
     config.connect_timeout_secs = Some(CONNECT_TIMEOUT_SECS);
-    let hint = config.model_hint.clone().unwrap_or(config.model.clone());
-    let client = config
-        .into_client_builder()
-        .and_then(|builder| DefaultClient::new(builder.build(), Some(&hint)))
-        .map_err(|error| error.to_string())?;
-    let listed = tokio::time::timeout(TIMEOUT, client.list_models())
+    tokio::time::timeout(TIMEOUT, list::models(&config.model, &config))
         .await
-        .map_err(|_| "the server did not answer in time".to_string())?;
-    match listed {
-        Ok(list) => {
-            let mut ids: Vec<String> = list.data.into_iter().map(|model| model.id).collect();
-            ids.sort_by_key(|id| id.to_lowercase());
-            ids.dedup();
-            Ok((!ids.is_empty()).then_some(ids))
-        }
-        // It answered, but not with a model list.
-        Err(
-            LiterLlmError::NotFound { .. }
-            | LiterLlmError::EndpointNotSupported { .. }
-            | LiterLlmError::Serialization { .. },
-        ) => Ok(None),
-        Err(error) => Err(error.to_string()),
-    }
+        .map_err(|_| "the server did not answer in time".to_string())?
+        .map_err(|error| error.to_string())
 }
 
 #[cfg(test)]
@@ -109,9 +81,15 @@ mod tests {
 
     #[test]
     fn only_providers_that_can_chat_are_offered() {
-        let providers = list_providers().unwrap();
+        let providers = list_providers();
         let has = |name: &str| providers.iter().any(|provider| provider.name == name);
         assert!(has("openai") && has("anthropic") && has("ollama") && has("lemonade"));
+        let needs = |name: &str| {
+            providers
+                .iter()
+                .any(|it| it.name == name && it.needs_address)
+        };
+        assert!(needs("bedrock") && !needs("openai") && !needs("ollama"));
         assert!(!has("tavily") && !has("voyage") && !has("azure_ai/agents"));
     }
 

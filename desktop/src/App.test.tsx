@@ -20,7 +20,7 @@ vi.mock("./api", () => ({
   setModel: vi.fn(),
   setProfile: vi.fn(),
   saveConfig: vi.fn(),
-  listProviders: vi.fn(() => Promise.resolve([{ name: "openai", label: "OpenAI" }])),
+  listProviders: vi.fn(() => Promise.resolve([{ name: "openai", label: "OpenAI", needsAddress: false }])),
   startAgent: vi.fn(),
   stopAgent: vi.fn(() => Promise.resolve()),
   stopAgents: vi.fn(() => Promise.resolve()),

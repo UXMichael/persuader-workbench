@@ -55,6 +55,9 @@
     "nameExample": "OpenAI at work",
     "address": "Address (optional)",
     "addressHint": "Only for your own server or a proxy, otherwise the provider's address is used.",
+    "addressNeeded": "Address",
+    "addressNeededHint": "This provider has no address that fits everybody. Enter one with an OpenAI compatible API, such as that of a gateway.",
+    "addressMissing": "Enter the address, this provider has none of its own.",
     "key": "Environment variable with the API key (optional)",
     "keyHint": "Its name, not the key. Without it the provider's usual variable is used, but never for your own address."
   },

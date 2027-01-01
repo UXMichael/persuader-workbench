@@ -450,6 +450,7 @@ function ProfileForm(props: {
   const [url, setUrl] = useState(source?.baseUrl ?? "");
   const [key, setKey] = useState(source?.apiKeyEnv ?? "");
   const form = useSave();
+  const needsAddress = providers.some(({ name, needsAddress }) => name === provider && needsAddress);
 
   useEffect(() => {
     let current = true;
@@ -462,7 +463,11 @@ function ProfileForm(props: {
     };
   }, []);
 
-  const submit = () =>
+  const submit = () => {
+    if (needsAddress && !url.trim()) {
+      form.refuse({ field: "base_url", message: t("models:profile.addressMissing") });
+      return;
+    }
     void form.save(() =>
       props.onSave(id.trim(), {
         provider,
@@ -471,6 +476,7 @@ function ProfileForm(props: {
         ...(key.trim() && { api_key_env: key.trim() }),
       }),
     );
+  };
 
   return (
     <FormPanel
@@ -529,8 +535,8 @@ function ProfileForm(props: {
         )}
       </Field>
       <Field
-        label={t("models:profile.address")}
-        hint={t("models:profile.addressHint")}
+        label={t(needsAddress ? "models:profile.addressNeeded" : "models:profile.address")}
+        hint={t(needsAddress ? "models:profile.addressNeededHint" : "models:profile.addressHint")}
         error={form.errorOf("base_url")}
       >
         {(control) => (

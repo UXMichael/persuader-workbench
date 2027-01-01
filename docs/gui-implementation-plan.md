@@ -16,8 +16,8 @@ CLI is in the repository [persuader](https://github.com/UXMichael/persuader), he
   fixed commit, so that its crates, the config schema, the agent in the installer and the texts that tests
   compare come from one place and always match.
 - **Two interfaces only.** Config files go through the `persuader-config` crate, because settings
-  must be editable before any model works. For the same reason the app asks liter-llm itself for the
-  providers and their models, and edits the model library through `persuader-models`. Everything else
+  must be editable before any model works. For the same reason the app asks the servers itself for the
+  models that they offer, and edits the model library through `persuader-models`. Everything else
   goes through ACP.
 - **App settings are separate, the agent's are shared.** Only what the terminal has no use for
   (appearance, projects, favorites) is in the app's `gui.json`. The config files and `models.json` hold

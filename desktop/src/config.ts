@@ -32,6 +32,8 @@ export interface Schema {
   /** What to say when `pattern` does not match (an extension VS Code knows, too). */
   patternErrorMessage?: string;
   propertyNames?: Schema;
+  /** Older config files may have it, but it has no effect. */
+  deprecated?: boolean;
 }
 
 export const schema = rawSchema as unknown as Schema;

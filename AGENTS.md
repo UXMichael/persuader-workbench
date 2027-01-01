@@ -48,7 +48,7 @@ desktop/              the app, see desktop/README.md
                       workflows.tsx (starts and shows runs of workflows of agents, which packages/projects draws),
                       settings.tsx (the app's own settings), i18n.ts + locales/, testing.ts (stand-in for tests)
   src-tauri/src/      agent.rs (the agent of each task, commands of the window), config.rs (config files), llm.rs
-                      (providers and model lists of liter-llm), library.rs (`models.json`), settings.rs
+                      (providers and the models they offer), library.rs (`models.json`), settings.rs
                       (`gui.json`), worktrees.rs (commands), terminal.rs (a shell per task), review.rs (words the comments),
                       computer.rs (the runner in the background: runs that the user has started elsewhere for this computer),
                       notes.rs (the memory of the agents),
