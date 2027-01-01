@@ -28,6 +28,7 @@ vi.mock("./api", () => ({
   watchRuns: vi.fn(() => Promise.resolve()),
   prepareRun: vi.fn(),
   startRun: vi.fn(),
+  tryWorkflow: vi.fn(),
   pauseRun: vi.fn(),
   resumeRun: vi.fn(),
   cancelRun: vi.fn(),

@@ -1,13 +1,13 @@
 import {
   Badge,
   Button,
+  ChoiceCards,
   Drawer,
   Entry,
   EntryList,
   Notice,
   Panel,
   PlusIcon,
-  Segment,
   SummaryCard,
   SummaryGrid,
 } from "@uxmichael/glut";
@@ -16,9 +16,9 @@ import { useProjects } from "../context.tsx";
 import { useAction, useFailureText, useLoaded } from "../hooks.ts";
 import { MARKS } from "../kinds.tsx";
 import { useNews } from "../news.ts";
-import { createPlanner, TEMPLATES, type Template } from "../templates.ts";
+import { createFrom, needsProject, TEMPLATES, type Template } from "../templates.ts";
 import { useTexts } from "../texts.ts";
-import { emptyDefinition, problemsOf, type WorkflowAgent } from "../workflows.ts";
+import { problemsOf, type WorkflowAgent } from "../workflows.ts";
 import { AgentForm } from "./AgentForm.tsx";
 import { isAtField, NameFields } from "./NameFields.tsx";
 
@@ -162,7 +162,7 @@ export const modelsOf = (agents: readonly WorkflowAgent[]) =>
 function NewWorkflow(props: {
   project: string;
   agents: WorkflowAgent[];
-  /** The templates need agents that work with the project. */
+  /** Whether the server knows agents that work with the project. */
   projectAccess: boolean;
   onDone: (id: string) => void;
 }) {
@@ -178,39 +178,34 @@ function NewWorkflow(props: {
   const save = async (event: FormEvent) => {
     event.preventDefault();
     setSaving(true);
-    const create = async () =>
-      template === "planner"
-        ? createPlanner(api, t, project, { name, description }, agents)
-        : (await api.createWorkflow(project, { name, description, definition: emptyDefinition() })).id;
+    const create = () => createFrom(template, api, t, project, { name, description }, agents);
     if (!(await run(async () => onDone(await create())))) setSaving(false);
   };
   return (
     <form className="p-stack" onSubmit={(event) => void save(event)}>
       {failure && !isAtField(failure) && <Notice kind="danger" title={word(failure)} />}
-      {projectAccess && (
-        <fieldset className="p-choices">
-          <legend>{t("template.title")}</legend>
-          <Segment
-            label={t("template.title")}
-            options={TEMPLATES.map((value) => ({ value, label: t(`template.${value}`) }))}
-            value={template}
-            onChange={(next) => {
-              // The name of the template, as long as nobody has written one.
-              if (name.trim() === "" || name === t(`template.${template}`)) {
-                setName(next === "empty" ? "" : t(`template.${next}`));
-              }
-              setTemplate(next);
-            }}
-          />
-          <p className="p-muted">{t(`template.about.${template}`)}</p>
-        </fieldset>
-      )}
       <NameFields
         name={name}
         onName={setName}
         description={description}
         onDescription={setDescription}
         failure={failure}
+      />
+      <ChoiceCards
+        label={t("template.title")}
+        options={TEMPLATES.filter((value) => projectAccess || !needsProject(value)).map((value) => ({
+          value,
+          title: t(`template.${value}.name`),
+          detail: t(`template.${value}.about`),
+        }))}
+        value={template}
+        onChange={(next) => {
+          // The name of the template, as long as nobody has written one.
+          if (name.trim() === "" || name === t(`template.${template}.name`)) {
+            setName(next === "empty" ? "" : t(`template.${next}.name`));
+          }
+          setTemplate(next);
+        }}
       />
       <div className="p-row p-row--end">
         <Button type="submit" variant="primary" state={saving ? "loading" : undefined}>

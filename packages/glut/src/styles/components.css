@@ -410,6 +410,21 @@
 .g-check-label:has(:disabled) { cursor: not-allowed; }
 .g-check-label:has(> [disabled]) { opacity: .45; }
 
+/* Options that need an explanation, one below the other */
+.g-choice-cards { min-width: 0; margin: 0; padding: 0; border: 0; }
+.g-choice-cards legend { margin-bottom: var(--space-2); padding: 0; font: 600 14px/20px var(--font-text); color: var(--ink); }
+.g-choice-cards__list { display: grid; gap: var(--space-2); }
+.g-choice-card { display: flex; align-items: flex-start; gap: var(--space-3); padding: var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-md);
+  background: var(--surface); color: var(--ink); font: 400 14px/20px var(--font-text); cursor: pointer; }
+.g-choice-card:hover { border-color: var(--line-strong); }
+.g-choice-card > .g-check { margin-top: 2px; }
+.g-choice-card:has(> :checked) { border-color: var(--brand-strong); background: var(--brand-tint); }
+.g-choice-card:has(> :disabled) { border-color: var(--line); opacity: .45; cursor: not-allowed; }
+.g-choice-card__text { display: grid; flex: 1; gap: 2px; min-width: 0; }
+.g-choice-card__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-1) var(--space-2); }
+.g-choice-card__title { font-weight: 600; overflow-wrap: anywhere; }
+.g-choice-card__detail { color: var(--ink-muted); font: 450 12.5px/18px var(--font-text); }
+
 /* ---------------------------------------------------------------- Umschalter */
 .g-segment { display: inline-flex; gap: 2px; height: var(--control-md); padding: 3px; border-radius: var(--radius-md); background: var(--surface-sunken); }
 .g-segment--sm { height: var(--control-sm); }

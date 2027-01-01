@@ -1,5 +1,4 @@
 import {
-  arrangeFlow,
   ArrowLeftIcon,
   Badge,
   Button,
@@ -29,8 +28,10 @@ import { Question } from "../parts/Question.tsx";
 import { RunView, roundOf } from "../parts/RunView.tsx";
 import { StartRun, useCanStart } from "../parts/StartRun.tsx";
 import { LineForm, StepForm } from "../parts/StepForm.tsx";
+import { TrialView } from "../parts/TrialView.tsx";
 import { useUsedBy } from "../parts/usedBy.ts";
 import { modelsOf } from "../parts/Workflows.tsx";
+import { tidied } from "../templates.ts";
 import { useDates, useTexts } from "../texts.ts";
 import { useQuestions } from "../work.ts";
 import {
@@ -128,7 +129,7 @@ function Head({ page, name, children }: { page: Page; name: string; children: Re
 function Editor({ page, onChanged }: { page: Page; onChanged: () => void }) {
   const { workflow, all } = page;
   const { id, project, work } = workflow;
-  const { api, navigate } = useProjects();
+  const { api, navigate, workflows: tool } = useProjects();
   const hasStart = useCanStart()(all);
   const t = useTexts();
   const word = useFailureText();
@@ -139,6 +140,7 @@ function Editor({ page, onChanged }: { page: Page; onChanged: () => void }) {
   const [side, setSide] = useState<Side>(null);
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [trying, setTrying] = useState(false);
   const { failure, run } = useAction();
   const changed = isChanged(draft);
   // A new version of somebody else appears by itself, but never over a drawing that is not saved.
@@ -219,6 +221,22 @@ function Editor({ page, onChanged }: { page: Page; onChanged: () => void }) {
   const used = failure && usedBy(failure);
   const outdated = isBehind && changed;
 
+  if (trying && tool?.tryOut && problems.length === 0) {
+    return (
+      <div className="p-page">
+        <Head page={page} name={draft.name}>
+          <Badge tone="info">{t("trial.title")}</Badge>
+          <div className="p-row p-board-actions p-flow-actions">
+            <Button small onClick={() => setTrying(false)}>
+              {t("trial.back")}
+            </Button>
+          </div>
+        </Head>
+        <TrialView id={id} label={draft.name} definition={definition} all={all} tryOut={tool.tryOut} />
+      </div>
+    );
+  }
+
   return (
     <div
       className="p-page"
@@ -246,6 +264,16 @@ function Editor({ page, onChanged }: { page: Page; onChanged: () => void }) {
           <Button small onClick={() => show("history")}>
             {t("flow.history")}
           </Button>
+          {tool?.tryOut && (
+            <Button
+              small
+              disabled={problems.length > 0}
+              title={problems.length > 0 ? t("flow.gapsNote") : undefined}
+              onClick={() => setTrying(true)}
+            >
+              {t("trial.start")}
+            </Button>
+          )}
           {work && (
             <>
               <Button small onClick={() => show("settings")}>
@@ -482,16 +510,6 @@ function Editor({ page, onChanged }: { page: Page; onChanged: () => void }) {
       {!hasStart && work && <p className="p-muted">{t("flow.onlyWorkbench")}</p>}
     </div>
   );
-}
-
-/** In columns from the start. */
-function tidied(definition: Definition): Definition {
-  const places = arrangeFlow([{ id: START, ...definition.start, point: true }, ...definition.steps], definition.lines);
-  return {
-    ...definition,
-    start: places.get(START) ?? definition.start,
-    steps: definition.steps.map((step) => ({ ...step, ...places.get(step.id) })),
-  };
 }
 
 function Problems({ definition, onOpen }: { definition: Definition; onOpen: (selection: FlowSelection) => void }) {

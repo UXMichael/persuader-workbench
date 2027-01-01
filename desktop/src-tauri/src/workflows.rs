@@ -9,8 +9,10 @@ use anyhow::{Context, Result, ensure};
 use persuader_agent::{ClientInfo, Launch};
 use persuader_runs::engine::Boxed;
 use persuader_runs::run::News;
-use persuader_runs::{Prepared, Runs, Start, Surroundings, tools};
+use persuader_runs::trial::{Given, Trial, try_out};
+use persuader_runs::{Prepared, Runs, Start, Surroundings, plan_of, tools};
 use persuader_workflows::MAX_TEXT;
+use serde_json::Value;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use tauri::{State, Url, ipc::Channel};
@@ -87,6 +89,18 @@ pub async fn prepare_run(
 #[tauri::command]
 pub async fn start_run(runs: State<'_, Runs>, start: Start) -> Result<Uuid, String> {
     runs.start(start).await.map_err(text)
+}
+
+/// Goes through a drawing with the answers of the user instead of agents; nothing starts and nothing is kept.
+#[tauri::command]
+pub async fn try_workflow(
+    all: Value,
+    workflow: Uuid,
+    input: String,
+    given: Vec<Given>,
+) -> Result<Trial, String> {
+    let plan = plan_of(all, workflow).map_err(text)?;
+    try_out(plan, input, given).await.map_err(text)
 }
 
 /// There is one window, so the last one counts.

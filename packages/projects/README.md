@@ -41,7 +41,8 @@ const api = createApi(
   All of this works without a `WorkflowTool`, so also in a browser. `useQuestions` gives an application the open questions.
 - `/workflows/<id>` draws a workflow of agents and `/workflows/<id>/runs/<run>` shows what happened in one run. The pages run
   nothing. An application that can gives `workflows`, a `WorkflowTool`: a form that starts a run, the runs of this
-  computer, how to pause, go on and decide, and what an agent does at the moment.
+  computer, how to pause, go on and decide, and what an agent does at the moment. With `tryOut` it also offers trial runs
+  (`src/parts/TrialView.tsx`), in which the user answers in place of the agents.
 - `navigate` is called with such an address. An application without addresses keeps it in its state.
 - `live` lets the pages show the changes of others at once: `createLive(connectBrowser("/api/v1/live"))` in a browser. An
   application that holds the token elsewhere gives `createLive` a `Connect` of its own. Without `live`, or while there

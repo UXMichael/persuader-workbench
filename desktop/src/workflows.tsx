@@ -22,6 +22,7 @@ import {
   prepareRun,
   resumeRun,
   startRun,
+  tryWorkflow,
   watchRuns,
   writeRun,
   type Permission,
@@ -174,6 +175,7 @@ export const WORKFLOW_TOOL: WorkflowTool = {
   cancel: cancelRun,
   decide: decideRun,
   Activity,
+  tryOut: tryWorkflow,
 };
 
 /** The runs on this computer that are not over, of all servers, the newest first. */

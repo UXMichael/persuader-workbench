@@ -153,6 +153,7 @@ fn main() {
             workflows::prepare_run,
             workflows::resume_run,
             workflows::start_run,
+            workflows::try_workflow,
             workflows::watch_runs,
             worktrees::create_worktree,
             worktrees::list_worktrees,

@@ -14,6 +14,7 @@ export {
   type ChangeListProps,
 } from "./components/ChangeList.tsx";
 export { Comment, CommentList, type CommentProps } from "./components/CommentList.tsx";
+export { ChoiceCards, type ChoiceCard, type ChoiceCardsProps } from "./components/ChoiceCards.tsx";
 export { CodeBlock, type CodeBlockProps } from "./components/CodeBlock.tsx";
 export {
   compare,
