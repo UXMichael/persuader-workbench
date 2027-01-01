@@ -13,6 +13,7 @@ import {
   type FlowLine,
   type FlowStep,
   type WorkflowAgent,
+  type WorkflowProposal,
 } from "./workflows.ts";
 
 type Role = "planner" | "assistant" | "architect" | "developer" | "reviewer" | "tester" | "analyst" | "writer" | "risks";
@@ -141,6 +142,35 @@ export function tidied(definition: Definition): Definition {
     start: places.get(START) ?? definition.start,
     steps: definition.steps.map((step) => ({ ...step, ...places.get(step.id) })),
   };
+}
+
+/** Places the steps of a proposal. As long as all are known they stay where the user has put them. */
+export const withNewSteps = (next: Definition, before: Definition): Definition =>
+  next.steps.every(({ id }) => before.steps.some((step) => step.id === id)) ? next : tidied(next);
+
+/** Creates the agents of a proposal and gives its drawing with them. When something fails, none of them stays behind. */
+export async function createProposed(
+  { agents, definition }: Pick<WorkflowProposal, "agents" | "definition">,
+  api: Api,
+  project: string,
+  existing: readonly WorkflowAgent[],
+): Promise<Definition> {
+  const names = existing.map((agent) => agent.name);
+  const ids = new Map<string, string>();
+  try {
+    for (const { id, name, description, definition } of agents) {
+      const free = freeWord(names, name);
+      names.push(free);
+      ids.set(id, (await api.createAgent(project, { name: free, description, definition })).id);
+    }
+  } catch (error) {
+    await Promise.allSettled([...ids.values()].map((id) => api.deleteAgent(project, id)));
+    throw error;
+  }
+  const steps = definition.steps.map((step) =>
+    "agent" in step && step.agent ? { ...step, agent: ids.get(step.agent) ?? step.agent } : step,
+  );
+  return { ...definition, steps };
 }
 
 /** The drawing of a template; `agentOf` gives the id of the agent with a role. */

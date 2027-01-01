@@ -64,6 +64,7 @@ fn main() {
         .manage(settings::Writing::default())
         .manage(terminal::Terminals::default())
         .manage(workflows::runs())
+        .manage(workflows::Drafting::default())
         .setup(|app| {
             let runs = app.state::<persuader_runs::Runs>().inner().clone();
             tauri::async_runtime::spawn(workflows::serve(runs.clone()));
@@ -151,10 +152,12 @@ fn main() {
             workflows::write_run,
             workflows::cancel_run,
             workflows::decide_run,
+            workflows::draft_workflow,
             workflows::pause_run,
             workflows::prepare_run,
             workflows::resume_run,
             workflows::start_run,
+            workflows::stop_draft,
             workflows::try_workflow,
             workflows::watch_runs,
             worktrees::create_worktree,

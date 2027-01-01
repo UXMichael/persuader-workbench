@@ -7,6 +7,7 @@
 use crate::{agent, servers, settings};
 use anyhow::{Context, Result, ensure};
 use persuader_agent::{ClientInfo, Launch};
+use persuader_runs::draft::{Draft, Wish, draft};
 use persuader_runs::engine::Boxed;
 use persuader_runs::run::News;
 use persuader_runs::trial::{Given, Trial, try_out};
@@ -14,8 +15,9 @@ use persuader_runs::{Prepared, Runs, Start, Surroundings, plan_of, tools};
 use persuader_workflows::MAX_TEXT;
 use serde_json::Value;
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, PoisonError};
 use tauri::{State, Url, ipc::Channel};
+use tokio::sync::oneshot;
 use uuid::Uuid;
 
 fn text(error: anyhow::Error) -> String {
@@ -103,6 +105,56 @@ pub async fn try_workflow(
     try_out(plan, input, given).await.map_err(text)
 }
 
+/// Stops the model that is drawing a workflow: there is one window, and it shows one proposal.
+#[derive(Default)]
+pub struct Drafting(Mutex<Option<oneshot::Sender<()>>>);
+
+impl Drafting {
+    /// Lets go of the last one, which ends it.
+    fn next(&self, stop: Option<oneshot::Sender<()>>) {
+        *self.0.lock().unwrap_or_else(PoisonError::into_inner) = stop;
+    }
+
+    async fn until_stopped<T>(
+        &self,
+        work: impl Future<Output = Result<T, String>>,
+    ) -> Result<T, String> {
+        let (stop, stopped) = oneshot::channel();
+        self.next(Some(stop));
+        tokio::select! {
+            result = work => result,
+            _ = stopped => Err("stopped".into()),
+        }
+    }
+}
+
+/// Lets a model of the user propose a drawing. It gets no tools, nothing starts and nothing is saved.
+#[tauri::command]
+pub async fn draft_workflow(
+    drafting: State<'_, Drafting>,
+    all: Value,
+    workflow: Uuid,
+    wish: String,
+    model: Option<String>,
+    about: String,
+) -> Result<Draft, String> {
+    let options = agent::options(false);
+    let wish = Wish {
+        all,
+        workflow,
+        text: &wish,
+        model: model.as_deref(),
+        about: &about,
+    };
+    let work = async { draft(&options, wish).await.map_err(text) };
+    drafting.until_stopped(work).await
+}
+
+#[tauri::command]
+pub fn stop_draft(drafting: State<'_, Drafting>) {
+    drafting.next(None);
+}
+
 /// There is one window, so the last one counts.
 #[tauri::command]
 pub fn watch_runs(runs: State<'_, Runs>, news: Channel<News>) {
@@ -177,4 +229,30 @@ pub fn write_run(
         return Err(format!("the message needs 1 to {MAX_TEXT} characters"));
     }
     runs.get(run)?.write(&step, round, text, now)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::future::{pending, ready};
+
+    #[tokio::test]
+    async fn a_model_stops_when_the_user_says_so_or_asks_anew() {
+        let drafting = Drafting::default();
+        assert_eq!(drafting.until_stopped(ready(Ok(1))).await, Ok(1));
+        let stops = async {
+            drafting.next(None);
+            Ok::<_, String>(())
+        };
+        let (stopped, _) = tokio::join!(
+            drafting.until_stopped(pending::<Result<(), String>>()),
+            stops
+        );
+        assert_eq!(stopped, Err("stopped".into()));
+        let (first, second) = tokio::join!(
+            drafting.until_stopped(pending::<Result<i32, String>>()),
+            drafting.until_stopped(ready(Ok(2)))
+        );
+        assert_eq!((first, second), (Err("stopped".into()), Ok(2)));
+    }
 }

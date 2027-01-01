@@ -146,6 +146,8 @@ pnpm storybook                      # all components; pnpm build-storybook for a
   needs the token of the state the user has seen.
 - A workflow comes from others: it starts only by a click of the user, its MCP servers only after the user has allowed exactly
   their definition (`check_allowed` in `persuader-runs`), and nothing answers the questions of its agents but the user.
+- A model that proposes a workflow (`DraftView.tsx`) gets no tools. Nothing is created before the user takes the proposal over, which
+  shows the new agents and what they may do.
 - A window that closes while a workflow runs is only hidden. There must always be a way back to it, so on Linux, where
   the icon may be missing, it is minimized instead.
 - An agent of a workflow reaches boards, work items and milestones only through `tools.rs` of `persuader-runs`: an MCP server on

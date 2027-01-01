@@ -215,9 +215,10 @@ export function FlowChart(props: FlowChartProps) {
       fromY: step ? step.y : scrollTop,
       moved: false,
     };
-    event.currentTarget.setPointerCapture?.(event.pointerId);
+    // The plane takes the pointer only once it moves: a click goes to whoever has the pointer, not to the step or line.
+    if (step) event.currentTarget.setPointerCapture?.(event.pointerId);
   };
-  const pull = (event: PointerEvent) => {
+  const pull = (event: PointerEvent<HTMLElement>) => {
     if (draft) {
       if (draft.x !== undefined) setDraft({ from: draft.from, ...at(event) });
       return;
@@ -226,12 +227,19 @@ export function FlowChart(props: FlowChartProps) {
     if (!now) return;
     const [x, y] = [event.clientX - now.startX, event.clientY - now.startY];
     if (!now.moved && Math.hypot(x, y) < THRESHOLD) return;
-    now.moved = true;
     if (now.step === null) {
+      if (event.buttons === 0) {
+        // Let go outside of the chart.
+        drag.current = null;
+        return;
+      }
+      if (!now.moved) view.current!.setPointerCapture?.(event.pointerId);
+      now.moved = true;
       setPanning(true);
       view.current!.scrollLeft = now.fromX - x;
       view.current!.scrollTop = now.fromY - y;
     } else {
+      now.moved = true;
       setDragged({
         id: now.step,
         x: Math.max(0, Math.round(now.fromX + x / zoom)),
@@ -281,6 +289,9 @@ export function FlowChart(props: FlowChartProps) {
         className={classes("g-flow__view", panning && "g-flow__view--panning")}
         onPointerDown={(event) => grab(event, null)}
         onPointerMove={pull}
+        onPointerUp={() => {
+          if (!drag.current?.moved) drag.current = null;
+        }}
         onLostPointerCapture={release}
         onClick={(event) => {
           if (drag.current?.moved || (event.target as Element).closest("button, [data-line]")) return;

@@ -1,10 +1,11 @@
 import { FlowChart } from "@uxmichael/glut";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { chartLines, chartSteps } from "./parts/flow.tsx";
+import { DraftView } from "./parts/DraftView.tsx";
 import { TrialView } from "./parts/TrialView.tsx";
 import { definitionOf, TEMPLATES, type Template } from "./templates.ts";
 import { Demo } from "./testing.tsx";
-import { DEFINITION, fakeTrial, WORKFLOWS } from "./testing.workflows.tsx";
+import { DEFINITION, fakeTool, fakeTrial, PROPOSAL, WORKFLOWS } from "./testing.workflows.tsx";
 import { useTexts } from "./texts.ts";
 
 const TryOut = () => (
@@ -14,6 +15,20 @@ const TryOut = () => (
     definition={DEFINITION}
     all={WORKFLOWS}
     tryOut={async (_all, _workflow, input, given) => fakeTrial(input, given)}
+  />
+);
+
+/** Ask for anything: the proposal is always the same. */
+const Assistant = () => (
+  <DraftView
+    id="w1"
+    label="Build a feature"
+    definition={DEFINITION}
+    all={WORKFLOWS}
+    project="Online applications"
+    draft={async () => PROPOSAL}
+    ModelField={fakeTool().ModelField}
+    onTake={() => {}}
   />
 );
 
@@ -44,7 +59,7 @@ const meta = {
     docs: {
       description: {
         component:
-          "`TrialView` goes through a workflow with the user in place of the agents; the application gives `WorkflowTool.tryOut` for it. Below are the templates for new workflows.",
+          "`TrialView` goes through a workflow with the user in place of the agents; the application gives `WorkflowTool.tryOut` for it. `DraftView` shows what a model proposes, which `WorkflowTool.draft` asks. Below are the templates for new workflows.",
       },
     },
   },
@@ -56,6 +71,8 @@ type Story = StoryObj<typeof meta>;
 
 export const TrialRun: Story = { args: { children: <TryOut /> } };
 export const TrialRunInGerman: Story = { args: { children: <TryOut />, language: "de" } };
+export const Proposal: Story = { args: { children: <Assistant /> } };
+export const ProposalInGerman: Story = { args: { children: <Assistant />, language: "de" } };
 export const Templates: Story = {
   args: {
     children: (

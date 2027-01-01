@@ -579,6 +579,25 @@ test("a flow chart opens steps and lines, and shows without editing when nobody 
   expect(screen.queryByRole("button", { name: /Draw a line/ })).toBeNull();
 });
 
+test("the plane of a flow chart takes the pointer only to move, so that a click reaches its step", () => {
+  const capture = vi.fn();
+  HTMLElement.prototype.setPointerCapture = capture;
+  try {
+    render(<FlowChart {...flow} onChange={() => {}} />);
+    const step = byName("Check");
+    fireEvent.pointerDown(step, { button: 0, clientX: 10, clientY: 10 });
+    fireEvent.pointerUp(step);
+    expect(capture).not.toHaveBeenCalled();
+    fireEvent.pointerMove(step, { buttons: 1, clientX: 60, clientY: 10 });
+    expect(capture).not.toHaveBeenCalled();
+    fireEvent.pointerDown(step, { button: 0, clientX: 10, clientY: 10 });
+    fireEvent.pointerMove(step, { buttons: 1, clientX: 60, clientY: 10 });
+    expect(capture).toHaveBeenCalledOnce();
+  } finally {
+    Reflect.deleteProperty(HTMLElement.prototype, "setPointerCapture");
+  }
+});
+
 test("a flow chart is drawn with the keyboard alone", async () => {
   const [onChange, onMove, onConnect, onRemove] = [vi.fn(), vi.fn(), vi.fn(), vi.fn()];
   render(<FlowChart {...flow} onChange={onChange} onMove={onMove} onConnect={onConnect} onRemove={onRemove} />);
