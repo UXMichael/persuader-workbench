@@ -13,15 +13,15 @@
   },
   "hint": {
     "todo": "Work items assigned to you",
-    "team": "Boards of your teams",
+    "team": "Projects and boards of your teams",
     "portfolios": "Groups of programmes and projects",
     "projects": "With their teams and boards",
     "runs": "See, start and stop them"
   },
   "open_one": "{{count}} open",
   "open_other": "{{count}} open",
-  "boards_one": "{{count}} board",
-  "boards_other": "{{count}} boards",
+  "projects": "Projects",
+  "boards": "Boards",
   "noServer": "You are not signed in to a persuader-server.",
   "noServerHint": "Your work items and the boards of your teams are kept there.",
   "connect": "Connect to a server",

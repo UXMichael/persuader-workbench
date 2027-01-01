@@ -69,6 +69,10 @@ export function teamBoards(projects: Project[], user: string): TeamBoards[] {
   );
 }
 
+/** The projects that a team works on which the user is a member of, each once, also those without a board. */
+export const teamProjects = (projects: Project[], user: string): Project[] =>
+  projects.filter(({ teams }) => teams.some(({ members }) => members.some(({ id }) => id === user)));
+
 /** Why `teamBoards` finds nothing: the teams of the user, and the projects in which these are. */
 export interface MissingBoards {
   reason: "no_team" | "no_project" | "no_board" | "other_team";
@@ -79,7 +83,7 @@ export interface MissingBoards {
 export function missingBoards(projects: Project[], teams: Team[], user: string): MissingBoards {
   const isOwn = ({ members }: Pick<Team, "members">) => members.some(({ id }) => id === user);
   const own = teams.filter(isOwn);
-  const joined = projects.filter((project) => project.teams.some(isOwn));
+  const joined = teamProjects(projects, user);
   const reason =
     own.length === 0
       ? "no_team"
@@ -147,12 +151,16 @@ function useBoardNews(boards: BoardOfProject[] | undefined, live: Live | undefin
   }, [live, watched, load]);
 }
 
-/** The boards of the teams that the user is a member of. */
-export function useTeamBoards(): Loaded<TeamBoards[]> {
+/** The boards and projects of the teams that the user is a member of. */
+export function useTeamWork(): Loaded<{ teams: TeamBoards[]; projects: Project[] }> {
   const { api, me, live } = useProjects();
-  const loaded = useLoaded(useCallback(async () => teamBoards(await api.listProjects(), me.id), [api, me.id]));
+  const load = useCallback(async () => {
+    const all = await api.listProjects();
+    return { teams: teamBoards(all, me.id), projects: teamProjects(all, me.id) };
+  }, [api, me.id]);
+  const loaded = useLoaded(load);
   useNews(loaded.reload, REFRESH);
-  useBoardNews(useMemo(() => loaded.value?.flatMap(({ boards }) => boards), [loaded.value]), live, loaded.reload);
+  useBoardNews(useMemo(() => loaded.value?.teams.flatMap(({ boards }) => boards), [loaded.value]), live, loaded.reload);
   return loaded;
 }
 

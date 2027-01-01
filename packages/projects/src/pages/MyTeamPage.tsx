@@ -6,14 +6,15 @@ import { MARKS } from "../kinds.tsx";
 import { WorkBar } from "../parts/WorkBar.tsx";
 import { useTexts } from "../texts.ts";
 import { useNews } from "../news.ts";
-import { missingBoards, useTeamBoards, type MissingBoards } from "../work.ts";
+import { missingBoards, useTeamWork, type MissingBoards } from "../work.ts";
 
 /** The boards of the user's teams, by team. The application puts a title around it. */
 export function MyTeamPage() {
   const { navigate } = useProjects();
   const t = useTexts();
   const word = useFailureText();
-  const { value: teams, error } = useTeamBoards();
+  const { value, error } = useTeamWork();
+  const teams = value?.teams;
 
   return (
     <div className="p-page">
