@@ -12,13 +12,20 @@ import { useState, type ReactNode } from "react";
 import { useProjects, type LocalRun } from "../context.tsx";
 import { STEP_MARKS } from "../kinds.tsx";
 import { useDates, useTexts } from "../texts.ts";
-import { isRunOver, type Definition, type FlowLine, type OpenRun, type RunQuestion, type RunRecord } from "../workflows.ts";
+import { isRunOver, START, type Definition, type FlowLine, type OpenRun, type RunQuestion, type RunRecord } from "../workflows.ts";
 import { chartLines, chartSteps, RecordBadge, useCosts, useRunnerProblem, type Named } from "./flow.tsx";
 import { Markdown } from "./Markdown.tsx";
 import { Decide, RunQuestionForm } from "./Questions.tsx";
 
 /** The records of the steps of the workflow itself, not of those inside of others. */
-const own = (records: readonly RunRecord[]) => records.filter(({ step }) => !step.includes("/"));
+export const own = (records: readonly RunRecord[]) => records.filter(({ step }) => !step.includes("/"));
+/** Whether a run has taken a line. */
+export const wentAlong = (records: readonly RunRecord[], line: FlowLine) =>
+  line.from === START
+    ? records.length > 0
+    : own(records).some(
+        ({ step, state, ways }) => step === line.from && state === "done" && (!ways || ways.includes(line.id)),
+      );
 const lastOf = (records: readonly RunRecord[], step: string) => records.findLast((record) => record.step === step);
 
 /** How often the step that ran most has run. */
@@ -62,11 +69,6 @@ export function RunView(props: {
       </>
     );
   };
-  const wentAlong = (line: FlowLine) => {
-    const from = own(run.records).filter((record) => record.step === line.from && record.state === "done");
-    if (line.from === "start") return run.records.length > 0;
-    return from.some(({ ways }) => !ways || ways.includes(line.id));
-  };
   const records = step
     ? run.records.filter((record) => record.step === step.id || record.step.startsWith(`${step.id}:`))
     : run.records;
@@ -76,7 +78,7 @@ export function RunView(props: {
       <FlowChart
         label={label}
         steps={chartSteps(definition, named, t, { badge: (step) => badge(step.id) })}
-        lines={chartLines(definition, t, (line) => (wentAlong(line) ? "done" : undefined))}
+        lines={chartLines(definition, t, (line) => (wentAlong(run.records, line) ? "done" : undefined))}
         value={step ? { step: step.id } : null}
         onChange={(value) => setChosen(value && "step" in value ? value.step : null)}
       />

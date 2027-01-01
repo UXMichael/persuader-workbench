@@ -662,23 +662,268 @@
   },
   "template": {
     "title": "Begin with",
-    "empty": "Empty",
-    "planner": "Project planner",
-    "about": {
-      "empty": "You draw the workflow yourself.",
-      "planner": "One agent proposes milestones and first stories. Once you agree, a second one creates them, with a board if there is none yet. You can change both afterwards."
+    "agents": {
+      "planner": {
+        "name": "Project planner",
+        "about": "Proposes milestones and stories",
+        "role": "You plan projects. You split an undertaking into few milestones and into small stories that are each useful on their own. What you do not know you name as an open question instead of making it up. You change nothing, you only propose."
+      },
+      "assistant": {
+        "name": "Project assistant",
+        "about": "Creates in the project what is decided",
+        "role": "You look after the boards of a project. You create exactly what is decided and add nothing of your own."
+      },
+      "architect": {
+        "name": "Architect",
+        "about": "Plans changes before anybody writes code",
+        "role": "You plan changes to software. You read the existing code first, keep to its structure and choose the smallest change that solves the task. You change nothing yourself."
+      },
+      "developer": {
+        "name": "Developer",
+        "about": "Writes code and its tests",
+        "role": "You write software. You keep to the style of the project, add a test for each change of behaviour and change nothing that the task does not need."
+      },
+      "reviewer": {
+        "name": "Reviewer",
+        "about": "Looks for mistakes in changes",
+        "role": "You review changes to software. You name only what you can show in the code, with file and line, and order it by weight. You do not praise and you change nothing."
+      },
+      "tester": {
+        "name": "Tester",
+        "about": "Plans tests",
+        "role": "You plan tests. You think of the usual case, of the edges and of what can go wrong, and say for each test what has to come out."
+      },
+      "analyst": {
+        "name": "Analyst",
+        "about": "Sorts reports and looks for what is already known",
+        "role": "You look into reports of users. You separate what is observed from what is assumed, and say openly what is missing. You change nothing."
+      },
+      "writer": {
+        "name": "Editor",
+        "about": "Turns notes and results into clear texts",
+        "role": "You write short, clear texts for people who were not there. You keep to what is in your sources and mark what is open."
+      },
+      "risks": {
+        "name": "Risk analyst",
+        "about": "Looks for what can put a project at risk",
+        "role": "You look for risks of projects. Each risk has a cause, an event and a consequence. You judge likelihood and impact from 1 to 5 and give reasons. You change nothing."
+      }
     },
-    "plannerAbout": "Proposes milestones and stories",
-    "assistant": "Project assistant",
-    "assistantAbout": "Creates in the project what is decided",
-    "plannerRole": "You plan projects. You split an undertaking into few milestones and into small stories that are each useful on their own. What you do not know you name as an open question instead of making it up. You change nothing, you only propose.",
-    "assistantRole": "You look after the boards of a project. You create exactly what is decided and add nothing of your own.",
-    "plan": "Plan",
-    "approval": "Check the plan",
-    "create": "Create",
-    "planTask": "Propose milestones and the first stories for this undertaking:\n\n{{input}}\n\nFirst look at what the project already has, and propose nothing twice. Answer in this order:\n1. Milestones: name, date (only if there is a reason for it) and how one can tell that it is reached.\n2. Stories, twelve at most: title, two to four sentences of description with acceptance criteria, and the milestone it belongs to.\n3. Open questions.\n\nYour last proposal, if there is one already:\n\n{{plan}}\n\nIf it was returned, revise it according to the remarks and give the whole of it again.",
-    "approvalTask": "Shall these milestones and stories be created? If something should be different, return the plan with a remark.\n\n{{plan}}",
-    "createTask": "Create this approved plan in the project:\n\n{{plan}}\n\n1. If the project has no board yet, create one with a fitting name.\n2. Create the milestones, all of them in one call.\n3. Create the stories in the lane Backlog, all of them in one call and each with its milestone.\n\nDo not create again what already exists. At the end say briefly what you have created and what not."
+    "empty": {
+      "name": "Empty",
+      "about": "You draw the workflow yourself."
+    },
+    "planner": {
+      "name": "Project planner",
+      "about": "One agent proposes milestones and first stories. Once you agree, a second one creates them, with a board if there is none yet. You can change both afterwards.",
+      "steps": {
+        "plan": {
+          "name": "Plan",
+          "task": "Propose milestones and the first stories for this undertaking:\n\n{{input}}\n\nFirst look at what the project already has, and propose nothing twice. Answer in this order:\n1. Milestones: name, date (only if there is a reason for it) and how one can tell that it is reached.\n2. Stories, twelve at most: title, two to four sentences of description with acceptance criteria, and the milestone it belongs to.\n3. Open questions.\n\nYour last proposal, if there is one already:\n\n{{plan}}\n\nIf it was returned, revise it according to the remarks and give the whole of it again."
+        },
+        "approval": {
+          "name": "Check the plan",
+          "task": "Shall these milestones and stories be created? If something should be different, return the plan with a remark.\n\n{{plan}}"
+        },
+        "create": {
+          "name": "Create",
+          "task": "Create this approved plan in the project:\n\n{{plan}}\n\n1. If the project has no board yet, create one with a fitting name.\n2. Create the milestones, all of them in one call.\n3. Create the stories in the lane Backlog, all of them in one call and each with its milestone.\n\nDo not create again what already exists. At the end say briefly what you have created and what not."
+        }
+      }
+    },
+    "feature": {
+      "name": "Build a feature",
+      "about": "One agent plans, you approve the plan, a second one writes the code, a third one reviews it until it is fine. Needs a folder.",
+      "steps": {
+        "plan": {
+          "name": "Plan",
+          "task": "Plan this change:\n\n{{input}}\n\nRead the code that it touches. Say which files change, in which order, and how it is tested. Name open questions.\n\nWhat you have given last, if there is something already:\n\n{{plan}}\n\nIf it was returned, revise it according to the remarks and give the whole of it again."
+        },
+        "approval": {
+          "name": "Check the plan",
+          "task": "Shall it be built like this?\n\n{{plan}}"
+        },
+        "build": {
+          "name": "Write code",
+          "task": "Do what this plan says:\n\n{{plan}}\n\nIf there are remarks of a review below, correct exactly these. Run the tests if you can."
+        },
+        "review": {
+          "name": "Review",
+          "task": "Compare the change with this plan:\n\n{{plan}}\n\nRead the changed files. List mistakes, missing tests and deviations from the plan. Write “No findings” if there are none."
+        },
+        "decide": {
+          "name": "All fine?",
+          "task": "Is the change finished? Small matters of taste are no reason to go back.\n\n{{review}}"
+        },
+        "report": {
+          "name": "Summarize",
+          "task": "Summarize for the user what was changed, how it was tested and what is still open.\n\n{{build}}\n\n{{review}}"
+        }
+      },
+      "ways": {
+        "good": "Finished",
+        "again": "Correct"
+      }
+    },
+    "review": {
+      "name": "Code review",
+      "about": "Two agents review at the same time, one for mistakes and one for security. A third step joins both into one list. Nothing is changed.",
+      "steps": {
+        "mistakes": {
+          "name": "Mistakes",
+          "task": "Review this for mistakes:\n\n{{input}}\n\nLook for wrong results, cases nobody has thought of, missing tests and code that nobody will understand."
+        },
+        "security": {
+          "name": "Security",
+          "task": "Review this for security:\n\n{{input}}\n\nLook for input that is not checked, missing checks of rights, secrets in code or logs, and unsafe dependencies."
+        },
+        "report": {
+          "name": "Report",
+          "task": "Join both reviews into one list without repetitions, the heaviest first. For each: file and line, what happens, what to do. End with one sentence on whether it can be merged.\n\n{{mistakes}}\n\n{{security}}"
+        }
+      }
+    },
+    "triage": {
+      "name": "Sort reports",
+      "about": "An agent looks into a report and decides whether it is a bug, a wish or unclear. Bugs and wishes become work items, otherwise you get questions to ask.",
+      "steps": {
+        "examine": {
+          "name": "Examine",
+          "task": "Look into this report:\n\n{{input}}\n\nSearch the boards of the project for the same or something similar. Say what is observed, what is expected, how to reproduce it, and how heavy it is."
+        },
+        "sort": {
+          "name": "What is it?",
+          "task": "Which kind of report is it? Choose “unclear” also when the project already has it.\n\n{{examine}}"
+        },
+        "bug": {
+          "name": "Create the bug",
+          "task": "Create one work item of the kind bug in the lane Backlog, with the steps to reproduce it and a priority that fits:\n\n{{examine}}"
+        },
+        "wish": {
+          "name": "Create the wish",
+          "task": "Create one story in the lane Backlog that says who wants what and why, with acceptance criteria:\n\n{{examine}}"
+        },
+        "ask": {
+          "name": "Ask back",
+          "task": "Write a short, friendly answer to whoever has sent the report. If the project already has it, name the work item. Otherwise ask for exactly what is missing.\n\n{{examine}}"
+        }
+      },
+      "ways": {
+        "bug": "Bug",
+        "wish": "Wish",
+        "unclear": "Unclear"
+      }
+    },
+    "tests": {
+      "name": "Test plan",
+      "about": "An agent writes the test cases for a story, you check them, a second one creates them as work items.",
+      "steps": {
+        "plan": {
+          "name": "Test cases",
+          "task": "Write the test cases for this:\n\n{{input}}\n\nRead the work item if one is named. Fifteen cases at most, each with title, starting point, steps and expected result. Say which can be automated.\n\nWhat you have given last, if there is something already:\n\n{{plan}}\n\nIf it was returned, revise it according to the remarks and give the whole of it again."
+        },
+        "approval": {
+          "name": "Check the cases",
+          "task": "Shall these test cases be created?\n\n{{plan}}"
+        },
+        "create": {
+          "name": "Create",
+          "task": "Create each of these test cases as a task in the lane Backlog, all of them in one call:\n\n{{plan}}\n\nDo not create again what already exists. At the end say briefly what you have created."
+        }
+      }
+    },
+    "meeting": {
+      "name": "Meeting notes",
+      "about": "Paste rough notes. An agent turns them into minutes with decisions and tasks, you check them, a second one creates the tasks.",
+      "steps": {
+        "minutes": {
+          "name": "Minutes",
+          "task": "Turn these notes into minutes:\n\n{{input}}\n\nIn this order: what it was about in three sentences, decisions, tasks with who and until when, open questions. Where the notes do not say who or when, write “open”.\n\nWhat you have given last, if there is something already:\n\n{{minutes}}\n\nIf it was returned, revise it according to the remarks and give the whole of it again."
+        },
+        "approval": {
+          "name": "Check the minutes",
+          "task": "Is this right, and shall the tasks be created?\n\n{{minutes}}"
+        },
+        "create": {
+          "name": "Create tasks",
+          "task": "Create the tasks of these minutes as work items of the kind task in the lane Backlog, all of them in one call. Put who and until when into the description:\n\n{{minutes}}\n\nDo not create again what already exists. At the end say briefly what you have created."
+        }
+      }
+    },
+    "release": {
+      "name": "Release notes",
+      "about": "An agent collects what is done on the boards, a second step writes it for users. You check the text, then it becomes a task for publishing.",
+      "steps": {
+        "collect": {
+          "name": "Collect",
+          "task": "Collect from the boards of the project what is done and belongs to this release:\n\n{{input}}\n\nList it as new, changed and fixed, each with its work item. Leave out what users do not notice, but name how much that is."
+        },
+        "write": {
+          "name": "Write",
+          "task": "Write release notes for users from this, one sentence for each point, without technical words:\n\n{{collect}}\n\nWhat you have given last, if there is something already:\n\n{{write}}\n\nIf it was returned, revise it according to the remarks and give the whole of it again."
+        },
+        "approval": {
+          "name": "Check the text",
+          "task": "Can the release notes go out like this?\n\n{{write}}"
+        },
+        "create": {
+          "name": "Hand over",
+          "task": "Create one task in the lane Ready with the title “Publish release notes” and this approved text, unchanged, as its description:\n\n{{write}}"
+        }
+      }
+    },
+    "risks": {
+      "name": "Assess risks",
+      "about": "Three views at the same time: technology, schedule and costs, people. One step makes a list out of them, you check it, and the measures become tasks.",
+      "steps": {
+        "technology": {
+          "name": "Technology",
+          "task": "Look at the project for risks of technology, such as unknown parts, interfaces, data and security. Five at most.\n\n{{input}}"
+        },
+        "schedule": {
+          "name": "Schedule and costs",
+          "task": "Look at the milestones and boards of the project for risks of schedule and costs, such as dates without buffer and work that waits for others. Five at most.\n\n{{input}}"
+        },
+        "people": {
+          "name": "People",
+          "task": "Look at the project for risks with people, such as knowledge that only one person has, missing decisions, and users nobody has asked. Five at most.\n\n{{input}}"
+        },
+        "report": {
+          "name": "Risk list",
+          "task": "Make one list out of these, without repetitions and ordered by likelihood times impact. For each: risk, likelihood, impact, measure, who should look after it.\n\n{{technology}}\n\n{{schedule}}\n\n{{people}}\n\nWhat you have given last, if there is something already:\n\n{{report}}\n\nIf it was returned, revise it according to the remarks and give the whole of it again."
+        },
+        "approval": {
+          "name": "Check the list",
+          "task": "Is the list complete and do you share the assessment?\n\n{{report}}"
+        },
+        "create": {
+          "name": "Create measures",
+          "task": "Create a task in the lane Backlog for each measure of this approved list, all of them in one call. Put the risk, its likelihood and its impact into the description:\n\n{{report}}\n\nDo not create again what already exists. At the end say briefly what you have created."
+        }
+      }
+    }
+  },
+  "trial": {
+    "title": "Trial run",
+    "about": "No agent works, nothing costs anything and nothing is kept. You answer in place of the agents and see which way the workflow takes.",
+    "back": "End trial run",
+    "restart": "Start over",
+    "start": "Trial run",
+    "input": "What the run starts with",
+    "inputHint": "Goes where the texts say {{input}}.",
+    "next": "Your decision",
+    "decideFor": "{{name}}: which way would the agent choose?",
+    "told": "What the agent is told",
+    "answer": "Answer in its place",
+    "answerHint": "Empty, it says only its name and the round.",
+    "done": "The workflow has reached its end.",
+    "failed": "The workflow does not get to its end.",
+    "chosen": "Went on to: {{names}}",
+    "again": "Decide again",
+    "againNamed": "Decide again: {{name}}, round {{round}}",
+    "open": "Open",
+    "only": "Only {{name}}",
+    "all": "Show all"
   },
   "runs": {
     "none": "No runs yet.",

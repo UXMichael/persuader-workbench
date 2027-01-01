@@ -662,23 +662,268 @@
   },
   "template": {
     "title": "Beginnen mit",
-    "empty": "Leer",
-    "planner": "Projektplaner",
-    "about": {
-      "empty": "Du zeichnest den Ablauf selbst.",
-      "planner": "Ein Agent schlägt Meilensteine und erste Stories vor. Wenn du zustimmst, legt ein zweiter sie an, samt Board, falls es noch keines gibt. Beide kannst du danach ändern."
+    "agents": {
+      "planner": {
+        "name": "Projektplaner",
+        "about": "Schlägt Meilensteine und Stories vor",
+        "role": "Du planst Projekte. Du zerlegst ein Vorhaben in wenige Meilensteine und in kleine Stories, die jede für sich einen Nutzen haben. Was du nicht weißt, nennst du als offene Frage, statt es zu erfinden. Du änderst nichts, du schlägst nur vor."
+      },
+      "assistant": {
+        "name": "Projektassistent",
+        "about": "Legt im Projekt an, was beschlossen ist",
+        "role": "Du pflegst die Boards eines Projekts. Du legst genau das an, was beschlossen ist, und denkst dir nichts dazu."
+      },
+      "architect": {
+        "name": "Architekt",
+        "about": "Plant Änderungen, bevor jemand Code schreibt",
+        "role": "Du planst Änderungen an Software. Du liest zuerst den vorhandenen Code, hältst dich an seinen Aufbau und wählst die kleinste Änderung, die die Aufgabe löst. Du änderst selbst nichts."
+      },
+      "developer": {
+        "name": "Entwickler",
+        "about": "Schreibt Code und seine Tests",
+        "role": "Du schreibst Software. Du hältst dich an den Stil des Projekts, ergänzt zu jeder Änderung des Verhaltens einen Test und änderst nichts, was die Aufgabe nicht braucht."
+      },
+      "reviewer": {
+        "name": "Reviewer",
+        "about": "Sucht Fehler in Änderungen",
+        "role": "Du prüfst Änderungen an Software. Du nennst nur, was du im Code zeigen kannst, mit Datei und Zeile, und ordnest es nach Gewicht. Du lobst nicht und änderst nichts."
+      },
+      "tester": {
+        "name": "Tester",
+        "about": "Plant Tests",
+        "role": "Du planst Tests. Du denkst an den üblichen Fall, an die Grenzen und an das, was schiefgehen kann, und sagst zu jedem Test, was herauskommen muss."
+      },
+      "analyst": {
+        "name": "Analyst",
+        "about": "Ordnet Meldungen ein und sucht, was schon bekannt ist",
+        "role": "Du untersuchst Meldungen von Nutzern. Du trennst Beobachtung und Vermutung und sagst offen, was fehlt. Du änderst nichts."
+      },
+      "writer": {
+        "name": "Redakteur",
+        "about": "Macht aus Notizen und Ergebnissen klare Texte",
+        "role": "Du schreibst kurze, klare Texte für Menschen, die nicht dabei waren. Du hältst dich an deine Quellen und kennzeichnest, was offen ist."
+      },
+      "risks": {
+        "name": "Risikoanalyst",
+        "about": "Sucht, was ein Projekt gefährden kann",
+        "role": "Du suchst Risiken von Projekten. Jedes Risiko hat eine Ursache, ein Ereignis und eine Folge. Du schätzt Wahrscheinlichkeit und Auswirkung von 1 bis 5 und begründest das. Du änderst nichts."
+      }
     },
-    "plannerAbout": "Schlägt Meilensteine und Stories vor",
-    "assistant": "Projektassistent",
-    "assistantAbout": "Legt im Projekt an, was beschlossen ist",
-    "plannerRole": "Du planst Projekte. Du zerlegst ein Vorhaben in wenige Meilensteine und in kleine Stories, die jede für sich einen Nutzen haben. Was du nicht weißt, nennst du als offene Frage, statt es zu erfinden. Du änderst nichts, du schlägst nur vor.",
-    "assistantRole": "Du pflegst die Boards eines Projekts. Du legst genau das an, was beschlossen ist, und denkst dir nichts dazu.",
-    "plan": "Plan",
-    "approval": "Plan prüfen",
-    "create": "Anlegen",
-    "planTask": "Schlage für dieses Vorhaben Meilensteine und die ersten Stories vor:\n\n{{input}}\n\nSchau zuerst, was es im Projekt schon gibt, und schlage nichts doppelt vor. Beantworte in dieser Reihenfolge:\n1. Meilensteine: Name, Termin (nur wenn er sich begründen lässt) und woran man erkennt, dass er erreicht ist.\n2. Stories, höchstens zwölf: Titel, zwei bis vier Sätze Beschreibung mit Abnahmekriterien und der Meilenstein, zu dem sie gehört.\n3. Offene Fragen.\n\nDein letzter Vorschlag, falls es schon einen gibt:\n\n{{plan}}\n\nWurde er zurückgegeben, überarbeite ihn nach den Anmerkungen und gib ihn wieder vollständig aus.",
-    "approvalTask": "Sollen diese Meilensteine und Stories angelegt werden? Wenn etwas anders sein soll, gib den Plan mit einer Anmerkung zurück.\n\n{{plan}}",
-    "createTask": "Lege diesen freigegebenen Plan im Projekt an:\n\n{{plan}}\n\n1. Hat das Projekt noch kein Board, lege eines mit einem passenden Namen an.\n2. Lege die Meilensteine an, alle zusammen in einem Aufruf.\n3. Lege die Stories in der Lane Backlog an, alle zusammen in einem Aufruf und jede mit ihrem Meilenstein.\n\nWas es schon gibt, legst du nicht noch einmal an. Nenne am Ende kurz, was du angelegt hast und was nicht."
+    "empty": {
+      "name": "Leer",
+      "about": "Du zeichnest den Ablauf selbst."
+    },
+    "planner": {
+      "name": "Projektplaner",
+      "about": "Ein Agent schlägt Meilensteine und erste Stories vor. Wenn du zustimmst, legt ein zweiter sie an, samt Board, falls es noch keines gibt. Beide kannst du danach ändern.",
+      "steps": {
+        "plan": {
+          "name": "Plan",
+          "task": "Schlage für dieses Vorhaben Meilensteine und die ersten Stories vor:\n\n{{input}}\n\nSchau zuerst, was es im Projekt schon gibt, und schlage nichts doppelt vor. Beantworte in dieser Reihenfolge:\n1. Meilensteine: Name, Termin (nur wenn er sich begründen lässt) und woran man erkennt, dass er erreicht ist.\n2. Stories, höchstens zwölf: Titel, zwei bis vier Sätze Beschreibung mit Abnahmekriterien und der Meilenstein, zu dem sie gehört.\n3. Offene Fragen.\n\nDein letzter Vorschlag, falls es schon einen gibt:\n\n{{plan}}\n\nWurde er zurückgegeben, überarbeite ihn nach den Anmerkungen und gib ihn wieder vollständig aus."
+        },
+        "approval": {
+          "name": "Plan prüfen",
+          "task": "Sollen diese Meilensteine und Stories angelegt werden? Wenn etwas anders sein soll, gib den Plan mit einer Anmerkung zurück.\n\n{{plan}}"
+        },
+        "create": {
+          "name": "Anlegen",
+          "task": "Lege diesen freigegebenen Plan im Projekt an:\n\n{{plan}}\n\n1. Hat das Projekt noch kein Board, lege eines mit einem passenden Namen an.\n2. Lege die Meilensteine an, alle zusammen in einem Aufruf.\n3. Lege die Stories in der Lane Backlog an, alle zusammen in einem Aufruf und jede mit ihrem Meilenstein.\n\nWas es schon gibt, legst du nicht noch einmal an. Nenne am Ende kurz, was du angelegt hast und was nicht."
+        }
+      }
+    },
+    "feature": {
+      "name": "Funktion entwickeln",
+      "about": "Ein Agent plant, du gibst den Plan frei, ein zweiter schreibt den Code, ein dritter prüft ihn, bis er passt. Braucht einen Ordner.",
+      "steps": {
+        "plan": {
+          "name": "Plan",
+          "task": "Plane diese Änderung:\n\n{{input}}\n\nLies den Code, den sie berührt. Sag, welche Dateien sich ändern, in welcher Reihenfolge und wie getestet wird. Nenne offene Fragen.\n\nDein letzter Stand, falls es schon einen gibt:\n\n{{plan}}\n\nWurde er zurückgegeben, überarbeite ihn nach den Anmerkungen und gib ihn wieder vollständig aus."
+        },
+        "approval": {
+          "name": "Plan prüfen",
+          "task": "Soll es so gebaut werden?\n\n{{plan}}"
+        },
+        "build": {
+          "name": "Code schreiben",
+          "task": "Setze diesen Plan um:\n\n{{plan}}\n\nStehen unten Anmerkungen aus einer Prüfung, behebe genau diese. Führe die Tests aus, wenn du kannst."
+        },
+        "review": {
+          "name": "Prüfen",
+          "task": "Vergleiche die Änderung mit diesem Plan:\n\n{{plan}}\n\nLies die geänderten Dateien. Liste Fehler, fehlende Tests und Abweichungen vom Plan auf. Schreibe „Keine Befunde“, wenn es keine gibt."
+        },
+        "decide": {
+          "name": "Alles in Ordnung?",
+          "task": "Ist die Änderung fertig? Kleine Geschmacksfragen sind kein Grund für eine weitere Runde.\n\n{{review}}"
+        },
+        "report": {
+          "name": "Zusammenfassen",
+          "task": "Fasse für den Nutzer zusammen, was geändert wurde, wie es getestet ist und was offen bleibt.\n\n{{build}}\n\n{{review}}"
+        }
+      },
+      "ways": {
+        "good": "Fertig",
+        "again": "Nachbessern"
+      }
+    },
+    "review": {
+      "name": "Code-Review",
+      "about": "Zwei Agenten prüfen gleichzeitig, einer auf Fehler, einer auf Sicherheit. Ein dritter Schritt macht daraus eine Liste. Geändert wird nichts.",
+      "steps": {
+        "mistakes": {
+          "name": "Fehler",
+          "task": "Prüfe das auf Fehler:\n\n{{input}}\n\nAchte auf falsche Ergebnisse, vergessene Fälle, fehlende Tests und Code, den niemand verstehen wird."
+        },
+        "security": {
+          "name": "Sicherheit",
+          "task": "Prüfe das auf Sicherheit:\n\n{{input}}\n\nAchte auf ungeprüfte Eingaben, fehlende Prüfungen von Rechten, Geheimnisse in Code oder Protokollen und unsichere Abhängigkeiten."
+        },
+        "report": {
+          "name": "Bericht",
+          "task": "Führe beide Prüfungen zu einer Liste ohne Wiederholungen zusammen, das Schwerste zuerst. Zu jedem Punkt: Datei und Zeile, was passiert, was zu tun ist. Schließe mit einem Satz, ob gemergt werden kann.\n\n{{mistakes}}\n\n{{security}}"
+        }
+      }
+    },
+    "triage": {
+      "name": "Meldungen sortieren",
+      "about": "Ein Agent untersucht eine Meldung und entscheidet, ob sie ein Fehler, ein Wunsch oder unklar ist. Fehler und Wünsche werden Workitems, sonst bekommst du Rückfragen.",
+      "steps": {
+        "examine": {
+          "name": "Untersuchen",
+          "task": "Untersuche diese Meldung:\n\n{{input}}\n\nSuche auf den Boards des Projekts nach Gleichem oder Ähnlichem. Sag, was beobachtet wurde, was erwartet war, wie es sich nachstellen lässt und wie schwer es wiegt."
+        },
+        "sort": {
+          "name": "Was ist es?",
+          "task": "Was für eine Meldung ist es? Wähle „Unklar“ auch, wenn es das im Projekt schon gibt.\n\n{{examine}}"
+        },
+        "bug": {
+          "name": "Fehler anlegen",
+          "task": "Lege ein Workitem der Art Bug in der Lane Backlog an, mit den Schritten zum Nachstellen und einer passenden Priorität:\n\n{{examine}}"
+        },
+        "wish": {
+          "name": "Wunsch anlegen",
+          "task": "Lege eine Story in der Lane Backlog an, die sagt, wer was warum möchte, mit Abnahmekriterien:\n\n{{examine}}"
+        },
+        "ask": {
+          "name": "Nachfragen",
+          "task": "Schreibe eine kurze, freundliche Antwort an die Person, die es gemeldet hat. Gibt es das im Projekt schon, nenne das Workitem. Sonst frage nach genau dem, was fehlt.\n\n{{examine}}"
+        }
+      },
+      "ways": {
+        "bug": "Fehler",
+        "wish": "Wunsch",
+        "unclear": "Unklar"
+      }
+    },
+    "tests": {
+      "name": "Testplan",
+      "about": "Ein Agent schreibt die Testfälle zu einer Story, du prüfst sie, ein zweiter legt sie als Workitems an.",
+      "steps": {
+        "plan": {
+          "name": "Testfälle",
+          "task": "Schreibe die Testfälle hierfür:\n\n{{input}}\n\nLies das Workitem, falls eines genannt ist. Höchstens fünfzehn Fälle, jeder mit Titel, Ausgangslage, Schritten und erwartetem Ergebnis. Sag, welche sich automatisieren lassen.\n\nDein letzter Stand, falls es schon einen gibt:\n\n{{plan}}\n\nWurde er zurückgegeben, überarbeite ihn nach den Anmerkungen und gib ihn wieder vollständig aus."
+        },
+        "approval": {
+          "name": "Fälle prüfen",
+          "task": "Sollen diese Testfälle angelegt werden?\n\n{{plan}}"
+        },
+        "create": {
+          "name": "Anlegen",
+          "task": "Lege jeden dieser Testfälle als Task in der Lane Backlog an, alle zusammen in einem Aufruf:\n\n{{plan}}\n\nWas es schon gibt, legst du nicht noch einmal an. Nenne am Ende kurz, was du angelegt hast."
+        }
+      }
+    },
+    "meeting": {
+      "name": "Besprechungsnotizen",
+      "about": "Füge rohe Notizen ein. Ein Agent macht daraus ein Protokoll mit Beschlüssen und Aufgaben, du prüfst es, ein zweiter legt die Aufgaben an.",
+      "steps": {
+        "minutes": {
+          "name": "Protokoll",
+          "task": "Mache aus diesen Notizen ein Protokoll:\n\n{{input}}\n\nIn dieser Reihenfolge: worum es ging in drei Sätzen, Beschlüsse, Aufgaben mit Wer und Bis wann, offene Fragen. Steht Wer oder Wann nicht in den Notizen, schreibe „offen“.\n\nDein letzter Stand, falls es schon einen gibt:\n\n{{minutes}}\n\nWurde er zurückgegeben, überarbeite ihn nach den Anmerkungen und gib ihn wieder vollständig aus."
+        },
+        "approval": {
+          "name": "Protokoll prüfen",
+          "task": "Stimmt das so, und sollen die Aufgaben angelegt werden?\n\n{{minutes}}"
+        },
+        "create": {
+          "name": "Aufgaben anlegen",
+          "task": "Lege die Aufgaben aus diesem Protokoll als Workitems der Art Task in der Lane Backlog an, alle zusammen in einem Aufruf. Wer und Bis wann kommen in die Beschreibung:\n\n{{minutes}}\n\nWas es schon gibt, legst du nicht noch einmal an. Nenne am Ende kurz, was du angelegt hast."
+        }
+      }
+    },
+    "release": {
+      "name": "Versionshinweise",
+      "about": "Ein Agent sammelt, was auf den Boards fertig ist, ein zweiter Schritt schreibt es für Nutzer auf. Du prüfst den Text, dann wird er ein Task zum Veröffentlichen.",
+      "steps": {
+        "collect": {
+          "name": "Sammeln",
+          "task": "Sammle von den Boards des Projekts, was fertig ist und zu dieser Version gehört:\n\n{{input}}\n\nOrdne es nach Neu, Geändert und Behoben, jeweils mit dem Workitem. Lass weg, was Nutzer nicht bemerken, aber nenne, wie viel das ist."
+        },
+        "write": {
+          "name": "Schreiben",
+          "task": "Schreibe daraus Versionshinweise für Nutzer, zu jedem Punkt ein Satz, ohne Fachwörter:\n\n{{collect}}\n\nDein letzter Stand, falls es schon einen gibt:\n\n{{write}}\n\nWurde er zurückgegeben, überarbeite ihn nach den Anmerkungen und gib ihn wieder vollständig aus."
+        },
+        "approval": {
+          "name": "Text prüfen",
+          "task": "Können die Versionshinweise so raus?\n\n{{write}}"
+        },
+        "create": {
+          "name": "Übergeben",
+          "task": "Lege einen Task in der Lane Ready mit dem Titel „Versionshinweise veröffentlichen“ und diesem freigegebenen Text als Beschreibung an, unverändert:\n\n{{write}}"
+        }
+      }
+    },
+    "risks": {
+      "name": "Risiken einschätzen",
+      "about": "Drei Blickwinkel gleichzeitig: Technik, Termine und Kosten, Menschen. Ein Schritt macht daraus eine Liste, du prüfst sie, und aus den Maßnahmen werden Tasks.",
+      "steps": {
+        "technology": {
+          "name": "Technik",
+          "task": "Sieh dir das Projekt auf technische Risiken an, etwa unbekannte Teile, Schnittstellen, Daten und Sicherheit. Höchstens fünf.\n\n{{input}}"
+        },
+        "schedule": {
+          "name": "Termine und Kosten",
+          "task": "Sieh dir Meilensteine und Boards des Projekts auf Risiken bei Terminen und Kosten an, etwa Termine ohne Puffer und Arbeit, die auf andere wartet. Höchstens fünf.\n\n{{input}}"
+        },
+        "people": {
+          "name": "Menschen",
+          "task": "Sieh dir das Projekt auf Risiken bei Menschen an, etwa Wissen, das nur eine Person hat, fehlende Entscheidungen und Nutzer, die niemand gefragt hat. Höchstens fünf.\n\n{{input}}"
+        },
+        "report": {
+          "name": "Risikoliste",
+          "task": "Mache daraus eine Liste ohne Wiederholungen, geordnet nach Wahrscheinlichkeit mal Auswirkung. Zu jedem: Risiko, Wahrscheinlichkeit, Auswirkung, Maßnahme, wer sich kümmern sollte.\n\n{{technology}}\n\n{{schedule}}\n\n{{people}}\n\nDein letzter Stand, falls es schon einen gibt:\n\n{{report}}\n\nWurde er zurückgegeben, überarbeite ihn nach den Anmerkungen und gib ihn wieder vollständig aus."
+        },
+        "approval": {
+          "name": "Liste prüfen",
+          "task": "Ist die Liste vollständig, und teilst du die Einschätzung?\n\n{{report}}"
+        },
+        "create": {
+          "name": "Maßnahmen anlegen",
+          "task": "Lege zu jeder Maßnahme dieser freigegebenen Liste einen Task in der Lane Backlog an, alle zusammen in einem Aufruf. Risiko, Wahrscheinlichkeit und Auswirkung kommen in die Beschreibung:\n\n{{report}}\n\nWas es schon gibt, legst du nicht noch einmal an. Nenne am Ende kurz, was du angelegt hast."
+        }
+      }
+    }
+  },
+  "trial": {
+    "title": "Probelauf",
+    "about": "Kein Agent arbeitet, nichts kostet etwas und nichts bleibt gespeichert. Du antwortest anstelle der Agenten und siehst, welchen Weg der Ablauf nimmt.",
+    "back": "Probelauf beenden",
+    "restart": "Von vorn",
+    "start": "Probelauf",
+    "input": "Womit der Durchlauf beginnt",
+    "inputHint": "Steht dort, wo die Texte {{input}} nennen.",
+    "next": "Deine Entscheidung",
+    "decideFor": "{{name}}: Welchen Weg würde der Agent wählen?",
+    "told": "Was der Agent zu lesen bekommt",
+    "answer": "Antwort an seiner Stelle",
+    "answerHint": "Leer sagt er nur seinen Namen und die Runde.",
+    "done": "Der Ablauf ist am Ziel.",
+    "failed": "Der Ablauf kommt nicht ans Ziel.",
+    "chosen": "Weiter zu: {{names}}",
+    "again": "Neu entscheiden",
+    "againNamed": "Neu entscheiden: {{name}}, Runde {{round}}",
+    "open": "Offen",
+    "only": "Nur {{name}}",
+    "all": "Alle zeigen"
   },
   "runs": {
     "none": "Noch kein Durchlauf.",

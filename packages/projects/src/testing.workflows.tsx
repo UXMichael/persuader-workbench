@@ -1,7 +1,18 @@
 // A made-up workflow with its agents and a run, for the stories and tests.
 import { Button, Checkbox, Select } from "@uxmichael/glut";
 import type { LocalRun, WorkflowTool } from "./context.tsx";
-import type { Definition, OpenRun, OpenWorkflow, ProjectWorkflows, RunnerState, RunQuestion, WorkflowAgent } from "./workflows.ts";
+import type {
+  Definition,
+  OpenRun,
+  OpenWorkflow,
+  ProjectWorkflows,
+  RunnerState,
+  RunQuestion,
+  RunRecord,
+  Trial,
+  TrialReply,
+  WorkflowAgent,
+} from "./workflows.ts";
 
 const DATE = "2026-12-29T10:00:00Z";
 const project = { id: "x1", name: "Online applications" };
@@ -209,6 +220,43 @@ export const CHECKOUT_ROUTES = {
   }),
 };
 
+/** A trial run of `DEFINITION`: it waits at the release, and "OK" as the answer of the review leads there. */
+export function fakeTrial(input: string, given: readonly TrialReply[]): Trial {
+  const said = (step: string, name: string) => {
+    const reply = given.find((reply) => reply.step === step && reply.kind === "answer");
+    return reply?.kind === "answer" ? reply.text : `[${name} 1]`;
+  };
+  const release = given.find(({ step }) => step === "release");
+  const step = (id: string, name: string, more: Partial<RunRecord> = {}): RunRecord => ({
+    step: id,
+    round: 1,
+    name,
+    state: "done",
+    result: said(id, name),
+    started_at: at,
+    finished_at: at,
+    ...more,
+  });
+  return {
+    state: release ? "done" : "waiting",
+    records: [
+      step("plan", "Plan"),
+      step("code", "Code"),
+      step("docs", "Handbook"),
+      step("review", "Review"),
+      step("fine", "All fine?", { ways: ["l7"], result: "" }),
+      release
+        ? step("release", "Release", { result: "", ways: [] })
+        : step("release", "Release", { state: "waiting", result: "", message: "Shall this go live?", finished_at: null }),
+    ],
+    told: [
+      { step: "plan", round: 1, prompt: `You are the architect of the team.\n\n# Task\n\nPlan this: ${input}` },
+      { step: "code", round: 1, prompt: `# Task\n\nDo what the plan says.\n\n${said("plan", "Plan")}` },
+      { step: "review", round: 1, prompt: `# Task\n\nCheck ${said("code", "Code")}. End with OK or with what is wrong.` },
+    ],
+  };
+}
+
 /** What the workbench adds, with runs that do not change. */
 export const fakeTool = (runs: LocalRun[] = [], calls: unknown[][] = []): WorkflowTool => {
   const note =
@@ -244,6 +292,10 @@ export const fakeTool = (runs: LocalRun[] = [], calls: unknown[][] = []): Workfl
     cancel: note("cancel"),
     decide: note("decide"),
     Activity: () => <p className="p-muted">Reads files</p>,
+    tryOut: async (all, workflow, input, given) => {
+      calls.push(["tryOut", workflow, input, given, all]);
+      return fakeTrial(input, given);
+    },
   };
 };
 

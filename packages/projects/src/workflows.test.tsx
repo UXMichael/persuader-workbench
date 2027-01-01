@@ -1,9 +1,12 @@
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, render, renderHook, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import type { ReactNode } from "react";
 import { afterEach, expect, test } from "vitest";
 import { ProjectsProvider, type WorkflowTool } from "./context.tsx";
 import { forgetDrafts } from "./pages/WorkflowPage.tsx";
 import { ProjectPages } from "./ProjectPages.tsx";
+import { definitionOf, TEMPLATES } from "./templates.ts";
+import { LanguageContext, useTexts, type Language } from "./texts.ts";
 import { ADA, fakeServer, type Routes } from "./testing.tsx";
 import { DEFINITION, fakeTool, RUN, WORKFLOW, WORKFLOWS } from "./testing.workflows.tsx";
 import {
@@ -16,6 +19,7 @@ import {
   withStep,
   type AgentStep,
   type Definition,
+  type ProjectWorkflows,
 } from "./workflows.ts";
 
 const user = userEvent.setup();
@@ -283,7 +287,7 @@ test("the planner comes with its agents, under names that are free", async () =>
     }),
   });
   await user.click(await screen.findByRole("button", { name: "New workflow" }));
-  await user.click(button("Project planner"));
+  await user.click(screen.getByRole("radio", { name: "Project planner" }));
   expect(screen.getByLabelText("Name")).toHaveProperty("value", "Project planner");
   await user.click(button("Save"));
   await waitFor(() => expect(visited).toEqual(["/workflows/x1"]));
@@ -304,7 +308,7 @@ test("a template that fails leaves no agents, and an older server offers none", 
     "POST /api/v1/projects/x1/workflows": () => ({ status: 409, body: { error: "name_taken" } }),
   });
   await user.click(await screen.findByRole("button", { name: "New workflow" }));
-  await user.click(button("Project planner"));
+  await user.click(screen.getByRole("radio", { name: "Project planner" }));
   await user.click(button("Save"));
   await waitFor(() => expect(changes().filter(([key]) => key.startsWith("DELETE"))).toHaveLength(2));
   cleanup();
@@ -312,5 +316,90 @@ test("a template that fails leaves no agents, and an older server offers none", 
     "GET /api/v1/projects/x1/workflows": () => ({ body: { ...WORKFLOWS, project_access: undefined } }),
   });
   await user.click(await screen.findByRole("button", { name: "New workflow" }));
-  expect(screen.queryByRole("button", { name: "Project planner" })).toBeNull();
+  expect(screen.queryByRole("radio", { name: "Project planner" })).toBeNull();
+  // Its agents need nothing of the project.
+  expect(screen.getByRole("radio", { name: "Code review" })).toBeTruthy();
+});
+
+test.each<Language>(["en", "de"])("each template is complete and has all its texts (%s)", (language) => {
+  const wrapper = ({ children }: { children: ReactNode }) => <LanguageContext value={language}>{children}</LanguageContext>;
+  const { result } = renderHook(useTexts, { wrapper });
+  for (const template of TEMPLATES.filter((name) => name !== "empty")) {
+    const definition = definitionOf(template, result.current, (role) => role);
+    expect(codes(definition), template).toEqual([]);
+    // A missing text shows its key.
+    expect(JSON.stringify(definition), template).not.toMatch(/template\.|undefined/);
+    // The first steps know what it is about.
+    for (const { to } of definition.lines.filter(({ from }) => from === "start")) {
+      expect(placeholders(stepOf(definition, to).task), template).toContain("input");
+    }
+  }
+});
+
+test("a template uses the agent of another one again until somebody changes it", async () => {
+  const agents = "POST /api/v1/projects/x1/agents";
+  let id = 0;
+  const routes = { [agents]: () => ({ status: 201, body: { id: `new${++id}` } }) };
+  const create = async (known: ProjectWorkflows["agents"]) => {
+    const { changes } = open("/projects/x1", {
+      ...routes,
+      "GET /api/v1/projects/x1/workflows": () => ({ body: { ...WORKFLOWS, agents: known } }),
+    });
+    await user.click(await screen.findByRole("button", { name: "New workflow" }));
+    await user.click(screen.getByRole("radio", { name: "Code review" }));
+    await user.click(button("Save"));
+    await waitFor(() => expect(changes().at(-1)?.[0]).toBe("POST /api/v1/projects/x1/workflows"));
+    cleanup();
+    return changes();
+  };
+  const [first] = await create([]);
+  const reviewer = { ...WORKFLOWS.agents[0]!, ...(first![1] as object), id: "old" };
+  const again = await create([reviewer]);
+  expect(again).toHaveLength(1);
+  const { definition } = again[0]![1] as { definition: Definition };
+  expect(new Set(definition.steps.map((step) => "agent" in step && step.agent))).toEqual(new Set(["old"]));
+  const changed = await create([{ ...reviewer, definition: { ...reviewer.definition, role: "Mine" } }]);
+  expect(changed[0]).toMatchObject([agents, { name: "Reviewer 2" }]);
+});
+
+test("a trial run goes through the drawing with the user in place of the agents", async () => {
+  const calls: unknown[][] = [];
+  const { changes } = open("/workflows/w1", {}, fakeTool([], calls));
+  await user.click(await screen.findByRole("button", { name: "Trial run" }));
+  const last = () => calls.at(-1)!;
+  // It waits where the user decides, and shows what each agent is told.
+  await screen.findByText("Shall this go live?");
+  await user.type(screen.getByLabelText("What the run starts with"), "Drafts");
+  await waitFor(() => expect(last().slice(0, 4)).toEqual(["tryOut", "w1", "Drafts", []]));
+  await screen.findByText(/Plan this: Drafts/);
+  await user.type(screen.getAllByLabelText("Answer in its place")[0]!, "Two steps");
+  await waitFor(() => expect(last()[3]).toEqual([{ step: "plan", round: 1, kind: "answer", text: "Two steps" }]));
+  await user.click(button("Approve"));
+  await screen.findByText("The workflow has reached its end.");
+  expect(last()[3]).toContainEqual({ step: "release", round: 1, kind: "approval", approved: true, note: "" });
+  await user.click(button("Decide again: Release, round 1"));
+  await screen.findByText("Shall this go live?");
+  await user.click(button("Start over"));
+  await waitFor(() => expect(last()[3]).toEqual([]));
+  await user.click(button("End trial run"));
+  await screen.findByRole("button", { name: "History" });
+  expect(changes()).toEqual([]);
+});
+
+test("a trial run has the drawing that is not saved, but not one with gaps", async () => {
+  const calls: unknown[][] = [];
+  open("/workflows/w1", {}, fakeTool([], calls));
+  await user.click(await screen.findByRole("button", { name: "Undo" }).then(() => button(/^Tidy/)));
+  await user.click(button("Trial run"));
+  await waitFor(() => expect(calls.at(-1)?.[0]).toBe("tryOut"));
+  const all = calls.at(-1)![4] as ProjectWorkflows;
+  expect(all.workflows[0]!.definition).not.toEqual(DEFINITION);
+  await user.click(button("End trial run"));
+  await user.click(button("Add: Approval"));
+  cleanup();
+  // A browser has nothing that tries it out.
+  forgetDrafts();
+  open("/workflows/w1");
+  await screen.findByRole("button", { name: "History" });
+  expect(screen.queryByRole("button", { name: "Trial run" })).toBeNull();
 });

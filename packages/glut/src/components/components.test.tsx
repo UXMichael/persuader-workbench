@@ -28,6 +28,7 @@ import {
   Meter,
   LanguageSelect,
   NavBar,
+  ChoiceCards,
   Segment,
   SideNav,
   SidePanel,
@@ -738,4 +739,20 @@ test("a Markdown editor shows a text first, and its buttons and keys change it",
   rerender(<Editor key="read" start="done" readOnly />);
   expect(screen.getByText("done", { selector: "em" })).toBeTruthy();
   expect(screen.queryByRole("button")).toBeNull();
+});
+
+test("of cards with a choice one is chosen, by name and with its explanation", async () => {
+  const onChange = vi.fn();
+  const options = [
+    { value: "a", title: "Empty", detail: "Nothing in it" },
+    { value: "b", title: "Shop" },
+    { value: "c", title: "Blog", disabled: true },
+  ];
+  render(<ChoiceCards label="Begin with" options={options} value="a" onChange={onChange} />);
+  expect(screen.getByRole("group", { name: "Begin with" })).toBeTruthy();
+  const empty = screen.getByRole("radio", { name: "Empty", description: "Nothing in it" });
+  expect(empty).toHaveProperty("checked", true);
+  await user.click(screen.getByText("Shop"));
+  await user.click(screen.getByText("Blog"));
+  expect(onChange.mock.calls).toEqual([["b"]]);
 });

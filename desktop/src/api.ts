@@ -6,7 +6,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { ask, open } from "@tauri-apps/plugin-dialog";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import type { Theme } from "@uxmichael/glut";
-import type { AgentServer, Connect, LocalRun } from "@uxmichael/persuader-projects";
+import type { AgentServer, Connect, LocalRun, ProjectWorkflows, Trial, TrialReply } from "@uxmichael/persuader-projects";
 import type { Change as ConfigChange, Json, JsonObject } from "./config";
 import { t, type LanguageChoice } from "./i18n";
 
@@ -809,6 +809,13 @@ export const watchRuns = (onNews: (news: RunNews) => void) =>
   invoke<void>("watch_runs", { news: new Channel(onNews) });
 export const prepareRun = (server: string, workflow: string) =>
   invoke<PreparedRun>("prepare_run", { server, workflow });
+/** Goes through a workflow with the replies of the user instead of agents; `all` has the drawing that is tried out. */
+export const tryWorkflow = (
+  all: Pick<ProjectWorkflows, "agents" | "workflows">,
+  workflow: string,
+  input: string,
+  given: readonly TrialReply[],
+) => invoke<Trial>("try_workflow", { all, workflow, input, given });
 /** Returns the id of the run. */
 export const startRun = (start: RunStart) => invoke<string>("start_run", { start });
 export const pauseRun = (run: string) => invoke<void>("pause_run", { run });

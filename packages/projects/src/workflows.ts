@@ -240,6 +240,23 @@ export type RunQuestion = {
 /** `option` null rejects. */
 export type RunAnswer = { approved: boolean; note: string } | { option: string | null };
 
+// Trying out
+
+/** What the user says in place of an agent or as themselves. `line` is the id of the way that the agent would choose. */
+export type TrialReply = { step: string; round: number } & (
+  | { kind: "answer"; text: string }
+  | { kind: "way"; line: string }
+  | { kind: "approval"; approved: boolean; note: string }
+);
+
+/** How far a workflow gets with the replies so far. `waiting` records are decisions that the user has to make. */
+export interface Trial {
+  state: RunState;
+  records: RunRecord[];
+  /** What each agent would be told. */
+  told: { step: string; round: number; prompt: string }[];
+}
+
 // What is missing
 
 export type ProblemCode =

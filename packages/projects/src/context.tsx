@@ -3,7 +3,7 @@ import { createContext, useContext, useMemo, type ComponentType, type ReactNode 
 import type { Api, Me, OpenBoard, Project } from "./api.ts";
 import type { Live } from "./live.ts";
 import { LanguageContext, useTexts, type Language } from "./texts.ts";
-import type { OpenRun, OpenWorkflow } from "./workflows.ts";
+import type { OpenRun, OpenWorkflow, ProjectWorkflows, Trial, TrialReply } from "./workflows.ts";
 
 /** A run on the computer of the user. */
 export interface LocalRun extends OpenRun {
@@ -43,6 +43,16 @@ export interface WorkflowTool extends RunControl {
   decide: (run: string, step: string, round: number, approved: boolean, note: string) => Promise<void>;
   /** Questions of the agent that works at a step, and what it does at the moment. */
   Activity: ComponentType<{ run: string; step: string; round: number }>;
+  /**
+   * Goes through a workflow without any agent, as far as the replies reach. `all` has the drawing in place of the saved
+   * workflow. Without it the pages offer no trial runs.
+   */
+  tryOut?: (
+    all: Pick<ProjectWorkflows, "agents" | "workflows">,
+    workflow: string,
+    input: string,
+    given: readonly TrialReply[],
+  ) => Promise<Trial>;
 }
 
 /** What the application gives the pages. */
