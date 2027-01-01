@@ -39,6 +39,11 @@
       "label": "Sprache",
       "hint": "Für die Texte dieser App. Die Sprache der Antworten legt „chat-language“ auf der Seite „Unterhaltung“ fest.",
       "system": "Wie das System ({{language}})"
+    },
+    "background": {
+      "title": "Im Hintergrund",
+      "label": "Nach dem Schließen des Fensters weiterlaufen",
+      "hint": "Abläufe, die Sie im Browser für diesen Computer starten, beginnen dann auch ohne Fenster. Persuader bleibt im Infobereich und lässt sich dort beenden. Unter Linux läuft es nur, solange das Fenster offen oder minimiert ist."
     }
   },
   "field": {
@@ -102,5 +107,9 @@
     "empty": "Es gibt noch kein Modell. Legen Sie auf der Seite „Modelle“ ein Profil für Ihren Anbieter an.",
     "use": "{{model}} verwenden",
     "openLibrary": "„Modelle“ öffnen"
+  },
+  "terminalOnly": {
+    "title": "Nur für das Kommandozeilenprogramm",
+    "text": "Diese Einstellungen gelten für persuader im Terminal. Die Agenten in dieser App verwenden sie nicht."
   }
 }

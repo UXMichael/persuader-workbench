@@ -20,6 +20,8 @@ export interface Page {
   /** The topic that groups the pages in the navigation. */
   group: Key<"pages">;
   description: Key<"pages">;
+  /** Only the command line tool persuader reads its keys, the agents of the app do not. */
+  terminalOnly?: true;
   parts: Part[];
 }
 
@@ -67,6 +69,7 @@ const named: Page[] = [
   },
   {
     id: "limits",
+    terminalOnly: true,
     title: "limits.title",
     group: "group.models",
     description: "limits.description",
@@ -94,6 +97,7 @@ const named: Page[] = [
   },
   {
     id: "context",
+    terminalOnly: true,
     title: "context.title",
     group: "group.chat",
     description: "context.description",
@@ -117,6 +121,7 @@ const named: Page[] = [
   },
   {
     id: "git",
+    terminalOnly: true,
     title: "git.title",
     group: "group.project",
     description: "git.description",
@@ -127,6 +132,7 @@ const named: Page[] = [
   },
   {
     id: "testing",
+    terminalOnly: true,
     title: "testing.title",
     group: "group.project",
     description: "testing.description",
@@ -188,6 +194,7 @@ const named: Page[] = [
   },
   {
     id: "sap",
+    terminalOnly: true,
     title: "sap.title",
     group: "group.agents",
     description: "sap.description",
@@ -201,6 +208,7 @@ const named: Page[] = [
   },
   {
     id: "lsp",
+    terminalOnly: true,
     title: "lsp.title",
     group: "group.agents",
     description: "lsp.description",
@@ -208,6 +216,7 @@ const named: Page[] = [
   },
   {
     id: "terminal",
+    terminalOnly: true,
     title: "terminal.title",
     group: "group.application",
     description: "terminal.description",

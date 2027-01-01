@@ -58,6 +58,8 @@ export function startWith(start: Partial<api.Settings> = {}) {
             ? assigned(change.path, change.project)
             : change.kind === "workspaceFolder"
               ? withFolders(change.path, toggle(settings.workspaceFolders[change.path] ?? [], change.folder, change.on))
+            : change.kind === "quitOnClose"
+              ? { quitOnClose: change.on }
             : change.kind === "skipSetup"
               ? { setupSkipped: toggle(setupSkipped, change.path, change.on) }
               : change.kind === "collapseSidePanel"

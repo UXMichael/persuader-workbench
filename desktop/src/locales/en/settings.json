@@ -39,6 +39,11 @@
       "label": "Language",
       "hint": "For the texts of this app. The language of the answers is “chat-language” on the page “Conversation”.",
       "system": "Like the system ({{language}})"
+    },
+    "background": {
+      "title": "In the background",
+      "label": "Keep running after the window is closed",
+      "hint": "Workflows that you start in the browser for this computer then begin without the window, too. Persuader stays in the notification area, where you can quit it. On Linux it only runs while the window is open or minimized."
     }
   },
   "field": {
@@ -102,5 +107,9 @@
     "empty": "There is no model yet. Add a profile for your provider on the page “Models”.",
     "use": "Use {{model}}",
     "openLibrary": "Open “Models”"
+  },
+  "terminalOnly": {
+    "title": "Only for the command line tool",
+    "text": "These settings apply to persuader in the terminal. The agents in this app do not use them."
   }
 }

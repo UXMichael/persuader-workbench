@@ -35,6 +35,8 @@ export interface WorkflowTool extends RunControl {
   }>;
   /** Asks for what a run needs and starts it. */
   StartForm: ComponentType<{ workflow: OpenWorkflow; onStarted: (run: string) => void }>;
+  /** By which the server knows this computer, if it works off runs, too: it is no other place to choose. */
+  useComputer?: () => string | null;
   /** Tells the runs of a workflow, or with null of all, on this computer now and after each change; returns how to stop. */
   watchRuns: (workflow: string | null, onRuns: (runs: LocalRun[]) => void) => () => void;
   /** Answers an approval; `step` and `round` are those of its record. */

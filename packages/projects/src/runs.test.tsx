@@ -101,7 +101,7 @@ function openWithRunner(options: { routes?: Routes; browser?: boolean; path?: st
       return { body: { id: "s9" } };
     },
   });
-  const posts = ["workflows/w3/runs", "questions/q1/answer", "questions/q2/answer", "runs/s1/pause", "runs/s4/resume"];
+  const posts = ["workflows/w1/runs", "workflows/w3/runs", "questions/q1/answer", "questions/q2/answer", "runs/s1/pause", "runs/s4/resume"];
   render(
     <Demo
       path={options.path ?? "/"}
@@ -132,6 +132,28 @@ test("the user chooses where a workflow runs, and what they have written stays",
   await user.click(screen.getByRole("button", { name: "On the server" }));
   await user.click(screen.getByRole("button", { name: "Start" }));
   await waitFor(() => expect(posted).toEqual([["workflows/w3/runs", { version: 1, task: "Forms" }]]));
+});
+
+test("a run is started for a computer of the user", async () => {
+  const computers = [
+    { id: "c1", name: "Desk", online: true },
+    { id: "c2", name: "Laptop", online: false },
+  ];
+  const routes = {
+    "GET /api/v1/projects/x1/workflows": () => ({ body: { ...WORKFLOWS, runners: [], computers } }),
+    "GET /api/v1/projects/x2/workflows": () => ({ body: { ...WORKFLOWS, runners: [], computers } }),
+  };
+  const posted = openWithRunner({ browser: true, routes });
+  await user.click((await list("Start a workflow")).getByRole("button", { name: /^Start: Build a feature/ }));
+  // There is no other place to choose.
+  expect(screen.queryByRole("button", { name: "On the server" })).toBeNull();
+  expect(await screen.findByText("Ready: Desk")).toBeTruthy();
+  expect(screen.getByText("The agents work with your files")).toBeTruthy();
+  await user.selectOptions(screen.getByLabelText("Which computer?"), "Laptop");
+  expect(screen.getByText("Laptop cannot be reached at the moment.")).toBeTruthy();
+  await user.click(screen.getByRole("button", { name: "Start" }));
+  await waitFor(() => expect(posted).toHaveLength(1));
+  expect(posted[0]![1]).toMatchObject({ computer: "c2" });
 });
 
 test("agents that edit files are named before a start on the server", async () => {

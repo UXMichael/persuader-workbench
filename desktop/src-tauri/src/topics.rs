@@ -1,17 +1,22 @@
 //! Commands behind the tab "From the server" of the page "Knowledge": the topics of the persuader-servers and the
-//! knowledge areas that are connected to them. The sync itself is `persuader_client::sync`, which the agent uses,
-//! too. An agent need not run for it; a running one finds new documents with its next search.
+//! knowledge areas that are connected to them. The sync itself is `persuader_client::sync`, An agent need
+//! not run for it; a running one finds new documents with its next search ([`search`]).
 
 use anyhow::{Context, Result};
+use futures::future::BoxFuture;
+use persuader_adk::documents::{Found, Passage};
 use persuader_client::{
     Server, Servers,
     knowledge::{self, Topic},
     sync::{Choice, Connections, Report},
 };
 use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 use tauri::Url;
+
+/// Passages of one server for a question.
+const MAX_PASSAGES: usize = 8;
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -60,6 +65,52 @@ fn documents_dir(project: &Path, scope: Scope) -> Result<PathBuf> {
 fn connections(project: &Path, scope: Scope) -> Result<Connections> {
     let state = persuader_config::state_dir().context("could not find the home directory")?;
     Ok(Connections::new(&documents_dir(project, scope)?, &state))
+}
+
+/// Lets the servers search the areas of `project` that are connected to topics there, for the agents: they know the
+/// documents by their meaning, also PDFs. Only topics that the user has connected are asked about.
+pub fn search(
+    project: PathBuf,
+    query: String,
+    areas: Option<Vec<String>>,
+) -> BoxFuture<'static, Result<Found>> {
+    Box::pin(async move {
+        let mut found = Found::default();
+        for (server, topics) in topics_of(&project, areas.as_deref())? {
+            let keys: Vec<String> = topics.iter().map(|(topic, _)| topic.clone()).collect();
+            let asked = async {
+                let server = known(server.clone()).await.map_err(anyhow::Error::msg)?;
+                knowledge::search(&server, &keys, &query, MAX_PASSAGES).await
+            };
+            match asked.await {
+                Ok(passages) => {
+                    found.passages.extend(passages.into_iter().map(|it| Passage {
+                        place: [it.document, it.title].join(" ").trim().to_owned(),
+                        text: it.text,
+                    }));
+                    found.areas.extend(topics.into_iter().map(|(_, area)| area));
+                }
+                // The copies on this computer are searched then.
+                Err(error) => found.problem = Some(format!("{server}: {error:#}")),
+            }
+        }
+        Ok(found)
+    })
+}
+
+/// By server the topics with their areas.
+type Topics = BTreeMap<Url, Vec<(String, String)>>;
+
+fn topics_of(project: &Path, areas: Option<&[String]>) -> Result<Topics> {
+    let mut all = Topics::new();
+    for scope in [Scope::Project, Scope::User] {
+        for it in connections(project, scope)?.list()? {
+            if areas.is_none_or(|areas| areas.iter().any(|area| area.eq_ignore_ascii_case(&it.area))) {
+                all.entry(it.server).or_default().push((it.topic, it.area));
+            }
+        }
+    }
+    Ok(all)
 }
 
 fn text(error: anyhow::Error) -> String {

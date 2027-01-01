@@ -2,6 +2,7 @@
 // What the agent does is configured elsewhere, see sections.ts.
 import {
   applyTheme,
+  Checkbox,
   Field,
   LanguageSelect,
   type LanguageOption,
@@ -29,6 +30,7 @@ export const DEFAULTS: Settings = {
   favoriteModels: [],
   hiddenModels: [],
   server: null,
+  quitOnClose: false,
 };
 
 interface SettingsState {
@@ -129,6 +131,18 @@ export function AppSettings() {
             </Select>
           )}
         </Field>
+      </Panel>
+      <Panel small title={t("settings:app.background.title")}>
+        <Checkbox
+          checked={!settings.quitOnClose}
+          aria-describedby="background-hint"
+          onChange={({ target }) => void change({ kind: "quitOnClose", on: !target.checked })}
+        >
+          {t("settings:app.background.label")}
+        </Checkbox>
+        <p className="origin" id="background-hint">
+          {t("settings:app.background.hint")}
+        </p>
       </Panel>
     </main>
   );

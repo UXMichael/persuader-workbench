@@ -466,7 +466,7 @@ export function AgentBar(props: {
               ) : (
                 <Badge state="done">{t("agent:state.ready")}</Badge>
               )}
-              <span className="origin">persuader {status.version}</span>
+              <span className="origin">ADK {status.version}</span>
             </>
           )}
           {status.state === "failed" && (

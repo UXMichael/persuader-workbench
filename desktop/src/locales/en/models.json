@@ -30,7 +30,7 @@
   "addModel": "Add model",
   "listMissing": "{{name}}: the list of models is missing",
   "source": {
-    "claudeCli": "Your Claude subscription, without an API key",
+    "claudeCli": "Your Claude subscription. Only persuader in the terminal can use it, the agents in this app cannot.",
     "keyFrom": "API key from {{variable}}",
     "fromConfig": "{{facts}}. It comes from your user config, see Settings.",
     "edit": "Edit profile",

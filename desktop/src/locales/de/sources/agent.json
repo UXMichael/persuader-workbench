@@ -50,5 +50,6 @@
   "List the commands": "Befehle auflisten",
   "Show the Kanban board or let the team work on it": "Das Kanban-Board zeigen oder das Team daran arbeiten lassen",
   "The team ended its work without saying that the work item is finished. Check it, then move it to Review or back to Ready.": "Das Team hat aufgehört, ohne das Workitem als fertig zu melden. Prüfen Sie es und schieben Sie es dann nach „Review“ oder zurück nach „Ready“.",
-  "The team was stopped by an error. It goes on with this work item when you start it again.": "Ein Fehler hat das Team angehalten. Es macht mit diesem Workitem weiter, wenn Sie es wieder starten."
+  "The team was stopped by an error. It goes on with this work item when you start it again.": "Ein Fehler hat das Team angehalten. Es macht mit diesem Workitem weiter, wenn Sie es wieder starten.",
+  "The agent changes files": "Der Agent ändert Dateien"
 }

@@ -6,7 +6,7 @@
 
 use crate::{agent, servers, settings};
 use anyhow::{Context, Result, ensure};
-use persuader_agent::ClientInfo;
+use persuader_agent::{ClientInfo, Launch};
 use persuader_runs::engine::Boxed;
 use persuader_runs::run::News;
 use persuader_runs::{Prepared, Runs, Start, Surroundings, tools};
@@ -14,7 +14,6 @@ use persuader_workflows::MAX_TEXT;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use tauri::{State, Url, ipc::Channel};
-use tokio::process::Command;
 use uuid::Uuid;
 
 fn text(error: anyhow::Error) -> String {
@@ -29,8 +28,9 @@ impl Surroundings for App {
         agent::CLIENT
     }
 
-    fn agent(&self, folder: &Path) -> Command {
-        persuader_agent::command(&persuader_agent::program(), folder, None)
+    fn agent(&self, _: &Path) -> Launch {
+        // The run keeps what was done, and each step begins anew.
+        agent::options(false).into()
     }
 
     fn other_folders(&self, workspace: &Path) -> Result<Vec<PathBuf>, String> {
@@ -52,20 +52,19 @@ impl Surroundings for App {
                 "you are not signed in to {}",
                 server.url
             );
-            let send: tools::Send = Arc::new(move |method, path, body| {
-                let server = Arc::clone(&server);
-                Box::pin(async move {
-                    persuader_client::request(&server, method, &path, body.as_ref()).await
-                })
-            });
-            Ok(send)
+            Ok(tools::send_to(server))
         })
     }
 }
 
+/// For whatever runs workflows in this program.
+pub fn surroundings() -> Arc<dyn Surroundings> {
+    Arc::new(App)
+}
+
 /// The runs on this computer, before [`serve`].
 pub fn runs() -> Runs {
-    Runs::new(Arc::new(App))
+    Runs::new(surroundings())
 }
 
 /// Takes up the runs of the last time, as long as the app runs.

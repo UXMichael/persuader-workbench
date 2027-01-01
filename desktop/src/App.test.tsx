@@ -59,11 +59,7 @@ vi.mock("./api", () => ({
   readNote: vi.fn(),
   writeNote: vi.fn(() => Promise.resolve()),
   deleteNote: vi.fn(() => Promise.resolve()),
-  listDocuments: vi.fn(),
-  searchDocuments: vi.fn(),
-  addDocuments: vi.fn(() => Promise.resolve()),
-  deleteDocument: vi.fn(() => Promise.resolve()),
-  chooseDocuments: vi.fn(),
+  clearNotes: vi.fn(() => Promise.resolve()),
   confirmDelete: vi.fn(),
   chooseFolder: vi.fn(),
   confirmDiscard: vi.fn(),
@@ -515,7 +511,7 @@ test("the agent starts on request and offers a restart after a config change", a
   expect(api.startAgent).not.toHaveBeenCalled();
   vi.mocked(api.startAgent).mockResolvedValue(info);
   await go("Start agent");
-  expect(await screen.findByText("persuader 0.8.1")).toBeTruthy();
+  expect(await screen.findByText("ADK 0.8.1")).toBeTruthy();
   await choose("model", "work/b");
   await go("Save");
   await go("Restart agent");
@@ -969,7 +965,7 @@ const note = (name: string, scope: api.Scope = "project"): api.Note => ({
 });
 
 test("notes are written, edited and deleted after a question", async () => {
-  vi.mocked(api.listNotes).mockResolvedValue([]);
+  vi.mocked(api.listNotes).mockResolvedValue({ notes: [], enabled: true });
   await chat();
   await go("Knowledge");
   expect(await screen.findByText("No notes yet.")).toBeTruthy();
@@ -982,7 +978,7 @@ test("notes are written, edited and deleted after a question", async () => {
   vi.mocked(api.writeNote).mockRejectedValueOnce("there is already a note");
   await go("Save note");
   expect(await screen.findByText("there is already a note")).toBeTruthy();
-  vi.mocked(api.listNotes).mockResolvedValue([note("tabs")]);
+  vi.mocked(api.listNotes).mockResolvedValue({ notes: [note("tabs")], enabled: true });
   await go("All workspaces");
   await go("Save note");
   const text = { description: "Use tabs", text: "Always." };
@@ -1006,76 +1002,27 @@ test("notes are written, edited and deleted after a question", async () => {
   expect(api.deleteNote).toHaveBeenCalledWith(ANY, note("tabs"));
 });
 
-test("documents are added to the chosen scope and searched", async () => {
-  const manual = { scope: "user" as const, name: "a/manual.md", path: "/d/a/manual.md", bytes: 2000 };
-  vi.mocked(api.listNotes).mockResolvedValue(null);
-  vi.mocked(api.listDocuments).mockResolvedValue({ documents: [manual], formats: "md" });
-  await chat();
+test("the memory of the agents is seen without an agent and emptied after a question", async () => {
+  vi.mocked(api.listNotes).mockResolvedValue({ notes: [note("tabs"), note("tests"), note("me", "user")], enabled: false });
+  await open([layer("user", {}), layer("project", {})]);
   await go("Knowledge");
-  expect(await screen.findByText(/Memory is switched off/)).toBeTruthy();
-  await go("Documents");
-  expect(await screen.findByText("No documents yet.")).toBeTruthy();
-  await go("All workspaces");
-  expect(screen.getByText("a/manual.md")).toBeTruthy();
-  vi.mocked(api.chooseDocuments).mockResolvedValue(["/x/spec.md"]);
-  await go("Add files…");
-  expect(api.addDocuments).toHaveBeenCalledWith(ANY, "user", ["/x/spec.md"], {});
-  // This persuader does not know areas yet.
-  expect(screen.queryByLabelText("Knowledge area")).toBeNull();
+  expect(await screen.findByText("About me")).toBeTruthy();
+  expect(screen.getByText(/Memory is switched off/)).toBeTruthy();
+  expect(api.startAgent).not.toHaveBeenCalled();
 
-  const excerpt = { location: "docs/a/manual.md:3", title: "Setup", text: "Turn it on." };
-  vi.mocked(api.searchDocuments).mockResolvedValue({
-    excerpts: [excerpt],
-    semantic: true,
-    warning: null,
-  });
-  await user.type(screen.getByRole("searchbox", { name: "Search documents" }), "start{Enter}");
-  expect(await screen.findByText("Turn it on.")).toBeTruthy();
-  expect(screen.getByText(/Ranked by meaning/)).toBeTruthy();
-});
-
-test("a knowledge area limits the list and the search, and a new one takes documents", async () => {
-  const document = (name: string, area: string | null) =>
-    ({ scope: "project", name, area, path: `/d/${name}`, bytes: 10 }) as const;
-  vi.mocked(api.listNotes).mockResolvedValue([]);
-  vi.mocked(api.listDocuments).mockResolvedValue({
-    documents: [document("readme.md", null), document("SAP/fi.md", "SAP")],
-    areas: [{ name: "SAP", documents: 1 }],
-    formats: "md",
-  });
-  vi.mocked(api.searchDocuments).mockResolvedValue({ excerpts: [], semantic: true, warning: null });
-  vi.mocked(api.chooseDocuments).mockResolvedValue(["/x/spec.md"]);
-  await chat();
-  await go("Knowledge");
-  await go("Documents");
-  const choice = await screen.findByLabelText("Knowledge area");
-  screen.getByText("readme.md");
-  screen.getByText(/They belong to no area/);
-
-  await user.selectOptions(choice, "SAP (1)");
-  expect(screen.queryByText("readme.md")).toBeNull();
-  screen.getByText("SAP/fi.md");
-  await user.type(screen.getByRole("searchbox", { name: "Search documents" }), "invoice{Enter}");
-  expect(api.searchDocuments).toHaveBeenCalledWith(ANY, "invoice", "SAP");
-  await go("Show all");
-  await go("Add files…");
-  expect(api.addDocuments).toHaveBeenLastCalledWith(ANY, "project", ["/x/spec.md"], { area: "SAP" });
-
-  await user.selectOptions(choice, "New area…");
-  screen.getByText("readme.md");
-  const add = () => screen.getByRole("button", { name: "Add files…" }) as HTMLButtonElement;
-  expect(add().disabled).toBe(true);
-  const name = screen.getByLabelText("Name of the area");
-  await user.type(name, "a/b");
-  screen.getByText("Must be the name of a folder, without a path.");
-  expect(add().disabled).toBe(true);
-  await user.clear(name);
-  await user.type(name, "Öl & Gas");
-  await user.click(add());
-  expect(api.addDocuments).toHaveBeenLastCalledWith(ANY, "project", ["/x/spec.md"], { area: "Öl & Gas" });
-  // It stays chosen, also before the list knows it.
-  await waitFor(() => expect((choice as HTMLSelectElement).value).toBe("Öl & Gas"));
-  expect(screen.queryByLabelText("Name of the area")).toBeNull();
+  vi.mocked(api.confirmDelete).mockResolvedValueOnce(false);
+  await go(/^Delete all notes of this workspace/);
+  expect(api.confirmDelete).toHaveBeenCalledWith("all 2 notes of this workspace");
+  expect(api.clearNotes).not.toHaveBeenCalled();
+  vi.mocked(api.confirmDelete).mockResolvedValueOnce(true);
+  vi.mocked(api.clearNotes).mockRejectedValueOnce("there is a new note");
+  vi.mocked(api.listNotes).mockResolvedValue({ notes: [note("me", "user")], enabled: true });
+  await go(/^Delete all notes of this workspace/);
+  expect(api.clearNotes).toHaveBeenCalledWith("/project", "project", ["tabs", "tests"]);
+  expect(await screen.findByText("there is a new note")).toBeTruthy();
+  // What is there now is shown in any case.
+  await waitFor(() => expect(screen.queryByText("About tabs")).toBeNull());
+  expect(screen.queryByRole("button", { name: /^Delete all notes of this workspace/ })).toBeNull();
 });
 
 test("an earlier chat is opened, continued after a restart and deleted", async () => {

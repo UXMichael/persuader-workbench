@@ -120,6 +120,8 @@ export interface ProjectWorkflows {
   workflows: Workflow[];
   /** Those that may run the workflows of the project. Servers before version 0.25 do not send it. */
   runners?: Runner[];
+  /** The computers of the user on which an application works off runs. Older servers do not send it. */
+  computers?: Runner[];
 }
 
 /** A program beside the server that runs workflows. */

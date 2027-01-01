@@ -71,6 +71,10 @@ export interface Settings {
   hiddenModels: string[];
   /** The address of the persuader-server whose pages are shown. */
   server: string | null;
+  /** Ends the app with its window, in place of waiting in the background for workflows from somewhere else. */
+  quitOnClose: boolean;
+  /** By which the servers know this computer; missing until it has asked one for work. */
+  computer?: string | null;
 }
 
 export interface LoadedSettings {
@@ -88,6 +92,7 @@ export type SettingsChange =
   | { kind: "assignProject"; path: string; project: ServerProject | null }
   | { kind: "workspaceFolder"; path: string; folder: string; on: boolean }
   | { kind: "skipSetup"; path: string; on: boolean }
+  | { kind: "quitOnClose"; on: boolean }
   | { kind: "collapseSidePanel"; on: boolean }
   | { kind: "collapseTaskList"; on: boolean }
   | { kind: "favoriteModel" | "hideModel"; model: string; on: boolean }
@@ -442,82 +447,28 @@ export interface NoteText {
   text: string;
 }
 
-export interface Document {
-  scope: Scope;
-  /** Path below the folder of its scope. */
-  name: string;
-  /** Its knowledge area, the first folder of `name`. Missing before persuader 0.15. */
-  area?: string | null;
-  path: string;
-  bytes: number;
-}
+// The notes are files of the workspace and of the user, so no agent has to run; see src-tauri/src/notes.rs.
+// `project` is the folder in which the agents work.
 
-/** A knowledge area: a folder of the shared documents, in the project and for all projects. */
-export interface Area {
-  name: string;
-  /** How many documents it has. */
-  documents: number;
-}
+/** `enabled`: whether the agents use them (`memory` in the config). */
+export const listNotes = (project: string) => invoke<{ notes: Note[]; enabled: boolean }>("list_notes", { project });
 
-export interface Documents {
-  /** Null when the config switches the search off. */
-  documents: Document[] | null;
-  /** Those of the shared documents; missing before persuader 0.15. */
-  areas?: Area[];
-  formats?: string;
-}
+/** The best match first. */
+export const searchNotes = (project: string, query: string) => invoke<Note[]>("search_notes", { project, query });
 
-export interface Excerpt {
-  location: string;
-  title: string;
-  text: string;
-}
+export const readNote = (project: string, { scope, name }: Note) =>
+  invoke<NoteText>("read_note", { project, scope, name });
 
-/** How a search ranked: by meaning, or else by keywords. */
-export interface Found {
-  semantic: boolean;
-  warning: string | null;
-}
+/** Changes the note `name`, or writes a new one when it is null. */
+export const writeNote = (project: string, scope: Scope, name: string | null, text: NoteText) =>
+  invoke<string>("write_note", { project, scope, name, ...text });
 
-// Notes and documents; like the files only between two answers.
-const knowledge = <T>(task: string, method: string, params: Record<string, unknown> = {}) =>
-  invoke<T>("knowledge", { task, method, params });
+export const deleteNote = (project: string, { scope, name }: Note) =>
+  invoke<void>("delete_note", { project, scope, name });
 
-/** Null when the config switches the memory off. */
-export const listNotes = async (task: string) =>
-  (await knowledge<{ notes: Note[] | null }>(task, "memory/list")).notes;
-
-export const searchNotes = (task: string, query: string) =>
-  knowledge<Found & { notes: Note[] }>(task, "memory/search", { query });
-
-export const readNote = (task: string, { scope, name }: Note) =>
-  knowledge<NoteText>(task, "memory/read", { scope, name });
-
-/** Replaces the note `name`, or creates one when it is null. */
-export const writeNote = (task: string, scope: Scope, name: string | null, text: NoteText) =>
-  knowledge<unknown>(task, "memory/write", { scope, ...(name !== null && { name }), ...text });
-
-export const deleteNote = (task: string, { scope, name }: Note) =>
-  knowledge<unknown>(task, "memory/delete", { scope, name });
-
-/** `agent`: the documents only this agent of the team has, here and below. */
-export const listDocuments = (task: string, agent?: string) =>
-  knowledge<Documents>(task, "docs/list", { agent });
-
-/** Searches all documents, or only those of `area`. */
-export const searchDocuments = (task: string, query: string, area?: string) =>
-  knowledge<Found & { excerpts: Excerpt[] }>(task, "docs/search", { query, area });
-
-/** Copies files and folders to the documents, or into their knowledge area `area`. */
-export const addDocuments = (
-  task: string,
-  scope: Scope,
-  paths: string[],
-  { agent, area }: { agent?: string; area?: string } = {},
-) => knowledge<unknown>(task, "docs/add", { scope, paths, agent, area });
-
-export const deleteDocument = (task: string, { scope, name }: Document, agent?: string) =>
-  knowledge<unknown>(task, "docs/delete", { scope, name, agent });
+/** Deletes all notes of `scope`. Fails if there are others than `names`, which the user has not seen. */
+export const clearNotes = (project: string, scope: Scope, names: string[]) =>
+  invoke<void>("clear_notes", { project, scope, names });
 
 export interface McpServer {
   name: string;
@@ -527,10 +478,10 @@ export interface McpServer {
   tools: { name: string; description: string | null }[];
 }
 
-/** An agent of the team, see core/src/team/overview.rs. */
+/** An agent of the team, see `overview` in crates/persuader-adk/src/team.rs of persuader-server. */
 export interface TeamAgent {
   name: string;
-  /** Its name among the agents of all teams, which its documents go by. */
+  /** Its name among the agents of all teams. */
   id: string;
   lead: boolean;
   /** Null for the lead. */
@@ -541,10 +492,8 @@ export interface TeamAgent {
   mcpServers: McpServer[];
   sharedMcpServers: boolean;
   sharedDocs: boolean;
-  /** The knowledge areas in which it finds shared documents; null or missing for all. */
+  /** The knowledge areas in which it finds documents; null or missing for all. */
   knowledge?: string[] | null;
-  /** Only its own; null when the config switches the search off. */
-  documents: Document[] | null;
 }
 
 export interface Team {
@@ -554,9 +503,6 @@ export interface Team {
   enabled: boolean;
   /** Whether the agents are set up and their servers started. */
   running: boolean;
-  sharedDocuments: number | null;
-  /** The knowledge areas of the shared documents; null when the search is off, missing before 0.15. */
-  areas?: Area[] | null;
   /** The lead first. */
   agents: TeamAgent[];
 }
@@ -566,7 +512,7 @@ export interface Team {
  * the config has none for the chat.
  */
 export const getTeam = (task: string, name: string | null) =>
-  knowledge<{ team: Team | null; teams: string[] }>(task, "team/get", name === null ? {} : { team: name });
+  invoke<{ team: Team | null; teams: string[] }>("get_team", { task, name });
 
 /** Answers a permission request; without an option it is rejected. */
 export const answerPermission = (task: string, id: number, option: string | null) =>
@@ -988,9 +934,6 @@ export const chooseMoreFolder = () => open({ directory: true, title: t("dialogs:
 
 export const chooseFiles = (project: string) =>
   open({ multiple: true, defaultPath: project, title: t("dialogs:addFiles") });
-
-export const chooseDocuments = (folder: boolean) =>
-  open({ multiple: true, directory: folder, title: t("dialogs:addDocuments") });
 
 export const confirmDelete = (name: string) =>
   ask(t("dialogs:delete.text", { name }), {

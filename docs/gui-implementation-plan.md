@@ -6,6 +6,9 @@ CLI is in the repository [persuader](https://github.com/UXMichael/persuader), he
 
 ## Decisions
 
+> Since version 0.41 the agents work inside of the app (`persuader-adk` of persuader-server), and the command line tool is neither
+> packed nor started. What is said below about a separate process and the agent in the installer is history.
+
 - **Separate process.** The app starts `persuader --acp` and talks JSON-RPC over stdio, like an
   editor. The CLI stays small and works without a display, a crash on one side does not take down
   the other, and every ACP extension helps other clients, too.

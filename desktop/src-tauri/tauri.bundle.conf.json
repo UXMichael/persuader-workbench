@@ -7,7 +7,6 @@
     "shortDescription": "AI pair programming",
     "licenseFile": "../../LICENSE",
     "resources": { "../../core/THIRD-PARTY-NOTICES.md": "THIRD-PARTY-NOTICES.md" },
-    "externalBin": ["binaries/persuader"],
     "windows": {
       "bundleVCRuntime": true,
       "nsis": { "languages": ["English", "German"] }

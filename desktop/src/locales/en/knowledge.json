@@ -1,20 +1,15 @@
 {
   "kind": "Kind",
-  "notes": "Notes",
+  "notes": "Memory",
   "documents": "Documents",
-  "needsAgent": "Start the agent to see its notes and documents.",
-  "tooOld": "persuader {{version}} cannot show them here. Install a newer version.",
-  "busy": "They can be searched and changed after this answer.",
   "search": {
     "showAll": "Show all",
     "nothing": "Nothing found.",
-    "found": "{{total}} found, best match first.",
-    "byMeaning": "Ranked by meaning.",
-    "byKeywords": "Ranked by keywords."
+    "found": "{{total}} found, best match first."
   },
   "note": {
     "off": "Memory is switched off in the config (memory).",
-    "intro": "Facts for later sessions. The model can add notes, too.",
+    "intro": "What the agents remember for later chats. They write a note only after you have allowed it. You can change or delete each of them.",
     "new": "New note",
     "empty": "No notes yet.",
     "search": "Search notes",
@@ -23,33 +18,18 @@
     "descriptionHint": "One line. The model sees it in every chat.",
     "text": "Text",
     "textHint": "The model reads it when it needs the note.",
-    "save": "Save note"
-  },
-  "document": {
-    "off": "The semantic search is switched off in the config (rag).",
-    "intro": "Manuals, specifications and other texts. Matching excerpts are added to your messages.",
-    "scope": "Documents of",
-    "adding": "Adding…",
-    "addFiles": "Add files…",
-    "addFolder": "Add folder…",
-    "copied": "Added files are copied and replace a document with the same name.",
-    "formats": "Formats: {{formats}}.",
-    "empty": "No documents yet.",
-    "search": "Search documents",
-    "searching": "Thinking. The first search may load a model."
-  },
-  "area": {
-    "label": "Knowledge area",
-    "hint": "A folder of the documents. In the settings, agent profiles and agents of a team can be limited to areas.",
-    "all": "All documents",
-    "option": "{{name}} ({{total}})",
-    "new": "New area…",
-    "name": "Name of the area",
-    "nameHint": "It is created with the first document you add.",
-    "invalid": "Must be the name of a folder, without a path.",
-    "addTo": "They go to the area {{name}}.",
-    "addToNone": "They belong to no area.",
-    "empty": "No documents in this area here."
+    "save": "Save note",
+    "offHint": "The agents do not read or write these notes. You can still look at them and delete them.",
+    "clearAll": {
+      "project": "Delete all notes of this workspace…",
+      "user": "Delete all notes for all workspaces…"
+    },
+    "clear": {
+      "project_one": "the note of this workspace",
+      "project_other": "all {{count}} notes of this workspace",
+      "user_one": "the note for all workspaces",
+      "user_other": "all {{count}} notes for all workspaces"
+    }
   },
   "topics": {
     "title": "From the server",
@@ -97,5 +77,8 @@
     "areaHint": "A new folder or one that you have. Documents in it already are not uploaded by themselves.",
     "scope": "Where it applies",
     "ofProject": "Project {{name}}"
+  },
+  "area": {
+    "invalid": "Must be the name of a folder, without a path."
   }
 }

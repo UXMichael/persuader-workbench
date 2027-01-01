@@ -4,9 +4,11 @@ The desktop app for [persuader](https://github.com/UXMichael/persuader), the AI 
 a coding agent about your project, look at its changes, decide what it may do, and run several tasks or
 whole teams of agents at the same time. For Windows, macOS (Apple Silicon) and Linux.
 
-This repository holds only the graphical app and its component library. The agent itself, with its models,
-tools, prompts and command line, is developed in the repository
-[persuader](https://github.com/UXMichael/persuader). The app contains it, so nothing else has to be installed.
+This repository holds the graphical app and its component library. The agents work inside of the app, on
+[ADK-Rust](https://crates.io/crates/adk-agent): their code is in the crates of
+[persuader-server](https://github.com/UXMichael/persuader-server), which its runner uses, too. Nothing else has to be
+installed. The command line tool [persuader](https://github.com/UXMichael/persuader) is a program of its own; it shares
+the config files, models, chats and notes with the app, if you use both.
 
 > Status: in development, version 0.18.0. There are no release downloads yet; [build the app](#build-it-yourself)
 > yourself. The packages for macOS and Linux are little tested.
@@ -35,7 +37,7 @@ tools, prompts and command line, is developed in the repository
 - **Models**: provider profiles, own models and prices, favorites, and the model of each chat.
 - **Settings** for everything persuader can do, sorted by topic and checked before they are saved. Comments
   in your config files stay.
-- **Knowledge, extensions, usage**: memory notes and documents, packages from the catalog, a folder, Git or a server,
+- **Knowledge, extensions, usage**: the memory of the agents, documents of a persuader-server, packages from the catalog, a folder, Git or a server,
   and tokens and costs by day, model and workspace.
 - English and German, light and dark.
 
@@ -51,7 +53,7 @@ You need Git, [Rust](https://rustup.rs) 1.89 or newer, [Node.js](https://nodejs.
 git clone --recurse-submodules https://github.com/UXMichael/persuader-workbench.git
 cd persuader-workbench/desktop
 pnpm install
-pnpm bundle        # installer with the agent inside, in target/release/bundle/
+pnpm bundle        # installer, in target/release/bundle/
 ```
 
 If you cloned without `--recurse-submodules`, run `git submodule update --init` once.
@@ -69,7 +71,7 @@ To work on the app, run `pnpm tauri dev` instead; see [DEVELOP.md](DEVELOP.md).
 ## First steps
 
 1. Set the API key of your provider as an environment variable, for example `ANTHROPIC_API_KEY`, or use a
-   local server such as LM Studio, Ollama or Lemonade, or your Claude subscription through the Claude Code CLI.
+   local server such as LM Studio, Ollama or Lemonade.
 2. Start the app and choose **Open workspace**. **Set up workspace** creates the config of the folder in a few steps.
 3. Choose **New task** and describe what the agent should do.
 
@@ -78,15 +80,15 @@ To work on the app, run `pnpm tauri dev` instead; see [DEVELOP.md](DEVELOP.md).
 ```
  desktop/src            React app, built from the components in packages/glut
       | Tauri commands
- desktop/src-tauri      Rust side: windows, config files, worktrees, terminals, boards
+ desktop/src-tauri      Rust side: windows, config files, worktrees, terminals, boards, the runner in the background
       |                       \
-      | JSON-RPC (ACP)          uses the crates of persuader: config, models, boards, extensions
+      | ACP, in memory          crates of persuader: config, models, boards, extensions
       v
- persuader --acp        the agent, one process for each task
+ persuader-adk          the agents, in the same process; persuader-runs works off workflows with them
 ```
 
-The folder `core/` is a Git submodule: the repository persuader at one fixed commit. The app takes its Rust
-crates, its config schema and the agent from there, so all of them always match. Nothing in it is changed
+The folder `core/` is a Git submodule: the repository persuader at one fixed commit. The app takes crates and the config
+schema from there, but does not build or start the command line tool. Nothing in it is changed
 here; [DEVELOP.md](DEVELOP.md#update-the-core) shows how to move to a newer version.
 
 App and command line share their config files, model library, chats and boards. Only what the terminal has no use
@@ -98,7 +100,7 @@ for, such as the appearance, is in the app's own file `gui.json`.
 desktop/           the app: React in src/, Rust (Tauri) in src-tauri/
 packages/glut/     @uxmichael/glut, the component library with Storybook, also for other applications
 packages/projects/ @uxmichael/persuader-projects, the pages of a persuader-server (PM², workflows), also used by the server itself
-core/              submodule: the persuader agent and its crates
+core/              submodule: persuader, for its crates and its config schema
 docs/              plan and decisions of the app
 ```
 
@@ -109,6 +111,6 @@ agent has its own version, too; the app shows it next to the running agent.
 
 ## License
 
-Copyright 2026 UXMichael. Licensed under the [Apache License, Version 2.0](LICENSE). The installers contain
-persuader, whose adapted code of other projects is listed in
+Copyright 2026 UXMichael. Licensed under the [Apache License, Version 2.0](LICENSE). The app contains
+crates of persuader, whose adapted code of other projects is listed in
 [its third-party notices](https://github.com/UXMichael/persuader/blob/main/THIRD-PARTY-NOTICES.md).

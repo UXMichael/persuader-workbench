@@ -1,7 +1,7 @@
 # persuader desktop
 
-Desktop app for persuader (Tauri 2, React, TypeScript, Vite). It chats with the agent, which
-runs as a separate `persuader --acp` process, and manages the config files. What is
+Desktop app for persuader (Tauri 2, React, TypeScript, Vite). It chats with agents, which
+work inside of the app on ADK-Rust (crate `persuader-adk` of persuader-server), and manages the config files. What is
 missing is in [the plan](../docs/gui-implementation-plan.md).
 
 - Edits the user config and, with a project open, the configs of the project folder and its Git
@@ -41,8 +41,8 @@ missing is in [the plan](../docs/gui-implementation-plan.md).
   one task and can bring another mode and model. The page "Agent profiles" of the settings edits them.
 
 - The page "AI Teams" draws the team of agents of the config (`src/TeamView.tsx`, `TeamChart` of the component library): who
-  leads it, and the prompt, model, MCP tools, documents and knowledge areas of each agent. Choosing an agent
-  shows everything it knows and manages its own documents; "Edit" opens it in the settings.
+  leads it, and the prompt, model, MCP tools and knowledge areas of each agent. Choosing an agent
+  shows all of it; "Edit" opens it in the settings. The members work one after the other, when the lead asks them.
 
 - The page "Workspaces" (`src/WorkspacesView.tsx`, `SummaryCard` of the component library) lists the folders the app
   knows, with their boards. It adds, opens and closes them. Removing one only takes it off the list. AI Teams work on
@@ -72,8 +72,10 @@ missing is in [the plan](../docs/gui-implementation-plan.md).
   commits without a branch and the ignored files. If anything changes after the question, nothing is
   deleted. A branch with commits that are not merged stays.
 
-- Starts the agent of a task on request: the `persuader` next to the app, else the one on
-  the `PATH`. If it fails, the app shows what it wrote to stderr.
+- Starts the agent of a task on request, inside of the app. It reads, searches and edits files, runs commands, reads web
+  pages and uses MCP servers, all by your rules about approvals. Beyond that the command line tool can search documents by meaning
+  on the computer, work with language servers, skills and slash commands, plan as an architect, commit by itself and use the
+  Claude Code CLI as a model; these agents cannot. Hooks of extensions do not run either: you are asked about the tools that they would check.
 
 - Shows the steps of a longer task above the message field; the agent ticks them off.
 
@@ -98,30 +100,27 @@ missing is in [the plan](../docs/gui-implementation-plan.md).
 - The panel on the right has a tab each for the files, the last change and the chats. It collapses to a
   narrow bar with the button at its top; the app remembers that for the next start.
 
-- "Knowledge" lists, searches, adds and deletes the memory notes and the documents of the semantic
-  search, for the project or for all projects. It needs the running agent. The folders of the documents are
-  knowledge areas: choosing one limits the list and the search, and added files go there. Agent profiles and
-  agents of a team are limited to areas with `knowledge` in the settings.
+- "Knowledge" shows the memory of the agents: short notes about the workspace and about you. You can search, write, change
+  and delete them, or delete all at once; no agent has to run (`src-tauri/src/notes.rs`). An agent writes one only after you have allowed it.
 
-  The tab "From the server" connects areas with topics of a persuader-server, also without a running agent. It
+  The tab "Documents" connects knowledge areas with topics of a persuader-server. It
   loads what is new when it opens. Changes of the user go to the server only when they upload them there, document by
-  document, and what was changed on both sides is for them to settle. Notes and all other documents stay local.
+  document, and what was changed on both sides is for them to settle. Notes stay local. Agents search with the tool
+  `search_documents`: the server answers by meaning for its topics, and the files in `.persuader/docs/` are searched by words.
+  Agent profiles and agents of a team are limited to areas with `knowledge` in the settings.
 
-- Offers the slash commands of the terminal when a message starts with `/`, except `/run`, `/test`,
-  `/git`, `/brave` and `/exit`. Enter or Tab completes the name, Enter then sends it.
-
-- "Models" lists the models of the configured provider and the custom ones from `llm.providers`, of the Claude Code CLI and of your provider
+- "Models" lists the models of the configured provider and the custom ones from `llm.providers`, and of your provider
   profiles with context window and prices. Profiles, own models and prices are stored in `models.json`
   and work in the terminal, too (see the [README](https://github.com/UXMichael/persuader#model-library-provider-profiles-own-models-and-prices)).
   A profile names the environment variable with its API key, never the key. Stars mark favorites, and
   hidden models are not offered as a choice. A model that no server lists is added with "Add model" at its source.
 
-- "Extensions" installs packages of MCP servers, skills, commands, agent profiles and prompts from the
+- "Extensions" installs packages for persuader from the
   catalog, a folder, a Git repository or the [persuader-servers](https://github.com/UXMichael/persuader-server) you are
   signed in to on the page "Teams", shows what they contain, and allows, updates, turns off or
-  removes them. A new version has to be allowed again. A running agent takes changes over with the next message;
-  only for prompts it has to be started again. The chat
-  asks about an extension the project brings. See [Extensions](https://github.com/UXMichael/persuader#extensions).
+  removes them. A new version has to be allowed again. The agents of the app use
+  the MCP servers and agent profiles of an extension from their next start on; skills, commands, prompts and hooks are for the command
+  line tool. See [Extensions](https://github.com/UXMichael/persuader#extensions).
 
 - Shows below each answer its tokens and estimated costs, and below the message field those of the
   session and how full the context window is. The numbers in detail appear when the pointer rests on
@@ -149,6 +148,12 @@ missing is in [the plan](../docs/gui-implementation-plan.md).
   - Steps next to each other work at the same time. Those that edit files get a Git worktree each if the folder is
     clean, and their commits are merged before the next step. A conflict stops the run and keeps the worktree. Without Git, or
     with open changes, they work one after the other. Branches wait for each other after every step.
+  - In the browser you can start a workflow for this computer, too, for example on the way ("On my computer"). The app works it off in the
+    background (`src-tauri/src/computer.rs`, `claims/` of `persuader-runs`), with your sign-in and only your own runs: in the workspace that
+    belongs to the project, in a Git worktree and branch of its own, or without files if no workspace belongs to it. Its questions go to
+    the browser. MCP servers only start if you have allowed them here before.
+  - Therefore the app stays in the notification area after you have closed its window, as long as you are signed in to a server.
+    "This app" in the settings turns that off. On Linux it only works while the window is open or minimized.
   - A run is in `~/.persuader/runs/` until the server has all of it. It goes on while the window is closed: an icon in the
     notification area brings the window back or quits, and the system tells when a run needs you or is over. On Linux the
     window is minimized instead. Quitting pauses the run; "Continue" starts interrupted and failed steps again. The server need not be reachable meanwhile.
@@ -208,7 +213,7 @@ pnpm tauri dev                 # run with hot reload
 pnpm test                      # frontend tests
 pnpm build                     # type check and build the frontend into dist/
 cargo test -p persuader-desktop   # Rust side; needs dist/, so run `pnpm build` once before
-pnpm bundle                    # installer with the CLI inside, in target/release/bundle/
+pnpm bundle                    # installer, in target/release/bundle/
 ```
 
 Buttons, fields, navigation and the other building blocks come from the component library in
@@ -221,14 +226,9 @@ regenerates `src-tauri/icons/` (keep only the files that are there now). `core/s
 same motif as ASCII art in the terminal, `ForgeSymbol` in `packages/glut` is the animated version that
 the app shows while the model thinks (a test compares the shapes).
 
-`pnpm bundle` builds the CLI from `core/`, puts it next to the app and packs both, on Windows with the Visual C++
-runtime the CLI needs (`src-tauri/tauri.bundle.conf.json`). The Windows installer needs no
+`pnpm bundle` packs the app, on Windows with the Visual C++ runtime (`src-tauri/tauri.bundle.conf.json`). The Windows installer needs no
 administrator rights; it loads the WebView2 runtime if Windows lacks it. It is not signed, so
-SmartScreen warns when it was downloaded. macOS and Linux packages are untested. `pnpm tauri build`
-packs the app without the CLI.
-
-In development the agent is `target/debug/persuader`. `pnpm tauri dev` builds it from `core/`
-when it starts; after `core/` has moved, start it again.
+SmartScreen warns when it was downloaded. macOS and Linux packages are untested.
 
 `PERSUADER_RUST_CONFIG_DIR=<dir>` makes the app use another user config directory, for trying things
 out without touching your own.

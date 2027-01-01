@@ -12,7 +12,6 @@ vi.mock("./api", async (original) => {
 });
 
 const user = userEvent.setup();
-const ANY = expect.any(String);
 
 const wiki: api.McpServer = {
   name: "wiki",
@@ -31,14 +30,12 @@ const agent = (name: string, more: Partial<api.TeamAgent> = {}): api.TeamAgent =
   mcpServers: [wiki],
   sharedMcpServers: true,
   sharedDocs: true,
-  documents: [],
   ...more,
 });
 const team: api.Team = {
   name: "default",
   enabled: true,
   running: true,
-  sharedDocuments: 2,
   agents: [
     agent("boss", { lead: true }),
     agent("dba", {
@@ -49,7 +46,6 @@ const team: api.Team = {
       ],
       sharedMcpServers: false,
       sharedDocs: false,
-      documents: [{ scope: "project", name: "schema.md", path: "/p/schema.md", bytes: 10 }],
     }),
   ],
 };
@@ -67,7 +63,6 @@ beforeEach(() => {
   vi.mocked(api.chatFiles).mockResolvedValue([]);
   vi.mocked(api.lastChange).mockResolvedValue(null);
   vi.mocked(api.listSessions).mockResolvedValue([]);
-  vi.mocked(api.listDocuments).mockResolvedValue({ documents: team.agents[1]!.documents, formats: "md" });
   vi.mocked(api.loadConfig).mockResolvedValue({
     layers: [
       { id: "user", path: "/user.json", exists: true, values: {}, error: null },
@@ -110,14 +105,14 @@ test("shows who leads and what each agent knows and can use", async () => {
   // The lead contains the members, so it says that it leads only once.
   expect(within(chart).getAllByText("Leads the team")).toHaveLength(1);
   expect(within(chart).getByText("Shared: wiki")).toBeTruthy();
-  expect(within(chart).getByText("Shared: 2 documents")).toBeTruthy();
+  within(chart).getByText("All documents of the page Knowledge");
   const card = within(dba!.closest("li")!);
   card.getByText("openai/gpt-a · Only answers");
   card.getByText("You are dba.");
   expect(card.getByText("postgres").parentElement!.textContent).toBe("postgres 1");
   expect(card.getByText("backup").parentElement!.textContent).toBe("backup not connected");
-  card.getByText("schema.md");
-  expect(card.getAllByText("Only its own")).toHaveLength(2);
+  expect(card.getAllByText("Only its own")).toHaveLength(1);
+  card.getByText("No documents");
 
   // At first the lead, then the chosen agent.
   expect(screen.getByRole("heading", { name: "boss" })).toBeTruthy();
@@ -128,35 +123,12 @@ test("shows who leads and what each agent knows and can use", async () => {
   expect(screen.getByText("query")).toBeTruthy();
 });
 
-test("shows the knowledge areas of an agent and which of them are empty", async () => {
+test("shows in which knowledge areas an agent searches", async () => {
   const [boss, dba] = team.agents as [api.TeamAgent, api.TeamAgent];
-  const areas = [{ name: "SAP", documents: 2 }];
-  const limited = { ...boss, knowledge: ["sap", "legal"] };
-  await open({ ...team, areas, agents: [limited, { ...dba, sharedDocs: true, knowledge: [] }] });
+  await open({ ...team, agents: [{ ...boss, knowledge: ["sap", "legal"] }, { ...dba, sharedDocs: true, knowledge: [] }] });
   const chart = await screen.findByRole("list", { name: "AI Team" });
-  within(chart).getByText("Shared: sap, legal");
-  const list = screen.getByRole("list", { name: "Knowledge areas" });
-  expect(within(list).getAllByRole("listitem").map((item) => item.textContent)).toEqual([
-    "sap 2 documents",
-    "legal no documents",
-  ]);
-  await go("dba");
-  screen.getByText(/does not find the shared documents/);
-  expect(screen.queryByRole("list", { name: "Knowledge areas" })).toBeNull();
-});
-
-test("documents are added for the chosen agent only", async () => {
-  await open(team);
-  await go("dba");
-  await waitFor(() => expect(api.listDocuments).toHaveBeenLastCalledWith(ANY, "dba"));
-  vi.mocked(api.chooseDocuments).mockResolvedValue(["/x.md"]);
-  await go("Add files…");
-  expect(api.addDocuments).toHaveBeenCalledWith(ANY, "project", ["/x.md"], { agent: "dba" });
-  // The card follows.
-  await waitFor(() => expect(api.getTeam).toHaveBeenCalledTimes(2));
-  vi.mocked(api.confirmDelete).mockResolvedValue(true);
-  await go("Delete schema.md");
-  expect(api.deleteDocument).toHaveBeenCalledWith(ANY, team.agents[1]!.documents![0], "dba");
+  within(chart).getByText("sap, legal");
+  within(chart).getByText("No documents");
 });
 
 test("an agent is changed in the file that defines it", async () => {
@@ -202,8 +174,6 @@ test("other teams of the config are shown and changed where they are defined", a
   await go("web");
   expect(await screen.findByText("This AI Team works on Kanban boards")).toBeTruthy();
   await go("coder");
-  // The agents of all teams have their documents next to each other.
-  await waitFor(() => expect(api.listDocuments).toHaveBeenLastCalledWith(ANY, "web.coder"));
   await go("Edit coder");
   expect(screen.getByRole("heading", { name: "More AI Teams" })).toBeTruthy();
 });
