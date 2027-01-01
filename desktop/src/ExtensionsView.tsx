@@ -458,6 +458,7 @@ function Installed(props: {
           </Field>
         </form>
       )}
+      <Unchecked hooks={extension.hooks.after_tool} />
       <Disclosure
         summary={t("extensions:contents.title")}
         open={open}
@@ -473,6 +474,17 @@ function Installed(props: {
 const programs = (hooks: ExtensionHook[]) => hooks.filter((hook) => hook.wasm === undefined);
 /** Hooks that see the tool calls and nothing else. */
 const components = (hooks: ExtensionHook[]) => hooks.filter((hook) => hook.wasm !== undefined);
+
+/** Says that the agents of this app do not run what checks results. Nothing takes its place, unlike for calls. */
+function Unchecked({ hooks }: { hooks: ExtensionHook[] | undefined }) {
+  const t = useTexts();
+  if (!hooks?.length) return null;
+  return (
+    <Notice kind="warn" title={t("extensions:unchecked.title")}>
+      {t("extensions:unchecked.text")}
+    </Notice>
+  );
+}
 
 /** Everything the user agrees to, with hidden characters made visible. */
 function Contents({ extension }: { extension: Extension }) {

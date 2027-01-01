@@ -75,7 +75,8 @@ missing is in [the plan](../docs/gui-implementation-plan.md).
 - Starts the agent of a task on request, inside of the app. It reads, searches and edits files, runs commands, reads web
   pages and uses MCP servers, all by your rules about approvals. Beyond that the command line tool can search documents by meaning
   on the computer, work with language servers, skills and slash commands, plan as an architect, commit by itself and use the
-  Claude Code CLI as a model; these agents cannot. Hooks of extensions do not run either: you are asked about the tools that they would check.
+  Claude Code CLI as a model; these agents cannot. Hooks of extensions do not run either: you are asked about the tools that they would
+  check before a call. Nothing replaces hooks that check results; the page "Extensions" and the chat say so.
 
 - Shows the steps of a longer task above the message field; the agent ticks them off.
 
