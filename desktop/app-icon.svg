@@ -1,28 +1,35 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <title>persuader: a sledgehammer forging hot iron</title>
+  <title>persuader: a hammer with a glowing core forging hot iron</title>
   <defs>
-    <linearGradient id="heat" x1="56" y1="0" x2="456" y2="0" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#ff7a2b"/>
-      <stop offset=".36" stop-color="#ffe9a8"/>
-      <stop offset=".66" stop-color="#ff7a2b"/>
-      <stop offset="1" stop-color="#b03a06"/>
+    <linearGradient id="night" x1="0" y1="16" x2="0" y2="496" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#202c56"/>
+      <stop offset="1" stop-color="#070a16"/>
+    </linearGradient>
+    <linearGradient id="heat" x1="48" y1="0" x2="464" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#f0371a"/>
+      <stop offset=".3" stop-color="#ffb13d"/>
+      <stop offset=".42" stop-color="#fffbe6"/>
+      <stop offset=".54" stop-color="#ffb13d"/>
+      <stop offset="1" stop-color="#e02a16"/>
     </linearGradient>
   </defs>
-  <rect x="16" y="16" width="480" height="480" rx="108" fill="#141d27"/>
-  <!-- anvil: horn on the left, waist, foot -->
-  <path d="M72 364H400V398C350 398 322 408 318 424H360V456H152V424H194C190 402 128 402 72 364Z" fill="#7d8996"/>
+  <rect x="16" y="16" width="480" height="480" rx="108" fill="url(#night)"/>
+  <!-- anvil -->
+  <path d="M116 412H396L356 456H156Z" fill="#4a5a88"/>
   <!-- hot iron, brightest where the hammer hits -->
-  <rect x="56" y="312" width="400" height="48" rx="12" fill="url(#heat)"/>
-  <!-- sledgehammer -->
-  <g transform="rotate(-15 160 306)">
-    <rect x="220" y="168" width="256" height="38" rx="19" fill="#d9924f"/>
-    <path d="M160 72H256L270 90V130L258 148V226L270 244V288L256 306H160L146 288V244L158 226V148L146 130V90Z" fill="#edf0f3"/>
-    <path d="M158 226H258L270 244V288L256 306H160L146 288V244Z" fill="#a9b3be"/>
+  <path d="M84 328H428L464 364L428 400H84L48 364Z" fill="url(#heat)"/>
+  <!-- hammer: handle, head, its lower half, and the core that drives it -->
+  <g transform="translate(16 0) rotate(-14 206 322)">
+    <path d="M250 158H452L472 178V186L452 206H250Z" fill="#8b9bc9"/>
+    <path d="M150 50H244L278 84V288L244 322H150L116 288V84Z" fill="#f6f8ff"/>
+    <path d="M116 206H278V288L244 322H150L116 288Z" fill="#b3bfe2"/>
+    <path d="M197 124L247 153V211L197 240L147 211V153Z" fill="#0b1126"/>
+    <path d="M197 148L226 165V199L197 216L168 199V165Z" fill="#1fd6ff"/>
+    <path d="M300 182H420" stroke="#1fd6ff" stroke-width="16" stroke-linecap="round"/>
   </g>
-  <!-- sparks -->
-  <g stroke="#ffc24d" stroke-width="18" stroke-linecap="round">
-    <path d="M118 280L88 252"/>
-    <path d="M304 262L334 226"/>
-    <path d="M328 284L374 266"/>
+  <!-- sparks that leave like lines of a circuit -->
+  <g fill="none" stroke="#ffc038" stroke-width="18" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M88 296L58 266V222"/>
+    <path d="M346 292L382 256H436"/>
   </g>
 </svg>
