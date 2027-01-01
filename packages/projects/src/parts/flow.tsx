@@ -196,7 +196,7 @@ export function useCosts() {
   const t = useTexts();
   const { language } = useProjects();
   return useCallback(
-    (records: readonly RunRecord[]) => {
+    (records: readonly { tokens?: number | null; cost?: number | null }[]) => {
       const sum = (key: "tokens" | "cost") => records.reduce((all, record) => all + (record[key] ?? 0), 0);
       const [tokens, cost] = [sum("tokens"), sum("cost")];
       const number = (value: number, digits: number) =>

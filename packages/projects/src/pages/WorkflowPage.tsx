@@ -23,6 +23,7 @@ import { MARKS, STEP_MARKS } from "../kinds.tsx";
 import { useNews } from "../news.ts";
 import { AgentForm } from "../parts/AgentForm.tsx";
 import { chartLines, chartSteps, problemText, RunStateBadge, useLocalRuns, useRunnerControl } from "../parts/flow.tsx";
+import { DraftView } from "../parts/DraftView.tsx";
 import { isAtField, NameFields } from "../parts/NameFields.tsx";
 import { Question } from "../parts/Question.tsx";
 import { RunView, roundOf } from "../parts/RunView.tsx";
@@ -143,6 +144,7 @@ function Editor({ page, onChanged }: { page: Page; onChanged: () => void }) {
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [trying, setTrying] = useState(false);
+  const [drafting, setDrafting] = useState(false);
   const { failure, run } = useAction();
   const changed = isChanged(draft);
   const schedules = (all.schedules ?? []).filter(({ workflow_id }) => workflow_id === id);
@@ -242,6 +244,36 @@ function Editor({ page, onChanged }: { page: Page; onChanged: () => void }) {
     );
   }
 
+  if (drafting && tool?.draft && work) {
+    return (
+      <div className="p-page">
+        <Head page={page} name={draft.name}>
+          <Badge tone="info">{t("draft.title")}</Badge>
+          <div className="p-row p-board-actions p-flow-actions">
+            <Button small onClick={() => setDrafting(false)}>
+              {t("draft.back")}
+            </Button>
+          </div>
+        </Head>
+        <DraftView
+          id={id}
+          label={draft.name}
+          definition={definition}
+          all={all}
+          project={project.name}
+          draft={tool.draft}
+          ModelField={tool.ModelField}
+          onTake={(definition) => {
+            update(definition);
+            setDrafting(false);
+            // The new agents have names only then.
+            onChanged();
+          }}
+        />
+      </div>
+    );
+  }
+
   return (
     <div
       className="p-page"
@@ -272,6 +304,11 @@ function Editor({ page, onChanged }: { page: Page; onChanged: () => void }) {
           {hasSchedules && (
             <Button small onClick={() => show("schedules")}>
               {schedules.length > 0 ? `${t("schedules.title")} (${schedules.length})` : t("schedules.title")}
+            </Button>
+          )}
+          {work && tool?.draft && (
+            <Button small onClick={() => setDrafting(true)}>
+              {t("draft.start")}
             </Button>
           )}
           {tool?.tryOut && (

@@ -3783,8 +3783,8 @@ checksum = "9b4f627cb1b25917193a259e49bdad08f671f8d9708acfd5fe0a8c1455d87220"
 
 [[package]]
 name = "persuader-adk"
-version = "0.3.0"
-source = "git+https://github.com/UXMichael/persuader-server?rev=1bd9b37b47e6ec80ac9b69cc04153b57f4f6bdbf#1bd9b37b47e6ec80ac9b69cc04153b57f4f6bdbf"
+version = "0.4.0"
+source = "git+https://github.com/UXMichael/persuader-server?rev=24e3b167fd48c257360da21a12f6bfca49ee0f8f#24e3b167fd48c257360da21a12f6bfca49ee0f8f"
 dependencies = [
  "adk-agent",
  "adk-core",
@@ -3798,10 +3798,10 @@ dependencies = [
  "futures",
  "htmd",
  "ignore",
- "persuader-boards 0.1.0 (git+https://github.com/UXMichael/persuader-server?rev=1bd9b37b47e6ec80ac9b69cc04153b57f4f6bdbf)",
- "persuader-config 0.1.0 (git+https://github.com/UXMichael/persuader-server?rev=1bd9b37b47e6ec80ac9b69cc04153b57f4f6bdbf)",
- "persuader-extensions 0.4.0 (git+https://github.com/UXMichael/persuader-server?rev=1bd9b37b47e6ec80ac9b69cc04153b57f4f6bdbf)",
- "persuader-models 0.3.0 (git+https://github.com/UXMichael/persuader-server?rev=1bd9b37b47e6ec80ac9b69cc04153b57f4f6bdbf)",
+ "persuader-boards 0.1.0 (git+https://github.com/UXMichael/persuader-server?rev=24e3b167fd48c257360da21a12f6bfca49ee0f8f)",
+ "persuader-config 0.1.0 (git+https://github.com/UXMichael/persuader-server?rev=24e3b167fd48c257360da21a12f6bfca49ee0f8f)",
+ "persuader-extensions 0.4.0 (git+https://github.com/UXMichael/persuader-server?rev=24e3b167fd48c257360da21a12f6bfca49ee0f8f)",
+ "persuader-models 0.3.0 (git+https://github.com/UXMichael/persuader-server?rev=24e3b167fd48c257360da21a12f6bfca49ee0f8f)",
  "persuader-workflows",
  "regex",
  "reqwest",
@@ -3817,7 +3817,7 @@ dependencies = [
 [[package]]
 name = "persuader-agent"
 version = "0.3.0"
-source = "git+https://github.com/UXMichael/persuader-server?rev=1bd9b37b47e6ec80ac9b69cc04153b57f4f6bdbf#1bd9b37b47e6ec80ac9b69cc04153b57f4f6bdbf"
+source = "git+https://github.com/UXMichael/persuader-server?rev=24e3b167fd48c257360da21a12f6bfca49ee0f8f#24e3b167fd48c257360da21a12f6bfca49ee0f8f"
 dependencies = [
  "persuader-adk",
  "persuader-workflows",
@@ -3840,10 +3840,10 @@ dependencies = [
 [[package]]
 name = "persuader-boards"
 version = "0.1.0"
-source = "git+https://github.com/UXMichael/persuader-server?rev=1bd9b37b47e6ec80ac9b69cc04153b57f4f6bdbf#1bd9b37b47e6ec80ac9b69cc04153b57f4f6bdbf"
+source = "git+https://github.com/UXMichael/persuader-server?rev=24e3b167fd48c257360da21a12f6bfca49ee0f8f#24e3b167fd48c257360da21a12f6bfca49ee0f8f"
 dependencies = [
  "anyhow",
- "persuader-config 0.1.0 (git+https://github.com/UXMichael/persuader-server?rev=1bd9b37b47e6ec80ac9b69cc04153b57f4f6bdbf)",
+ "persuader-config 0.1.0 (git+https://github.com/UXMichael/persuader-server?rev=24e3b167fd48c257360da21a12f6bfca49ee0f8f)",
  "serde",
  "serde_json",
  "sha2 0.11.3",
@@ -3852,7 +3852,7 @@ dependencies = [
 [[package]]
 name = "persuader-client"
 version = "0.5.1"
-source = "git+https://github.com/UXMichael/persuader-server?rev=1bd9b37b47e6ec80ac9b69cc04153b57f4f6bdbf#1bd9b37b47e6ec80ac9b69cc04153b57f4f6bdbf"
+source = "git+https://github.com/UXMichael/persuader-server?rev=24e3b167fd48c257360da21a12f6bfca49ee0f8f#24e3b167fd48c257360da21a12f6bfca49ee0f8f"
 dependencies = [
  "anyhow",
  "base64 0.23.1",
@@ -3885,7 +3885,7 @@ dependencies = [
 [[package]]
 name = "persuader-config"
 version = "0.1.0"
-source = "git+https://github.com/UXMichael/persuader-server?rev=1bd9b37b47e6ec80ac9b69cc04153b57f4f6bdbf#1bd9b37b47e6ec80ac9b69cc04153b57f4f6bdbf"
+source = "git+https://github.com/UXMichael/persuader-server?rev=24e3b167fd48c257360da21a12f6bfca49ee0f8f#24e3b167fd48c257360da21a12f6bfca49ee0f8f"
 dependencies = [
  "anyhow",
  "serde_json",
@@ -3895,7 +3895,7 @@ dependencies = [
 
 [[package]]
 name = "persuader-desktop"
-version = "0.45.0"
+version = "0.46.0"
 dependencies = [
  "anyhow",
  "base64 0.23.1",
@@ -3941,10 +3941,10 @@ dependencies = [
 [[package]]
 name = "persuader-extensions"
 version = "0.4.0"
-source = "git+https://github.com/UXMichael/persuader-server?rev=1bd9b37b47e6ec80ac9b69cc04153b57f4f6bdbf#1bd9b37b47e6ec80ac9b69cc04153b57f4f6bdbf"
+source = "git+https://github.com/UXMichael/persuader-server?rev=24e3b167fd48c257360da21a12f6bfca49ee0f8f#24e3b167fd48c257360da21a12f6bfca49ee0f8f"
 dependencies = [
  "anyhow",
- "persuader-config 0.1.0 (git+https://github.com/UXMichael/persuader-server?rev=1bd9b37b47e6ec80ac9b69cc04153b57f4f6bdbf)",
+ "persuader-config 0.1.0 (git+https://github.com/UXMichael/persuader-server?rev=24e3b167fd48c257360da21a12f6bfca49ee0f8f)",
  "serde",
  "serde_json",
  "sha2 0.11.3",
@@ -3967,14 +3967,14 @@ dependencies = [
 [[package]]
 name = "persuader-models"
 version = "0.3.0"
-source = "git+https://github.com/UXMichael/persuader-server?rev=1bd9b37b47e6ec80ac9b69cc04153b57f4f6bdbf#1bd9b37b47e6ec80ac9b69cc04153b57f4f6bdbf"
+source = "git+https://github.com/UXMichael/persuader-server?rev=24e3b167fd48c257360da21a12f6bfca49ee0f8f#24e3b167fd48c257360da21a12f6bfca49ee0f8f"
 dependencies = [
  "adk-core",
  "adk-model",
  "anyhow",
  "chrono",
  "futures",
- "persuader-config 0.1.0 (git+https://github.com/UXMichael/persuader-server?rev=1bd9b37b47e6ec80ac9b69cc04153b57f4f6bdbf)",
+ "persuader-config 0.1.0 (git+https://github.com/UXMichael/persuader-server?rev=24e3b167fd48c257360da21a12f6bfca49ee0f8f)",
  "reqwest",
  "serde",
  "serde_json",
@@ -3984,7 +3984,7 @@ dependencies = [
 [[package]]
 name = "persuader-package"
 version = "0.1.1"
-source = "git+https://github.com/UXMichael/persuader-server?rev=1bd9b37b47e6ec80ac9b69cc04153b57f4f6bdbf#1bd9b37b47e6ec80ac9b69cc04153b57f4f6bdbf"
+source = "git+https://github.com/UXMichael/persuader-server?rev=24e3b167fd48c257360da21a12f6bfca49ee0f8f#24e3b167fd48c257360da21a12f6bfca49ee0f8f"
 dependencies = [
  "anyhow",
  "base64 0.23.1",
@@ -3993,8 +3993,8 @@ dependencies = [
 
 [[package]]
 name = "persuader-runs"
-version = "0.5.0"
-source = "git+https://github.com/UXMichael/persuader-server?rev=1bd9b37b47e6ec80ac9b69cc04153b57f4f6bdbf#1bd9b37b47e6ec80ac9b69cc04153b57f4f6bdbf"
+version = "0.6.0"
+source = "git+https://github.com/UXMichael/persuader-server?rev=24e3b167fd48c257360da21a12f6bfca49ee0f8f#24e3b167fd48c257360da21a12f6bfca49ee0f8f"
 dependencies = [
  "adk-graph",
  "anyhow",
@@ -4002,6 +4002,7 @@ dependencies = [
  "base64 0.23.1",
  "chrono",
  "image",
+ "persuader-adk",
  "persuader-agent",
  "persuader-client",
  "persuader-workflows",
@@ -4017,7 +4018,7 @@ dependencies = [
 [[package]]
 name = "persuader-workflows"
 version = "0.3.0"
-source = "git+https://github.com/UXMichael/persuader-server?rev=1bd9b37b47e6ec80ac9b69cc04153b57f4f6bdbf#1bd9b37b47e6ec80ac9b69cc04153b57f4f6bdbf"
+source = "git+https://github.com/UXMichael/persuader-server?rev=24e3b167fd48c257360da21a12f6bfca49ee0f8f#24e3b167fd48c257360da21a12f6bfca49ee0f8f"
 dependencies = [
  "serde",
  "serde_json",

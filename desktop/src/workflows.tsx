@@ -18,6 +18,7 @@ import {
   cancelRun,
   chooseFolder,
   decideRun,
+  draftWorkflow,
   fillRun,
   listWorktrees,
   notify,
@@ -25,6 +26,7 @@ import {
   prepareRun,
   resumeRun,
   startRun,
+  stopDraft,
   tryWorkflow,
   watchRuns,
   writeRun,
@@ -181,6 +183,10 @@ export const WORKFLOW_TOOL: WorkflowTool = {
   decide: decideRun,
   Activity,
   tryOut: tryWorkflow,
+  draft: (all, workflow, wish, model, about, signal) => {
+    signal.addEventListener("abort", () => void stopDraft(), { once: true });
+    return draftWorkflow(all, workflow, wish, model, about);
+  },
 };
 
 /** The runs on this computer that are not over, of all servers, the newest first. */

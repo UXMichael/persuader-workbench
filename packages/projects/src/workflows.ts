@@ -322,6 +322,21 @@ export interface Trial {
   told: { step: string; round: number; prompt: string }[];
 }
 
+/** An agent that a model proposes. Its id only stands in the drawing until the agent exists. */
+export type ProposedAgent = Omit<WorkflowAgent, "version" | "updated_at">;
+
+/** What a model proposes for a workflow. All its texts are plain text. */
+export interface WorkflowProposal {
+  note: string;
+  /** Those that the project does not have yet. */
+  agents: ProposedAgent[];
+  /** Can be saved, but may have gaps. New steps have no place yet. */
+  definition: Definition;
+  model: string;
+  tokens: number;
+  cost: number | null;
+}
+
 // What is missing
 
 export type ProblemCode =

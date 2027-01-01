@@ -6,7 +6,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { ask, open } from "@tauri-apps/plugin-dialog";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import type { Theme } from "@uxmichael/glut";
-import type { AgentServer, Connect, FormAnswer, FormRequest, LocalRun, ProjectWorkflows, Trial, TrialReply } from "@uxmichael/persuader-projects";
+import type { AgentServer, Connect, FormAnswer, FormRequest, LocalRun, ProjectWorkflows, Trial, TrialReply, WorkflowProposal } from "@uxmichael/persuader-projects";
 import type { Change as ConfigChange, Json, JsonObject } from "./config";
 import { t, type LanguageChoice } from "./i18n";
 
@@ -827,6 +827,15 @@ export const tryWorkflow = (
   input: string,
   given: readonly TrialReply[],
 ) => invoke<Trial>("try_workflow", { all, workflow, input, given });
+/** Lets a model propose a workflow from a wish in words, see `WorkflowTool.draft`. */
+export const draftWorkflow = (
+  all: Pick<ProjectWorkflows, "agents" | "workflows">,
+  workflow: string,
+  wish: string,
+  model: string | null,
+  about: string,
+) => invoke<WorkflowProposal>("draft_workflow", { all, workflow, wish, model, about });
+export const stopDraft = () => invoke<void>("stop_draft");
 /** Returns the id of the run. */
 export const startRun = (start: RunStart) => invoke<string>("start_run", { start });
 export const pauseRun = (run: string) => invoke<void>("pause_run", { run });

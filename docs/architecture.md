@@ -60,6 +60,9 @@ They are drawn and kept on the server, and the pages for them are in `packages/p
 `persuader-runs`; `workflows.rs` only says what they need of the app (`Surroundings`).
 A trial run (`try_workflow`) goes through a drawing with the answers of the user instead of agents. It starts nothing and
 keeps nothing, and it works with drawings that are not saved.
+The assistant (`draft_workflow`) lets a model of the user propose a drawing from a wish in words. The workflows it reads come
+from others, so the model gets no tools, and its proposal never has MCP servers. `DraftView.tsx` shows the proposal with the
+new agents and what they may do; only when the user takes it over are the agents created, and the drawing waits to be saved.
 
 `computer.rs` is the runner in the background: it asks each server on which the user is signed in for runs that they
 have started for this computer. So the app goes on when its window closes (`background.rs`).

@@ -12,6 +12,7 @@ import type {
   Trial,
   TrialReply,
   WorkflowAgent,
+  WorkflowProposal,
   Schedule,
 } from "./workflows.ts";
 
@@ -320,6 +321,34 @@ export function fakeTrial(input: string, given: readonly TrialReply[]): Trial {
   };
 }
 
+/** What a model proposes after the trial of the stories: a check of the texts by a new agent, and no handbook. */
+export const PROPOSAL: WorkflowProposal = {
+  note: "The translator checks the texts before the review. Please look at its role.",
+  agents: [
+    {
+      id: "new1",
+      name: "Translator",
+      description: "Checks texts in all languages",
+      definition: { role: "You check that all texts exist in German and English.", mode: "ask", project: "read" },
+    },
+  ],
+  definition: {
+    ...DEFINITION,
+    steps: [
+      ...DEFINITION.steps.filter(({ id }) => id !== "docs"),
+      { id: "texts", kind: "agent", name: "Texts", x: 0, y: 0, agent: "new1", task: "Check the texts of {{Code}}.", retry: false },
+    ],
+    lines: [
+      ...DEFINITION.lines.filter(({ id }) => id !== "l3" && id !== "l5"),
+      { id: "l9", from: "code", to: "texts" },
+      { id: "l10", from: "texts", to: "review" },
+    ],
+  },
+  model: "local/qwen3-coder",
+  tokens: 3120,
+  cost: null,
+};
+
 /** What the workbench adds, with runs that do not change. */
 export const fakeTool = (runs: LocalRun[] = [], calls: unknown[][] = []): WorkflowTool => {
   const note =
@@ -358,6 +387,10 @@ export const fakeTool = (runs: LocalRun[] = [], calls: unknown[][] = []): Workfl
     tryOut: async (all, workflow, input, given) => {
       calls.push(["tryOut", workflow, input, given, all]);
       return fakeTrial(input, given);
+    },
+    draft: async (all, workflow, wish, model, about) => {
+      calls.push(["draft", workflow, wish, model, about, all]);
+      return PROPOSAL;
     },
   };
 };

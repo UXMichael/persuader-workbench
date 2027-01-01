@@ -3,7 +3,7 @@ import { createContext, useContext, useMemo, type ComponentType, type ReactNode 
 import type { Api, Me, OpenBoard, Project } from "./api.ts";
 import type { Live } from "./live.ts";
 import { LanguageContext, useTexts, type Language } from "./texts.ts";
-import type { OpenRun, OpenWorkflow, ProjectWorkflows, Trial, TrialReply } from "./workflows.ts";
+import type { OpenRun, OpenWorkflow, ProjectWorkflows, Trial, TrialReply, WorkflowProposal } from "./workflows.ts";
 
 /** A run on the computer of the user. */
 export interface LocalRun extends OpenRun {
@@ -53,6 +53,18 @@ export interface WorkflowTool extends RunControl {
     input: string,
     given: readonly TrialReply[],
   ) => Promise<Trial>;
+  /**
+   * Lets a model propose the workflow from a wish in words, without saving anything. `all` has the drawing to begin with,
+   * `model` is null for the usual one, `about` the name under which its use is listed. Without it the pages offer none.
+   */
+  draft?: (
+    all: Pick<ProjectWorkflows, "agents" | "workflows">,
+    workflow: string,
+    wish: string,
+    model: string | null,
+    about: string,
+    signal: AbortSignal,
+  ) => Promise<WorkflowProposal>;
 }
 
 /** What the application gives the pages. */
