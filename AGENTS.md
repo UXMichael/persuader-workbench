@@ -18,6 +18,9 @@ starts. Its repository is the submodule `core/`, for its crates and the config s
 - Target platforms: Windows, macOS on Apple Silicon (no Intel) and Linux. Keep paths and shell handling
   cross-platform. The author develops on Windows with RustRover.
 
+[docs/architecture.md](docs/architecture.md) shows how the parts work together: read it first, and keep it true when you change
+what it describes.
+
 ## Layout
 
 ```
@@ -58,6 +61,7 @@ packages/projects/    `@uxmichael/persuader-projects`: the pages of a persuader-
                       projects, teams and boards (PM²), and workflows of agents (`workflows.ts` has the format and its checks). persuader-server uses the same package through its
                       submodule, so its interface must not depend on this app
                       mcp.rs (`--mcp <server>`: the same boards on stdin and stdout for Claude Desktop, without a window)
+docs/architecture.md  how the client works: window and Rust side, chats, workflows, what is kept where
 docs/claude-desktop.md
                       how users connect Claude Desktop; `desktop/src/ClaudeDesktop.tsx` has the short form
 docs/gui-implementation-plan.md
