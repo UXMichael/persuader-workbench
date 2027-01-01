@@ -287,6 +287,33 @@ body {
   background: var(--surface);
 }
 
+/* A form can have many parts: they scroll between the question and the buttons, and some of the chat stays in view. */
+.g-form.approval {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-height: 0;
+  max-height: 65%;
+}
+
+.g-form.approval > * {
+  flex: none;
+}
+
+.g-form.approval > .g-form__parts {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow: auto;
+  /* Room for the focus ring, which the scroll area would cut off. */
+  align-self: center;
+  box-sizing: border-box;
+  width: calc(100% + 8px);
+  max-width: 768px;
+  margin-inline: -4px;
+  padding: 4px;
+}
+
 .approval > * {
   margin-bottom: 0;
 }

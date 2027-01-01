@@ -2,11 +2,13 @@
 // The Rust side goes through the workflows (src-tauri/src/workflows.rs); here are its news and the questions to the user.
 import { Badge, Button, Checkbox, CodeBlock, Disclosure, Field, Message, Notice, Select, Textarea } from "@uxmichael/glut";
 import {
+  FormQuestion,
   isRunOver,
   RunList,
   useKept,
   useTask,
   type AgentServer,
+  type FormAnswer,
   type OpenWorkflow,
   type WorkflowTool,
 } from "@uxmichael/persuader-projects";
@@ -16,6 +18,7 @@ import {
   cancelRun,
   chooseFolder,
   decideRun,
+  fillRun,
   listWorktrees,
   notify,
   pauseRun,
@@ -25,12 +28,14 @@ import {
   tryWorkflow,
   watchRuns,
   writeRun,
+  type AgentQuestion,
   type Permission,
   type PreparedRun,
   type RunActivity,
   type RunNews,
   type WorkflowRun,
 } from "./api";
+import { isForm } from "./chat";
 import { Question } from "./ChatView";
 import { t as text, useTexts } from "./i18n";
 import { LibraryModelInput, listingOf, NO_LIBRARY, type LibraryState } from "./library";
@@ -223,13 +228,23 @@ function Activity({ run, step, round }: { run: string; step: string; round: numb
   const t = useTexts();
   const activity = useKnown().activities.get(keyOf(run, step, round));
   const [error, setError] = useState<string | null>(null);
-  const permission = activity?.permissions[0];
+  const question = activity?.permissions[0];
   const decide = async ({ id }: Permission, option: Permission["options"][number] | null) => {
     setError(null);
     try {
       await answerRun(run, step, round, id, option?.optionId ?? null);
     } catch (reason) {
       setError(String(reason));
+    }
+  };
+  const fill = async ({ id }: AgentQuestion, values: FormAnswer) => {
+    setError(null);
+    try {
+      await fillRun(run, step, round, id, values);
+      return true;
+    } catch (reason) {
+      setError(String(reason));
+      return false;
     }
   };
   if (!activity) return null;
@@ -249,14 +264,24 @@ function Activity({ run, step, round }: { run: string; step: string; round: numb
       )}
       {activity.text && <Markdown text={activity.text} />}
       {error !== null && <Notice kind="danger" title={t("workflows:failed")}>{error}</Notice>}
-      {permission && <Question key={permission.id} permission={permission} onDecide={decide} />}
+      {question &&
+        (isForm(question) ? (
+          <FormQuestion
+            key={question.id}
+            request={question}
+            name={`${keyOf(run, step, round)} ${question.id}`}
+            onAnswer={(values) => fill(question, values)}
+          />
+        ) : (
+          <Question key={question.id} permission={question} onDecide={decide} />
+        ))}
       {activity.notes.map((note, index) => (
         <Message key={index} own aria-label={t("workflows:write.yours")}>
           <p className="run-note">{note.text}</p>
           <Badge outline>{t(note.read ? "workflows:write.read" : "workflows:write.unread")}</Badge>
         </Message>
       ))}
-      <Write key={keyOf(run, step, round)} run={run} step={step} round={round} asks={permission !== undefined} />
+      <Write key={keyOf(run, step, round)} run={run} step={step} round={round} asks={question !== undefined} />
     </div>
   );
 }

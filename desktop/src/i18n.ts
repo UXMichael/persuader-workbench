@@ -126,6 +126,17 @@ export function componentLabels(): TranslatedLabels {
       title: (count) => t("components:errorSummary.title", { count }),
       more: (more) => t("components:errorSummary.more", { more }),
     },
+    formCard: {
+      submit: t("components:formCard.submit"),
+      dismiss: t("components:formCard.dismiss"),
+      optional: t("components:formCard.optional"),
+      none: t("components:formCard.none"),
+      choose: t("components:formCard.choose"),
+      missing: t("components:formCard.missing"),
+      missingChoice: t("components:formCard.missingChoice"),
+      notNumber: t("components:formCard.notNumber"),
+      notDay: t("components:formCard.notDay"),
+    },
     kanbanBoard: {
       empty: t("components:kanbanBoard.empty"),
       keys: t("components:kanbanBoard.keys"),

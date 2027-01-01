@@ -179,6 +179,30 @@ export const APPROVAL: RunQuestion = {
   kind: "approval",
   question: { name: "Check", message: "Do the **stories** fit?" },
 };
+export const FORM: RunQuestion = {
+  ...asked,
+  id: "q3",
+  step: "plan",
+  kind: "form",
+  question: {
+    agent: "Planner",
+    form: {
+      title: "What comes first?",
+      parts: [
+        { component: "Text", text: "Two parts are left.\u202e" },
+        { component: "BarChart", label: "Days", bars: [{ label: "Drafts", value: 2 }, { label: "Upload", value: 5 }] },
+        {
+          component: "ChoicePicker",
+          id: "first",
+          label: "First part",
+          options: [{ label: "Drafts", value: "drafts" }, { label: "Upload", value: "upload" }],
+          required: true,
+        },
+        { component: "TextField", id: "days", label: "Days", variant: "number", value: "5" },
+      ],
+    },
+  },
+};
 /** A server with a runner for the project. */
 export const RUNNER_ROUTES = {
   "GET /api/v1/projects/x1/workflows": () => ({

@@ -6,7 +6,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { ask, open } from "@tauri-apps/plugin-dialog";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import type { Theme } from "@uxmichael/glut";
-import type { AgentServer, Connect, LocalRun, ProjectWorkflows, Trial, TrialReply } from "@uxmichael/persuader-projects";
+import type { AgentServer, Connect, FormAnswer, FormRequest, LocalRun, ProjectWorkflows, Trial, TrialReply } from "@uxmichael/persuader-projects";
 import type { Change as ConfigChange, Json, JsonObject } from "./config";
 import { t, type LanguageChoice } from "./i18n";
 
@@ -354,9 +354,17 @@ export interface Permission {
   options: { optionId: string; name: string; kind: string }[];
 }
 
+/** What an agent asks in a form, for information only; it never allows anything. */
+export interface FormOfAgent extends FormRequest {
+  id: number;
+}
+/** What waits for the user. */
+export type AgentQuestion = Permission | FormOfAgent;
+
 export type AgentEvent =
   | { type: "update"; update: SessionUpdate }
   | ({ type: "permission" } & Permission)
+  | ({ type: "form" } & FormOfAgent)
   | { type: "turnEnded"; stopReason: string | null; error: string | null }
   | ({ type: "exited" } & AgentError);
 
@@ -531,6 +539,8 @@ export const getTeam = (task: string, name: string | null) =>
 /** Answers a permission request; without an option it is rejected. */
 export const answerPermission = (task: string, id: number, option: string | null) =>
   invoke<void>("answer_permission", { task, id, option });
+/** Answers a form, without values when the user does not want to. */
+export const fillForm = (task: string, id: number, values: FormAnswer) => invoke<void>("fill_form", { task, id, values });
 
 /** A Git worktree made for one task; see src-tauri/src/worktrees.rs. */
 export interface Worktree {
@@ -762,7 +772,8 @@ export interface RunActivity {
   tool: string | null;
   /** The last ones it has called, `tool` among them. */
   tools: string[];
-  permissions: Permission[];
+  /** Its questions, also forms. */
+  permissions: AgentQuestion[];
   /** What the user has written to it, the oldest first. */
   notes: { text: string; read: boolean }[];
 }
@@ -826,6 +837,9 @@ export const decideRun = (run: string, step: string, round: number, approved: bo
 /** Answers a question of an agent; without an option it is rejected. */
 export const answerRun = (run: string, step: string, round: number, id: number, option: string | null) =>
   invoke<void>("answer_run", { run, step, round, id, option });
+/** Answers a form of an agent, without values when the user does not want to. */
+export const fillRun = (run: string, step: string, round: number, id: number, values: FormAnswer) =>
+  invoke<void>("fill_run", { run, step, round, id, values });
 /** Writes to the agent of a step, which reads it after its answer; `now` interrupts it. */
 export const writeRun = (run: string, step: string, round: number, text: string, now: boolean) =>
   invoke<void>("write_run", { run, step, round, text, now });

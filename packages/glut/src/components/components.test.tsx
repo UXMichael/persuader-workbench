@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { afterEach, expect, test, vi } from "vitest";
@@ -19,6 +19,7 @@ import {
   Field,
   FileDrop,
   FlowChart,
+  FormCard,
   Input,
   KanbanBoard,
   SummaryCard,
@@ -755,4 +756,71 @@ test("of cards with a choice one is chosen, by name and with its explanation", a
   await user.click(screen.getByText("Shop"));
   await user.click(screen.getByText("Blog"));
   expect(onChange.mock.calls).toEqual([["b"]]);
+});
+
+const FORM = [
+  { type: "text", text: "Two <b>browsers</b> are left." },
+  { type: "line", id: "name", label: "Name", required: true },
+  { type: "number", id: "days", label: "Days", value: "3" },
+  { type: "day", id: "due", label: "Due", required: true },
+  { type: "check", id: "mail", label: "Send a mail" },
+  { type: "choice", id: "one", label: "One of", options: [{ value: "a", label: "First" }, { value: "b", label: "Second" }] },
+  { type: "choice", id: "some", label: "Some of", multiple: true, options: [{ value: "c", label: "Third" }, { value: "d", label: "Fourth" }] },
+] as const;
+
+test("a form sends its answers once all is right, and leaves out what is empty", async () => {
+  const onSubmit = vi.fn();
+  render(<FormCard label="Question" title="And now?" parts={FORM} onSubmit={onSubmit} delay={0} />);
+  expect(screen.getByText("Two <b>browsers</b> are left.")).toBeTruthy();
+  const name = screen.getByRole("textbox", { name: "Name" });
+  expect(name.getAttribute("aria-invalid")).toBeNull();
+  await user.click(byName("Send answer"));
+  expect(onSubmit).not.toHaveBeenCalled();
+  expect(document.activeElement).toBe(name);
+  expect(screen.getByRole("textbox", { name: "Name", description: "Fill this in." })).toBeTruthy();
+  await user.type(name, "Web shop");
+  expect(name.getAttribute("aria-invalid")).toBeNull();
+  await user.clear(screen.getByLabelText("Days (optional)"));
+  await user.type(screen.getByLabelText("Days (optional)"), "2.5");
+  fireEvent.change(screen.getByLabelText("Due"), { target: { value: "2027-03-31" } });
+  await user.click(screen.getByRole("checkbox", { name: "Fourth" }));
+  await user.click(screen.getByRole("checkbox", { name: "Third" }));
+  await user.click(byName("Send answer"));
+  expect(onSubmit.mock.calls).toEqual([[{ name: "Web shop", days: 2.5, due: "2027-03-31", mail: false, some: ["c", "d"] }]]);
+});
+
+test("a choice in a form can be taken back unless it is needed", async () => {
+  const onSubmit = vi.fn();
+  const options = [{ value: "a", label: "First" }, { value: "b", label: "Second" }];
+  const form = (required: boolean) => (
+    <FormCard key={String(required)} label="Question" title="And now?" parts={[{ type: "choice", id: "one", label: "One of", options, required }]} onSubmit={onSubmit} delay={0} />
+  );
+  const { rerender } = render(form(false));
+  await user.click(screen.getByRole("radio", { name: "Second" }));
+  await user.click(screen.getByRole("radio", { name: "No answer" }));
+  await user.click(byName("Send answer"));
+  expect(onSubmit.mock.calls).toEqual([[{}]]);
+  rerender(form(true));
+  expect(screen.queryByRole("radio", { name: "No answer" })).toBeNull();
+  await user.click(byName("Send answer"));
+  expect(screen.getByRole("group", { name: "One of", description: "Choose something." })).toBeTruthy();
+  await user.click(screen.getByRole("radio", { name: "Second" }));
+  await user.click(byName("Send answer"));
+  expect(onSubmit).toHaveBeenLastCalledWith({ one: ["b"] });
+});
+
+test("a long choice in a form is a list, and a draft goes on", async () => {
+  const onDraft = vi.fn();
+  const onDismiss = vi.fn();
+  const options = Array.from({ length: 8 }, (_, index) => ({ value: `v${index}`, label: `Option ${index}` }));
+  const parts = [{ type: "choice", id: "one", label: "One of", options, required: true }, { type: "line", id: "name", label: "Name" }] as const;
+  render(<FormCard label="Question" title="And now?" parts={parts} draft={{ name: "Shop" }} onDraft={onDraft} onSubmit={() => {}} onDismiss={onDismiss} />);
+  expect(screen.getByLabelText("Name (optional)")).toHaveProperty("value", "Shop");
+  await user.selectOptions(screen.getByRole("combobox", { name: "One of" }), "Option 3");
+  expect(onDraft).toHaveBeenLastCalledWith({ one: ["v3"], name: "Shop" });
+  // A click meant for the question before must not close this one.
+  expect(byName("Do not answer")).toHaveProperty("disabled", true);
+  await waitFor(() => expect(byName("Do not answer")).toHaveProperty("disabled", false));
+  await user.click(byName("Do not answer"));
+  expect(onDismiss).toHaveBeenCalledTimes(1);
 });

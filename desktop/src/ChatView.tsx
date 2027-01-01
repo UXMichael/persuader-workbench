@@ -26,13 +26,13 @@ import {
 } from "react";
 import { agentTitle, type Agent } from "./agent";
 import { reviewMessage, type ApprovalRules, type Command, type Permission } from "./api";
-import { visible, visibleFile, type Item, type ToolItem } from "./chat";
+import { isForm, visible, visibleFile, type Item, type ToolItem } from "./chat";
 import { isObject, type Json } from "./config";
 import { fromSource, useTexts, wordingOf } from "./i18n";
 import { ModelPicker, type LibraryState } from "./library";
 import { Markdown } from "./markdown";
 import { ReviewContext, ReviewedDiff, ReviewSummary, useReview } from "./review";
-import { useProposal } from "@uxmichael/persuader-projects";
+import { FormQuestion, useProposal } from "@uxmichael/persuader-projects";
 import { AnswerUsage, SessionUsage } from "./usage";
 import { SidePanel, type ShowChat } from "./SidePanel";
 
@@ -260,8 +260,11 @@ export function ChatView(props: {
   // Other tasks have a list, too.
   const list = `commands-${agent.task}`;
   const optionId = (name: string) => `${list}-${name}`;
-  const { status, items, busy, permissions, decide, send, cancel, commands } = agent;
+  const { status, items, busy, permissions, decide, fill, send, cancel, commands } = agent;
   const { changeMode, changeModel, changeProfile } = agent;
+  const [question] = permissions;
+  const form = question && isForm(question) ? question : undefined;
+  const permission = question && !isForm(question) ? question : undefined;
   const [text, setText] = useState("");
   // The marked command; -1 when Escape closed the list.
   const [marked, setMarked] = useState(0);
@@ -414,10 +417,18 @@ export function ChatView(props: {
             <Thinking symbol={<ForgeSymbol />} />
           ))}
       </div>
-      {permissions[0] && (
+      {form ? (
+        <FormQuestion
+          key={form.id}
+          className="approval"
+          request={form}
+          name={`${agent.task} ${form.id}`}
+          onAnswer={(values) => fill(form, values)}
+        />
+      ) : permission && (
         <Question
-          key={permissions[0].id}
-          permission={permissions[0]}
+          key={permission.id}
+          permission={permission}
           onDecide={decide}
           onAddRule={onAddRule}
         />

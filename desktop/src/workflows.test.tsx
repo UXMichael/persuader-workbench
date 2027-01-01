@@ -309,6 +309,25 @@ test("the agent of a step asks the user", async () => {
   expect(api.answerRun).toHaveBeenCalledWith("r1", "code", 2, 4, "allow_once");
 });
 
+test("the agent of a step asks with a form", async () => {
+  vi.mocked(api.fillRun).mockResolvedValue();
+  render(<WORKFLOW_TOOL.Activity run="r1" step="code" round={2} />, { wrapper: Around });
+  const form: api.AgentQuestion = {
+    id: 6,
+    agent: "tester",
+    form: { title: "How?", parts: [{ component: "CheckBox", id: "fast", label: "Only the fast tests" }] },
+  };
+  act(() =>
+    tell({ type: "activity", run: "r1", step: "code", round: 2, activity: { text: "", tool: null, tools: [], permissions: [form], notes: [] } }),
+  );
+  expect(screen.getByRole("heading", { name: "tester: How?" })).toBeTruthy();
+  await user.click(screen.getByRole("checkbox", { name: "Only the fast tests" }));
+  const send = screen.getByRole("button", { name: "Send answer" });
+  await waitFor(() => expect(send).toHaveProperty("disabled", false));
+  await user.click(send);
+  expect(api.fillRun).toHaveBeenCalledWith("r1", "code", 2, 6, { fast: true });
+});
+
 test("the user writes to the agent of a step", async () => {
   vi.mocked(api.writeRun).mockResolvedValue();
   const page = render(<WORKFLOW_TOOL.Activity run="r1" step="code" round={2} />, { wrapper: Around });

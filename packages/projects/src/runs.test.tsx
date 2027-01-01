@@ -8,7 +8,7 @@ import { RunsPage } from "./pages/RunsPage.tsx";
 import { RunList } from "./parts/RunList.tsx";
 import * as stories from "./Runs.stories.tsx";
 import { Demo, type Routes } from "./testing.tsx";
-import { CHECKOUT_ROUTES, fakeTool, PERMISSION, RUN, RUNNER_ROUTES, SERVER_RUN, WORKFLOW_ROUTES, WORKFLOWS } from "./testing.workflows.tsx";
+import { CHECKOUT_ROUTES, fakeTool, FORM, PERMISSION, RUN, RUNNER_ROUTES, SERVER_RUN, WORKFLOW_ROUTES, WORKFLOWS } from "./testing.workflows.tsx";
 
 const user = userEvent.setup();
 afterEach(() => {
@@ -101,7 +101,7 @@ function openWithRunner(options: { routes?: Routes; browser?: boolean; path?: st
       return { body: { id: "s9" } };
     },
   });
-  const posts = ["workflows/w1/runs", "workflows/w3/runs", "questions/q1/answer", "questions/q2/answer", "runs/s1/pause", "runs/s4/resume"];
+  const posts = ["workflows/w1/runs", "workflows/w3/runs", "questions/q1/answer", "questions/q2/answer", "questions/q3/answer", "runs/s1/pause", "runs/s4/resume"];
   render(
     <Demo
       path={options.path ?? "/"}
@@ -193,6 +193,32 @@ test("questions of runners show all that an agent wants and are answered here", 
   await user.type(questions.getByLabelText("Note"), "Too large");
   await user.click(questions.getByRole("button", { name: "Send back" }));
   await waitFor(() => expect(posted[1]).toEqual(["questions/q2/answer", { approved: false, note: "Too large" }]));
+});
+
+test("the form of an agent is filled in, and a run with one asks the user", async () => {
+  const posted = openWithRunner({ routes: { "GET /api/v1/questions": () => ({ body: [FORM] }) } });
+  const questions = await list("Waits for you");
+  expect(questions.getByRole("heading", { name: "Planner: What comes first?" })).toBeTruthy();
+  expect(questions.getByText("Two parts are left.\\u202e")).toBeTruthy();
+  expect(await screen.findByText("Asks you")).toBeTruthy();
+  await press(questions.getByRole("button", { name: "Send answer" }));
+  expect(questions.getByText("Choose something.")).toBeTruthy();
+  await user.click(questions.getByRole("radio", { name: "Upload" }));
+  await press(questions.getByRole("button", { name: "Send answer" }));
+  await waitFor(() => expect(posted).toEqual([["questions/q3/answer", { values: { first: ["upload"], days: 5 } }]]));
+});
+
+test("what somebody has filled in stays when the answer does not arrive", async () => {
+  openWithRunner({
+    routes: {
+      "GET /api/v1/questions": () => ({ body: [FORM] }),
+      "POST /api/v1/questions/q3/answer": () => ({ status: 500, body: { error: "internal", message: "Broken" } }),
+    },
+  });
+  await user.click(await screen.findByRole("radio", { name: "Upload" }));
+  await press(screen.getByRole("button", { name: "Send answer" }));
+  expect(await screen.findByRole("button", { name: "Send answer" })).toBeTruthy();
+  await waitFor(() => expect(screen.getByRole("radio", { name: "Upload" })).toHaveProperty("checked", true));
 });
 
 test("a question that is not about the project is shown as it is", async () => {

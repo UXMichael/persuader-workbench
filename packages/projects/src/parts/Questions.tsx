@@ -7,6 +7,7 @@ import { MARKS } from "../kinds.tsx";
 import { useDates, useTexts } from "../texts.ts";
 import { visible, visibleFile } from "../visible.ts";
 import type { PermissionRequest, RunAnswer, RunQuestion } from "../workflows.ts";
+import { FormQuestion } from "./FormQuestion.tsx";
 import { Markdown } from "./Markdown.tsx";
 import { useProposal } from "./proposal.tsx";
 
@@ -115,21 +116,24 @@ export function RunQuestionForm({ question, onAnswered }: QuestionProps) {
       />
     );
   }
+  const send = async (sent: RunAnswer) => {
+    setSending(true);
+    const isDone = await run(() => answer(sent));
+    if (!isDone) {
+      setSending(false);
+      onAnswered();
+    }
+    return isDone;
+  };
   return (
     <div className="p-stack">
       {failure && <Notice kind="danger" title={word(failure)} />}
-      {!sending && (
-        <PermissionQuestion
-          question={question.question}
-          onAnswer={async (option) => {
-            setSending(true);
-            if (!(await run(() => answer({ option })))) {
-              setSending(false);
-              onAnswered();
-            }
-          }}
-        />
-      )}
+      {!sending &&
+        (question.kind === "form" ? (
+          <FormQuestion request={question.question} name={question.id} onAnswer={(values) => send({ values })} />
+        ) : (
+          <PermissionQuestion question={question.question} onAnswer={(option) => void send({ option })} />
+        ))}
     </div>
   );
 }

@@ -183,6 +183,9 @@ missing is in [the plan](../docs/gui-implementation-plan.md).
 
 - Asks before the agent calls an external tool. "Always allow" lasts until the agent stops; without a
   decision the tool does not run. `yes-always` and `brave` in the config switch most questions off, the page “Tools and approvals” sets it for each tool.
+- An agent can ask with a form of fields, choices, key figures and a bar chart, in the chat and in workflows. You may leave it
+  unanswered. Your answer allows nothing, and forms that ask for passwords or keys are refused. The rule `ask_user: never`
+  takes the tool away.
 
 - Speaks English and German. The box in the top bar and "This app" in the settings change it at once; without a choice
   the app follows the system. Names of options, answers of the model and messages of persuader itself

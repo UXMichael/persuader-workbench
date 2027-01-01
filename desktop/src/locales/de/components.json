@@ -43,5 +43,16 @@
   "typeahead": {
     "noMatch": "Kein Treffer",
     "more": "{{more}} weitere, zum Eingrenzen tippen"
+  },
+  "formCard": {
+    "submit": "Antwort senden",
+    "dismiss": "Nicht beantworten",
+    "optional": "optional",
+    "none": "Keine Angabe",
+    "choose": "Auswählen …",
+    "missing": "Hier fehlt eine Angabe.",
+    "missingChoice": "Hier fehlt eine Auswahl.",
+    "notNumber": "Hier gehört eine Zahl hin.",
+    "notDay": "Hier gehört ein vollständiges Datum hin."
   }
 }

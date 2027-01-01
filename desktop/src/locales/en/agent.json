@@ -21,7 +21,9 @@
     "rejected": "Reject",
     "undone": "Undone: {{files}}",
     "undoneCommit_one": "Undone (commit {{commits}}): {{files}}",
-    "undoneCommit_other": "Undone (commits {{commits}}): {{files}}"
+    "undoneCommit_other": "Undone (commits {{commits}}): {{files}}",
+    "filled": "Answered: {{title}}",
+    "notFilled": "Not answered: {{title}}"
   },
   "title": {
     "edit": "Edit {{what}}",

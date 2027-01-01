@@ -149,6 +149,19 @@ pub fn answer_run(
     runs.get(run)?.answer(&step, round, id, option.as_deref())
 }
 
+/// Passes on what the user has filled into a form of an agent that works at a step; `None` when they do not want to answer.
+#[tauri::command]
+pub fn fill_run(
+    runs: State<'_, Runs>,
+    run: Uuid,
+    step: String,
+    round: u32,
+    id: u64,
+    values: Option<serde_json::Value>,
+) -> Result<(), String> {
+    runs.get(run)?.fill(&step, round, id, values.as_ref())
+}
+
 /// Writes to the agent that works at a step; `now` interrupts it.
 #[tauri::command]
 pub fn write_run(

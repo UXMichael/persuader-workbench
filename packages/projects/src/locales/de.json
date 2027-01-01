@@ -1063,7 +1063,10 @@
     "byAgent": "{{agent}}: {{question}}",
     "allow": "Erlauben",
     "reject": "Ablehnen",
-    "underWay": "Die Frage kommt gleich, oder deine Antwort ist noch unterwegs."
+    "underWay": "Die Frage kommt gleich, oder deine Antwort ist noch unterwegs.",
+    "form": "Frage",
+    "formNote": "Der Agent liest die Antwort. Passwörter und Schlüssel gehören nicht hierher.",
+    "unknownPart": "Diese Version kennt nicht alle Teile der Frage. Eine neuere zeigt sie ganz."
   },
   "proposal": {
     "board": "Board „{{name}}“ anlegen",
@@ -1074,5 +1077,16 @@
     "list": "Was angelegt wird",
     "noDue": "Ohne Termin",
     "forAgent": "Für {{name}}"
+  },
+  "form": {
+    "submit": "Antwort senden",
+    "dismiss": "Nicht beantworten",
+    "optional": "optional",
+    "none": "Keine Angabe",
+    "choose": "Auswählen …",
+    "missing": "Hier fehlt eine Angabe.",
+    "missingChoice": "Hier fehlt eine Auswahl.",
+    "notNumber": "Hier gehört eine Zahl hin.",
+    "notDay": "Hier gehört ein vollständiges Datum hin."
   }
 }

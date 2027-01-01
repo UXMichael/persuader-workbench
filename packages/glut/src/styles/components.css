@@ -728,6 +728,21 @@
 .g-approval__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .g-approval__more { margin-left: auto; }
 
+/* ---------------------------------------------------------------- Formular als Frage
+   Kopf und Knöpfe sind die einer Freigabe. */
+.g-form { display: grid; gap: var(--space-4); min-width: 0; }
+.g-form__parts { display: grid; gap: var(--space-4); min-width: 0; }
+.g-form__note { margin: 0; max-width: 72ch; font: 400 14px/21px var(--font-text); color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; }
+.g-form__text { min-width: 0; overflow-wrap: anywhere; }
+.g-form__optional { font-weight: 450; color: var(--ink-muted); }
+.g-form__short { max-width: 240px; }
+.g-form__choice { display: grid; min-width: 0; margin: 0; padding: 0; border: 0; }
+.g-form__choice legend { margin-bottom: var(--space-1); padding: 0; font: 600 14px/20px var(--font-text); color: var(--ink); }
+.g-form__chart { display: grid; gap: var(--space-4); min-width: 0; max-width: 560px; margin: 0; }
+.g-form__chart figcaption { font: 600 14px/20px var(--font-text); color: var(--ink); overflow-wrap: anywhere; }
+.g-form__chart .g-bars__ticks > span > span { overflow: hidden; padding: 0 2px; text-overflow: ellipsis; }
+.g-form .g-stat__value, .g-form .g-stat__sub, .g-form .g-stat__label { overflow-wrap: anywhere; }
+
 /* ---------------------------------------------------------------- Regeln */
 .g-rules { width: 100%; margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
 .g-rule { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-1) var(--space-4);

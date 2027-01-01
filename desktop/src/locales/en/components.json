@@ -43,5 +43,16 @@
   "typeahead": {
     "noMatch": "No match",
     "more": "{{more}} more, type to narrow the list"
+  },
+  "formCard": {
+    "submit": "Send answer",
+    "dismiss": "Do not answer",
+    "optional": "optional",
+    "none": "No answer",
+    "choose": "Choose…",
+    "missing": "Fill this in.",
+    "missingChoice": "Choose something.",
+    "notNumber": "Enter a number.",
+    "notDay": "Enter a whole date."
   }
 }

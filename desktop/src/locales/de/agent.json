@@ -21,7 +21,9 @@
     "rejected": "Ablehnen",
     "undone": "Rückgängig gemacht: {{files}}",
     "undoneCommit_one": "Rückgängig gemacht (Commit {{commits}}): {{files}}",
-    "undoneCommit_other": "Rückgängig gemacht (Commits {{commits}}): {{files}}"
+    "undoneCommit_other": "Rückgängig gemacht (Commits {{commits}}): {{files}}",
+    "filled": "Beantwortet: {{title}}",
+    "notFilled": "Nicht beantwortet: {{title}}"
   },
   "title": {
     "edit": "{{what}} bearbeiten",

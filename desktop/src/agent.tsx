@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import {
   addFiles as addToChat,
   answerPermission,
+  fillForm,
   cancelPrompt,
   chatFiles,
   deleteSession,
@@ -24,12 +25,15 @@ import {
   type ChatFile,
   type Command,
   type ConfigOption,
+  type AgentQuestion,
+  type FormOfAgent,
   type Permission,
   type SessionInfo,
   type Todo,
   type Usage,
   type ContextFill,
 } from "./api";
+import type { FormAnswer } from "@uxmichael/persuader-projects";
 import { applyEvents, visible, type Item } from "./chat";
 import { Badge, Button, CodeBlock, Disclosure, PlayIcon } from "@uxmichael/glut";
 import { fromSource, t, useTexts, type Wording } from "./i18n";
@@ -74,7 +78,7 @@ export function useAgent(task: string, workspace: string, revision: string, boar
   latest.current = revision;
   const [items, setItems] = useState<Item[]>([]);
   const [busy, setBusy] = useState(false);
-  const [permissions, setPermissions] = useState<Permission[]>([]);
+  const [permissions, setPermissions] = useState<AgentQuestion[]>([]);
   const [files, setFiles] = useState<ChatFile[]>([]);
   /** What "Undo" takes back; null while it runs, too. */
   const [change, setChange] = useState<Change | null>(null);
@@ -189,7 +193,7 @@ export function useAgent(task: string, workspace: string, revision: string, boar
           setStatus({ state: "failed", error: event });
           return;
         }
-        if (event.type === "permission") {
+        if (event.type === "permission" || event.type === "form") {
           flush();
           setPermissions((current) => [...current, event]);
           return;
@@ -329,6 +333,21 @@ export function useAgent(task: string, workspace: string, revision: string, boar
     [note, task],
   );
 
+  const fill = useCallback(
+    async ({ id, form }: FormOfAgent, values: FormAnswer) => {
+      try {
+        await fillForm(task, id, values);
+        setPermissions((current) => current.filter((other) => other.id !== id));
+        note(() => t(values ? "agent:note.filled" : "agent:note.notFilled", { title: visible(form.title) }));
+        return true;
+      } catch (reason) {
+        note(String(reason), true);
+        return false;
+      }
+    },
+    [note, task],
+  );
+
   const changeMode = useCallback(
     async (mode: string) => {
       try {
@@ -432,6 +451,7 @@ export function useAgent(task: string, workspace: string, revision: string, boar
     send,
     cancel,
     decide,
+    fill,
     changeMode,
     changeModel,
     changeProfile,
