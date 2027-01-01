@@ -1,6 +1,6 @@
 import { LabelsProvider } from "@uxmichael/glut";
 import { createContext, useContext, useMemo, type ComponentType, type ReactNode } from "react";
-import type { Api, Me, Project } from "./api.ts";
+import type { Api, Me, OpenBoard, Project } from "./api.ts";
 import type { Live } from "./live.ts";
 import { LanguageContext, useTexts, type Language } from "./texts.ts";
 import type { OpenRun, OpenWorkflow } from "./workflows.ts";
@@ -60,6 +60,8 @@ export interface ProjectsContext {
   saveFile?: (name: string, content: string) => Promise<unknown>;
   /** More about a project, below its boards. `reload` reads the project again. */
   projectExtra?: (project: Project, reload: () => void) => ReactNode;
+  /** More about a board, above its lanes. */
+  boardExtra?: (board: OpenBoard) => ReactNode;
   workflows?: WorkflowTool;
 }
 

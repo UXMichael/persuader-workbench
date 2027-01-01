@@ -52,6 +52,14 @@ export interface ServerProject {
   name: string;
 }
 
+/** A board of the project that a workspace belongs to. */
+export interface ServerBoard {
+  /** Its id on the server. */
+  board: string;
+  /** As it was when it was assigned. */
+  name: string;
+}
+
 export interface Settings {
   theme: Theme;
   language: LanguageChoice;
@@ -62,6 +70,8 @@ export interface Settings {
   projects: string[];
   /** By the path of a workspace: the project on a server that it belongs to. */
   workspaceProjects: Record<string, ServerProject>;
+  /** By the path of a workspace: the boards of its project that it is for. */
+  workspaceBoards: Record<string, ServerBoard[]>;
   /** By the path of a workspace: the folders its agents work in besides its own. */
   workspaceFolders: Record<string, string[]>;
   setupSkipped: string[];
@@ -90,6 +100,8 @@ export type SettingsChange =
   | { kind: "closeProject"; path: string }
   | { kind: "forgetProject"; path: string }
   | { kind: "assignProject"; path: string; project: ServerProject | null }
+  /** A workspace on a board belongs to the project of the board, too. */
+  | { kind: "assignBoard"; path: string; project: ServerProject; board: ServerBoard; on: boolean }
   | { kind: "workspaceFolder"; path: string; folder: string; on: boolean }
   | { kind: "skipSetup"; path: string; on: boolean }
   | { kind: "quitOnClose"; on: boolean }

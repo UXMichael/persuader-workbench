@@ -46,7 +46,7 @@ const api = createApi(
 - `live` lets the pages show the changes of others at once: `createLive(connectBrowser("/api/v1/live"))` in a browser. An
   application that holds the token elsewhere gives `createLive` a `Connect` of its own. Without `live`, or while there
   is no connection, they ask every 10 seconds. `useNews` does the same for a page of the application.
-- `projectExtra` adds a part of the application to the page of a project.
+- `projectExtra` adds a part of the application to the page of a project, `boardExtra` to that of a board.
 - What somebody may do comes from the server with every answer; the pages only show it.
 - The texts of documents are untrusted Markdown: no HTML, no pictures, and links go through `openLink`.
 

@@ -1070,6 +1070,34 @@ footer {
   margin-bottom: var(--space-3);
 }
 
+/* What is assigned to a workspace or a board: links with a button each, in as many lines as they need. */
+.assigned {
+  flex-wrap: wrap;
+  min-height: var(--control-sm);
+}
+
+.assigned:focus {
+  outline: none;
+}
+
+.assigned:not(:last-child) {
+  margin-bottom: var(--space-3);
+}
+
+.assigned-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.assigned-list > li {
+  display: flex;
+  align-items: center;
+}
+
 /* The path is next to the name while there is room, and the button always at the end. */
 .workspace-folder {
   flex: 1;

@@ -1,13 +1,26 @@
 // What connects the workspaces of this computer with the projects of a persuader-server: a workspace can belong to one
-// project, a project can have several workspaces. Only this computer knows that (`workspaceProjects` in gui.json).
-import { Badge, Button, Entry, EntryList, Field, Notice, Panel, Select, TextLink, Typeahead } from "@uxmichael/glut";
+// project and to several of its boards; projects and boards can have several workspaces. Only this computer knows that
+// (`workspaceProjects` and `workspaceBoards` in gui.json).
+import {
+  Badge,
+  Button,
+  Entry,
+  EntryList,
+  Field,
+  Notice,
+  Panel,
+  Select,
+  TextLink,
+  Typeahead,
+  type KindMark,
+} from "@uxmichael/glut";
 import { createApi, createCall, useLoaded, type Loaded, type Project } from "@uxmichael/persuader-projects";
-import { useCallback, useState } from "react";
-import { chooseFolder, requestServer, type ServerProject } from "./api";
+import { useCallback, useId, useRef, useState, type ReactNode } from "react";
+import { chooseFolder, requestServer, type ServerBoard, type ServerProject } from "./api";
 import { useTexts } from "./i18n";
 import { LOOKS } from "./kinds";
 import { useSettings } from "./settings";
-import { folderName } from "./tasks";
+import { CloseIcon, folderName } from "./tasks";
 
 /** The projects that the user sees on the chosen server; null without a server and until it has answered. */
 export function useServerProjects(): Loaded<Project[] | null> {
@@ -163,40 +176,20 @@ export interface WorkspaceActions {
 export function LocalWorkspaces({ project, onOpenWorkspace, onAddWorkspace }: WorkspaceActions & { project: ServerProject }) {
   const t = useTexts();
   const { settings, change } = useSettings();
-  const { projects, workspaceProjects } = settings;
+  const { projects, workspaceProjects, workspaceBoards } = settings;
   const own = Object.entries(workspaceProjects)
     .filter(([, other]) => other.server === project.server && other.project === project.project)
     .map(([path]) => path);
   const free = projects.filter((path) => workspaceProjects[path] === undefined);
   const assign = (path: string, project: ServerProject | null) => change({ kind: "assignProject", path, project });
 
-  const add = async (value: string) => {
-    const path = value === "" ? await chooseFolder() : value;
-    if (!path) return;
-    if (!projects.includes(path)) await onAddWorkspace(path);
-    await assign(path, project);
-  };
   return (
     <Panel
       small
       kind={LOOKS.workspace}
       title={t("workspaces:local.title")}
       actions={
-        <Select
-          aria-label={t("workspaces:local.choose")}
-          value="choose"
-          onChange={({ target }) => void add(target.value)}
-        >
-          <option value="choose" disabled hidden>
-            {t("workspaces:local.choose")}
-          </option>
-          {free.map((path) => (
-            <option key={path} value={path} title={path}>
-              {folderName(path)}
-            </option>
-          ))}
-          <option value="">{t("workspaces:local.other")}</option>
-        </Select>
+        <ChooseWorkspace free={free} onChoose={(path) => assign(path, project)} onAddWorkspace={onAddWorkspace} />
       }
     >
       {own.length === 0 && <p className="origin">{t("workspaces:local.none")}</p>}
@@ -208,6 +201,10 @@ export function LocalWorkspaces({ project, onOpenWorkspace, onAddWorkspace }: Wo
               key={path}
               title={name}
               meta={path}
+              description={
+                workspaceBoards[path] &&
+                t("workspaces:local.boards", { names: workspaceBoards[path].map(({ name }) => name).join(", ") })
+              }
               actions={
                 <>
                   <Button small aria-label={t("openNamed", { name })} onClick={() => onOpenWorkspace(path)}>
@@ -229,5 +226,190 @@ export function LocalWorkspaces({ project, onOpenWorkspace, onAddWorkspace }: Wo
         })}
       </EntryList>
     </Panel>
+  );
+}
+
+/** Chooses one of the workspaces `free` or another folder, which becomes a workspace. */
+function ChooseWorkspace(props: {
+  free: string[];
+  onChoose: (path: string) => Promise<void>;
+  onAddWorkspace: WorkspaceActions["onAddWorkspace"];
+}) {
+  const t = useTexts();
+  const { projects } = useSettings().settings;
+  const choose = async (value: string) => {
+    const path = value === "" ? await chooseFolder() : value;
+    if (!path) return;
+    if (!projects.includes(path)) await props.onAddWorkspace(path);
+    await props.onChoose(path);
+  };
+  return (
+    <Select
+      small
+      aria-label={t("workspaces:local.choose")}
+      value="choose"
+      onChange={({ target }) => void choose(target.value)}
+    >
+      <option value="choose" disabled hidden>
+        {t("workspaces:local.choose")}
+      </option>
+      {props.free.map((path) => (
+        <option key={path} value={path} title={path}>
+          {folderName(path)}
+        </option>
+      ))}
+      <option value="">{t("workspaces:local.other")}</option>
+    </Select>
+  );
+}
+
+interface AssignedEntry {
+  key: string;
+  name: string;
+  title?: string;
+  openLabel: string;
+  /** Missing when it cannot be opened now. */
+  onOpen?: () => void;
+  releaseLabel: string;
+  onRelease: () => Promise<void>;
+}
+
+/** What is assigned, in one line: each leads to its page and can be released. `children` is the way to assign more. */
+function Assigned(props: { label: string; none: string; look: KindMark; entries: AssignedEntry[]; children?: ReactNode }) {
+  const { label, none, look, entries, children } = props;
+  const id = useId();
+  const row = useRef<HTMLDivElement>(null);
+  return (
+    <div ref={row} className="row assigned" tabIndex={-1}>
+      <span className="origin" id={id}>
+        {label}
+      </span>
+      {entries.length === 0 ? (
+        <span className="origin">{none}</span>
+      ) : (
+        <ul className="assigned-list" aria-labelledby={id}>
+          {entries.map(({ key, name, title, openLabel, onOpen, releaseLabel, onRelease }) => (
+            <li key={key} title={title}>
+              {onOpen ? (
+                <TextLink accent={look.accent} icon={look.icon} aria-label={openLabel} onClick={onOpen}>
+                  {name}
+                </TextLink>
+              ) : (
+                <strong>{name}</strong>
+              )}
+              <Button
+                small
+                variant="ghost"
+                purpose="remove"
+                title={releaseLabel}
+                aria-label={releaseLabel}
+                icon={<CloseIcon />}
+                onClick={async () => {
+                  await onRelease();
+                  // The button is gone, and the focus must not be lost with it.
+                  row.current?.focus();
+                }}
+              />
+            </li>
+          ))}
+        </ul>
+      )}
+      {children}
+    </div>
+  );
+}
+
+/** On the page of a board on the server: the workspaces on this computer in which its work is done. */
+export function BoardWorkspaces(props: WorkspaceActions & { project: ServerProject; board: ServerBoard }) {
+  const { project, board, onOpenWorkspace, onAddWorkspace } = props;
+  const t = useTexts();
+  const { settings, change } = useSettings();
+  const { projects, workspaceProjects, workspaceBoards } = settings;
+  const own = Object.entries(workspaceBoards)
+    .filter(([, boards]) => boards.some((other) => other.board === board.board))
+    .map(([path]) => path);
+  // Those of other projects would leave them.
+  const free = projects.filter((path) => {
+    const other = workspaceProjects[path];
+    return !own.includes(path) && (!other || (other.server === project.server && other.project === project.project));
+  });
+  const assign = (path: string, on: boolean) => change({ kind: "assignBoard", path, project, board, on });
+  return (
+    <Assigned
+      label={t("workspaces:local.title")}
+      none={t("workspaces:board.noWorkspace")}
+      look={LOOKS.workspace}
+      entries={own.map((path) => {
+        const name = folderName(path);
+        return {
+          key: path,
+          name,
+          title: path,
+          openLabel: t("openNamed", { name }),
+          onOpen: () => onOpenWorkspace(path),
+          releaseLabel: t("workspaces:board.release", { name, board: board.name }),
+          onRelease: () => assign(path, false),
+        };
+      })}
+    >
+      <ChooseWorkspace free={free} onChoose={(path) => assign(path, true)} onAddWorkspace={onAddWorkspace} />
+    </Assigned>
+  );
+}
+
+/** The boards of its project that a workspace is for, and the way to change them. */
+export function WorkspaceBoards({ workspace, projects, onServer }: WorkspaceProjectProps) {
+  const t = useTexts();
+  const { settings, change } = useSettings();
+  const project = settings.workspaceProjects[workspace];
+  if (!project) return null;
+  const own = settings.workspaceBoards[workspace] ?? [];
+  const name = folderName(workspace);
+  // Unknown while the server has not answered, or when it is another one.
+  const found =
+    project.server === settings.server ? projects.value?.find(({ id }) => id === project.project)?.boards : undefined;
+  const free = (found ?? []).filter(({ id }) => !own.some(({ board }) => board === id));
+  const assign = (board: ServerBoard, on: boolean) =>
+    change({ kind: "assignBoard", path: workspace, project, board, on });
+  return (
+    <Assigned
+      label={t("workspaces:board.label")}
+      none={t("workspaces:board.none")}
+      look={LOOKS.board}
+      entries={own.map((board) => {
+        const current = found?.find(({ id }) => id === board.board);
+        const shown = current?.name ?? board.name;
+        return {
+          key: board.board,
+          name: shown,
+          title: found && !current ? t("workspaces:project.gone") : undefined,
+          openLabel: t("workspaces:board.open", { name: shown }),
+          onOpen: current && (() => onServer(`/boards/${current.id}`)),
+          releaseLabel: t("workspaces:board.release", { name, board: shown }),
+          onRelease: () => assign(board, false),
+        };
+      })}
+    >
+      {free.length > 0 && (
+        <Select
+          small
+          aria-label={t("workspaces:board.assignNamed", { name })}
+          value="choose"
+          onChange={({ target }) => {
+            const board = free.find(({ id }) => id === target.value);
+            if (board) void assign({ board: board.id, name: board.name }, true);
+          }}
+        >
+          <option value="choose" disabled hidden>
+            {t("workspaces:board.assign")}
+          </option>
+          {free.map(({ id, name }) => (
+            <option key={id} value={id}>
+              {name}
+            </option>
+          ))}
+        </Select>
+      )}
+    </Assigned>
   );
 }

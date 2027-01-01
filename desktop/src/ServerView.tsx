@@ -30,7 +30,7 @@ import {
 import { ClaudeDesktop } from "./ClaudeDesktop";
 import { language, useTexts } from "./i18n";
 import { useSettings } from "./settings";
-import { LocalWorkspaces, type WorkspaceActions } from "./serverProjects";
+import { BoardWorkspaces, LocalWorkspaces, type WorkspaceActions } from "./serverProjects";
 import type { LibraryState } from "./library";
 import { WORKFLOW_TOOL, WorkflowSurroundings } from "./workflows";
 
@@ -388,6 +388,14 @@ function Session(props: ServerViewProps & { server: string; onLeave: () => void 
             projectExtra: ({ id, name }) => (
               <LocalWorkspaces
                 project={{ server, project: id, name }}
+                onOpenWorkspace={onOpenWorkspace}
+                onAddWorkspace={onAddWorkspace}
+              />
+            ),
+            boardExtra: ({ id, name, project }) => (
+              <BoardWorkspaces
+                project={{ server, project: project.id, name: project.name }}
+                board={{ board: id, name }}
                 onOpenWorkspace={onOpenWorkspace}
                 onAddWorkspace={onAddWorkspace}
               />

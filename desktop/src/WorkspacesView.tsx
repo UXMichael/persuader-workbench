@@ -9,7 +9,7 @@ import { statusOf, teamName } from "./BoardsView";
 import type { Boards, ProjectBoards } from "./boards";
 import { useTexts } from "./i18n";
 import { LOOKS } from "./kinds";
-import { useServerProjects, WorkspaceProject } from "./serverProjects";
+import { useServerProjects, WorkspaceBoards, WorkspaceProject } from "./serverProjects";
 import { useSettings } from "./settings";
 import { folderName, type Report } from "./tasks";
 import { WorkspaceFolders } from "./workspaceFolders";
@@ -112,6 +112,7 @@ export function WorkspacesView(props: {
         }
       >
         <WorkspaceProject workspace={path} projects={serverProjects} onServer={onServer} />
+        <WorkspaceBoards workspace={path} projects={serverProjects} onServer={onServer} />
         <WorkspaceFolders workspace={path} />
         {found && found.boards.length > 0 && (
           <SummaryGrid aria-label={t("app:nav.boards")}>

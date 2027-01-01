@@ -46,6 +46,15 @@ pub struct ServerProject {
     pub name: String,
 }
 
+/// A board of the project on a persuader-server that a workspace belongs to.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ServerBoard {
+    /// Its id on the server.
+    pub board: String,
+    /// As it was when it was assigned, for when the server cannot be asked.
+    pub name: String,
+}
+
 /// The keys are the same in the file and in the frontend.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
@@ -60,6 +69,8 @@ pub struct Settings {
     pub projects: Vec<String>,
     /// By the path of a workspace (`projects`): the project on a server that it belongs to.
     pub workspace_projects: BTreeMap<String, ServerProject>,
+    /// By the path of a workspace: the boards of its project that it is for. A board can have several workspaces.
+    pub workspace_boards: BTreeMap<String, Vec<ServerBoard>>,
     /// By the path of a workspace: the folders its agents work in besides its own, such as libraries.
     pub workspace_folders: BTreeMap<String, Vec<String>>,
     /// Folders the user does not want to set up.
@@ -114,6 +125,13 @@ pub enum Request {
     AssignProject {
         path: String,
         project: Option<ServerProject>,
+    },
+    /// Assigns a workspace to a board of `project`, to which it belongs from then on, too, or releases it from the board.
+    AssignBoard {
+        path: String,
+        project: ServerProject,
+        board: ServerBoard,
+        on: bool,
     },
     /// Opens a folder in a workspace besides its own, or takes it out again.
     WorkspaceFolder {
@@ -266,6 +284,18 @@ impl Settings {
         folders.map(PathBuf::from).collect()
     }
 
+    /// The boards of a workspace are always those of its project.
+    fn assign(&mut self, path: &str, project: Option<ServerProject>) {
+        let place = |project: &ServerProject| (project.server.clone(), project.project.clone());
+        if self.workspace_projects.get(path).map(place) != project.as_ref().map(place) {
+            self.workspace_boards.remove(path);
+        }
+        match project {
+            Some(project) => self.workspace_projects.insert(path.to_owned(), project),
+            None => self.workspace_projects.remove(path),
+        };
+    }
+
     fn close(&mut self, path: &str) {
         self.open_projects.retain(|open| open != path);
         if self.project.as_deref() == Some(path) {
@@ -290,15 +320,30 @@ impl Settings {
             Request::ForgetProject { path } => {
                 self.projects.retain(|known| *known != path);
                 self.setup_skipped.retain(|known| *known != path);
-                self.workspace_projects.remove(&path);
+                self.assign(&path, None);
                 self.workspace_folders.remove(&path);
                 self.close(&path);
             }
-            Request::AssignProject { path, project } => {
-                match project {
-                    Some(project) => self.workspace_projects.insert(path, project),
-                    None => self.workspace_projects.remove(&path),
-                };
+            Request::AssignProject { path, project } => self.assign(&path, project),
+            Request::AssignBoard {
+                path,
+                project,
+                board,
+                on,
+            } => {
+                if on {
+                    self.assign(&path, Some(project));
+                }
+                let boards = self.workspace_boards.entry(path.clone()).or_default();
+                // The order in which they were assigned stays.
+                match boards.iter_mut().find(|other| other.board == board.board) {
+                    Some(known) if on => *known = board,
+                    None if on => boards.push(board),
+                    _ => boards.retain(|other| other.board != board.board),
+                }
+                if boards.is_empty() {
+                    self.workspace_boards.remove(&path);
+                }
             }
             Request::WorkspaceFolder { path, folder, on } => {
                 let own = folder == path;
@@ -321,6 +366,9 @@ impl Settings {
             Request::RemoveServer { url } => {
                 self.workspace_projects
                     .retain(|_, project| project.server != url);
+                let projects = &self.workspace_projects;
+                self.workspace_boards
+                    .retain(|path, _| projects.contains_key(path));
                 if self.server.as_deref() == Some(url.as_str()) {
                     self.server = None;
                 }
@@ -499,6 +547,61 @@ mod tests {
             json!({"kind": "assignProject", "path": "C:\\shop.web", "project": null}),
         );
         assert!(read(&path).unwrap().workspace_projects.is_empty());
+    }
+
+    #[test]
+    fn a_board_has_several_workspaces_of_its_project() {
+        let temp = tempfile::tempdir().unwrap();
+        let path = temp.path().join(SETTINGS_FILE);
+        let server = "https://persuader.example.com/";
+        let project = |id: &str| json!({"server": server, "project": id, "name": "Shop"});
+        let assign = |folder: &str, id: &str, board: &str, on: bool| {
+            let board = json!({"board": board, "name": format!("Board {board}")});
+            change(
+                &path,
+                json!({"kind": "assignBoard", "path": folder, "project": project(id), "board": board, "on": on}),
+            )
+        };
+        let boards = |settings: &Settings, folder: &str| -> Vec<String> {
+            let boards = settings.workspace_boards.get(folder).into_iter().flatten();
+            boards.map(|board| board.board.clone()).collect()
+        };
+        for (folder, board) in [
+            ("/api", "b1"),
+            ("/web", "b1"),
+            ("/api", "b2"),
+            ("/api", "b1"),
+        ] {
+            assign(folder, "1", board, true);
+        }
+        let settings = read(&path).unwrap();
+        assert_eq!(boards(&settings, "/api"), ["b1", "b2"]);
+        assert_eq!(boards(&settings, "/web"), ["b1"]);
+        // A workspace on a board belongs to its project, and stays there without the board.
+        assert_eq!(settings.workspace_projects["/web"].project, "1");
+        let settings = assign("/web", "1", "b1", false);
+        assert!(!settings.workspace_boards.contains_key("/web"));
+        assert!(settings.workspace_projects.contains_key("/web"));
+
+        // The same project with a new name keeps the boards, another one does not have them.
+        let request =
+            |project: Value| json!({"kind": "assignProject", "path": "/api", "project": project});
+        let renamed = json!({"server": server, "project": "1", "name": "New shop"});
+        assert_eq!(boards(&change(&path, request(renamed)), "/api").len(), 2);
+        assert!(boards(&change(&path, request(project("2"))), "/api").is_empty());
+        assert_eq!(boards(&assign("/api", "1", "b1", true), "/api"), ["b1"]);
+        assert!(
+            change(&path, request(Value::Null))
+                .workspace_boards
+                .is_empty()
+        );
+
+        assign("/api", "1", "b1", true);
+        let gone = change(&path, json!({"kind": "forgetProject", "path": "/api"}));
+        assert!(gone.workspace_boards.is_empty());
+        assign("/api", "1", "b1", true);
+        let gone = change(&path, json!({"kind": "removeServer", "url": server}));
+        assert!(gone.workspace_boards.is_empty());
     }
 
     #[test]

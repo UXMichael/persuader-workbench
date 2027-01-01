@@ -57,7 +57,7 @@ export function moved(items: WorkItem[], number: number, lane: Lane, before: num
 
 /** A board; `item` is the number of the work item that is open at first. */
 export function BoardPage({ id, item: first }: { id: string; item?: number }) {
-  const { api, me, live, navigate } = useProjects();
+  const { api, me, live, navigate, boardExtra } = useProjects();
   const t = useTexts();
   const word = useFailureText();
   const { value: board, error, reload, show } = useLoaded(useCallback(() => api.getBoard(id), [api, id]));
@@ -216,6 +216,7 @@ export function BoardPage({ id, item: first }: { id: string; item?: number }) {
       </header>
       {shown && <Notice kind="danger" title={word(shown)} />}
       {!board.work && <Notice kind="info" title={t("boards.viewOnly")} />}
+      {boardExtra?.(board)}
       <KanbanBoard
         label={board.name}
         lanes={lanes}
