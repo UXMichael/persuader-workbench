@@ -94,6 +94,26 @@ test("the cards count the user's work, and ToDo leads to a work item on its boar
   expect(await screen.findByRole("button", { name: /^My Team/ })).toBeTruthy();
 });
 
+test("portfolios, projects and what is below them lead back to the cards, teams do not", async () => {
+  render(<App />);
+  for (const area of [/^Portfolios/, /^Projects/]) {
+    await click("Dashboard");
+    await click(area);
+    await click("Back to the dashboard");
+    await waitFor(() => expect(teamCard()).toBeTruthy());
+  }
+  // From a board the link leads to the cards, too, not to the list from which it was opened.
+  await click(/^ToDo/);
+  await click("Upload a file");
+  await screen.findByRole("dialog", { name: "Upload a file" });
+  await click("Back to the dashboard");
+  await waitFor(() => expect(teamCard()).toBeTruthy());
+  // They have an entry of their own in the navigation.
+  await click("Teams");
+  await screen.findByText("Ada at persuader.example.com");
+  expect(screen.queryByRole("button", { name: "Back to the dashboard" })).toBeNull();
+});
+
 test("My Team counts the projects of the user's teams, also those without a board", async () => {
   const others = { ...TEAM, id: "t2", members: [{ id: "2", name: "Bob", role: "member", active: true }] };
   const second = { ...TEAM, id: "t3", name: "Data" };

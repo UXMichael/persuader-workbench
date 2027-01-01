@@ -1,7 +1,19 @@
 // The pages "Portfolios", "Projects" and "Teams": those of a persuader-server, with its boards. The pages themselves come from
 // @uxmichael/persuader-projects, which the server shows in the browser, too; here is what this app adds: the
 // sign-in, the choice of the server and the workspaces of a project. The Rust side holds the token (src-tauri/src/servers.rs).
-import { AccountButton, Badge, Button, Entry, EntryList, Field, Input, Notice, Panel } from "@uxmichael/glut";
+import {
+  AccountButton,
+  ArrowLeftIcon,
+  Badge,
+  Button,
+  Entry,
+  EntryList,
+  Field,
+  Input,
+  Notice,
+  Panel,
+  TextLink,
+} from "@uxmichael/glut";
 import {
   areaOf,
   createApi,
@@ -41,12 +53,14 @@ export interface ServerViewProps extends WorkspaceActions {
   /** The address of the open page on the server; it stays while the user is elsewhere in the app. */
   path: string;
   onPath: (path: string) => void;
+  /** Leads back to the dashboard; missing on pages that have an entry of their own in the navigation. */
+  onDashboard?: () => void;
   /** The models that agents of workflows can have. */
   library: LibraryState;
 }
 
 export function ServerView(props: ServerViewProps) {
-  const { path, onPath } = props;
+  const { path, onPath, onDashboard } = props;
   const { settings, change } = useSettings();
   const choose = (url: string | null) => {
     // What is open there is of no use at another server, but its area is.
@@ -56,11 +70,24 @@ export function ServerView(props: ServerViewProps) {
   return (
     <main className={isWide(path) ? "server server--wide" : "server"}>
       {settings.server === null ? (
-        <Connect onConnected={choose} />
+        <>
+          <BackToDashboard onClick={onDashboard} />
+          <Connect onConnected={choose} />
+        </>
       ) : (
         <Session key={settings.server} {...props} server={settings.server} onLeave={() => choose(null)} />
       )}
     </main>
+  );
+}
+
+function BackToDashboard({ onClick }: { onClick?: () => void }) {
+  const t = useTexts();
+  if (!onClick) return null;
+  return (
+    <TextLink icon={<ArrowLeftIcon />} onClick={onClick}>
+      {t("dashboard:back")}
+    </TextLink>
   );
 }
 
@@ -353,6 +380,7 @@ function Session(props: ServerViewProps & { server: string; onLeave: () => void 
   return (
     <>
       <div className="server-head">
+        <BackToDashboard onClick={props.onDashboard} />
         <span className="server-account" title={server}>
           {me ? t("server:account", { name: me.name, host }) : host}
         </span>

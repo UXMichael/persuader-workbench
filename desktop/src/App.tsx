@@ -981,6 +981,14 @@ function Window({ loaded }: { loaded: LoadedSettings }) {
         <ServerView
           path={serverPath}
           onPath={setServerPath}
+          onDashboard={
+            isOnDashboard(serverArea)
+              ? () => {
+                  setDashboardPage(null);
+                  setView("dashboard");
+                }
+              : undefined
+          }
           library={library}
           onOpenWorkspace={(path) => {
             setView("chat");
