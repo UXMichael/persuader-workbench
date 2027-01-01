@@ -104,6 +104,20 @@ test("hooks without access to the computer are told apart from programs", async 
   expect(programs).not.toContain("redact.wasm");
 });
 
+test("the user learns that results are not checked in this app, before allowing it", async () => {
+  const hook = { tools: ["*"], command: "node", args: [], env: {}, timeout: 10 };
+  const redact = { ...kit, name: "redact", dir: "/extensions/redact", hooks: { before_tool: [], after_tool: [hook] } };
+  vi.mocked(api.listExtensions).mockResolvedValue(overview(kit, redact));
+  render(<App />);
+  await go("Extensions (2 new)");
+  const entry = async (name: string) => within(await screen.findByRole("listitem", { name }));
+  const title = "Results of tools are not checked in this app";
+  expect((await entry("redact")).getByText(title)).toBeTruthy();
+  expect((await entry("redact")).getByRole("button", { name: "Allow redact" })).toBeTruthy();
+  // Calls are replaced by a question, so this one has nothing to warn about.
+  expect((await entry("kit")).queryByText(title)).toBeNull();
+});
+
 test("a refused change is explained and the page read again", async () => {
   vi.mocked(api.allowExtension).mockRejectedValue("the files of the extension `kit` have changed");
   render(<App />);

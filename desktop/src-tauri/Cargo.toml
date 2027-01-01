@@ -21,14 +21,14 @@ gethostname = "1"
 liter-llm = "3"
 # From persuader-server, all at the same commit. Pinned, so that an update is a decision.
 # The agent, which works in this program.
-persuader-adk = { git = "https://github.com/UXMichael/persuader-server", rev = "efc5c41d2b0915f5a6564fb56320e7148b718f83" }
+persuader-adk = { git = "https://github.com/UXMichael/persuader-server", rev = "a618bc5535f64b2781ad8ac1dd5ad613ab8c6ba6" }
 # Starts it and speaks its protocol.
-persuader-agent = { git = "https://github.com/UXMichael/persuader-server", rev = "efc5c41d2b0915f5a6564fb56320e7148b718f83" }
+persuader-agent = { git = "https://github.com/UXMichael/persuader-server", rev = "a618bc5535f64b2781ad8ac1dd5ad613ab8c6ba6" }
 # The sign-in at persuader-servers and their requests.
-persuader-client = { git = "https://github.com/UXMichael/persuader-server", rev = "efc5c41d2b0915f5a6564fb56320e7148b718f83" }
+persuader-client = { git = "https://github.com/UXMichael/persuader-server", rev = "a618bc5535f64b2781ad8ac1dd5ad613ab8c6ba6" }
 # Runs workflows of agents; their format, with which the server checks, too.
-persuader-runs = { git = "https://github.com/UXMichael/persuader-server", rev = "efc5c41d2b0915f5a6564fb56320e7148b718f83" }
-persuader-workflows = { git = "https://github.com/UXMichael/persuader-server", rev = "efc5c41d2b0915f5a6564fb56320e7148b718f83" }
+persuader-runs = { git = "https://github.com/UXMichael/persuader-server", rev = "a618bc5535f64b2781ad8ac1dd5ad613ab8c6ba6" }
+persuader-workflows = { git = "https://github.com/UXMichael/persuader-server", rev = "a618bc5535f64b2781ad8ac1dd5ad613ab8c6ba6" }
 persuader-boards = { path = "../../core/crates/persuader-boards" }
 persuader-config = { path = "../../core/crates/persuader-config" }
 persuader-extensions = { path = "../../core/crates/persuader-extensions" }
@@ -53,6 +53,6 @@ zip = { version = "9", default-features = false }
 tauri = { version = "2", features = ["tray-icon"] }
 
 [dev-dependencies]
-persuader-agent = { git = "https://github.com/UXMichael/persuader-server", rev = "efc5c41d2b0915f5a6564fb56320e7148b718f83", features = ["fake"] }
+persuader-agent = { git = "https://github.com/UXMichael/persuader-server", rev = "a618bc5535f64b2781ad8ac1dd5ad613ab8c6ba6", features = ["fake"] }
 tempfile = "3"
 tokio = { version = "1", features = ["net"] }

@@ -1,6 +1,6 @@
 {
   "title": "Extensions",
-  "intro": "Packages of tools (MCP servers), skills, commands, agent profiles, prompts and hooks that check tool calls. The terminal uses the same ones. Nothing in them works before you allow it, and their tools still ask before they do something. The agents in this app use the tools and the agent profiles of an extension; skills, commands, prompts and hooks only work in the terminal. Where a hook would check a tool, you are asked instead.",
+  "intro": "Packages of tools (MCP servers), skills, commands, agent profiles, prompts and hooks that check tool calls. The terminal uses the same ones. Nothing in them works before you allow it, and their tools still ask before they do something. The agents in this app use the tools and the agent profiles of an extension; skills, commands, prompts and hooks only work in the terminal. Where a hook would check a tool before a call, you are asked instead. Hooks that check results have no replacement.",
   "unreadable": "The extensions could not be read",
   "waiting_one": "An extension waits for your decision",
   "waiting_other": "{{count}} extensions wait for your decision",
@@ -67,6 +67,10 @@
     "unknown": "Not supported by this version of persuader",
     "folder": "Folder",
     "homepage": "Homepage"
+  },
+  "unchecked": {
+    "title": "Results of tools are not checked in this app",
+    "text": "This extension checks or changes what tools return, for example to hide keys. The agents in this app do not run these hooks, so the model gets the results unchanged. In the terminal they work."
   },
   "elsewhere": {
     "title": "Install from elsewhere",
