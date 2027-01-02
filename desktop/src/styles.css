@@ -1261,8 +1261,18 @@ footer {
   margin-top: var(--space-5);
 }
 
-.dashboard--page > * {
-  max-width: 1080px;
+/* Centered by the padding, so that the way back starts where its page does. */
+:is(.dashboard, .server) {
+  --page-width: 1080px;
+  padding-inline: max(var(--space-5), (100% - var(--page-width)) / 2);
+}
+
+:is(.dashboard, .server) > * {
+  max-width: none;
+}
+
+.dashboard:not(.dashboard--page) {
+  --page-width: 720px;
 }
 
 .dashboard > * + * {
@@ -1278,12 +1288,8 @@ footer {
 }
 
 /* The pages of a persuader-server, see @uxmichael/persuader-projects. */
-.server > * {
-  max-width: 1080px;
-}
-
-.server--wide > * {
-  max-width: none;
+.server--wide {
+  --page-width: 100%;
 }
 
 /* A drawer stands at the edge of the window, not among the others. */
