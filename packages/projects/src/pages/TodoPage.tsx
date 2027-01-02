@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useProjects } from "../context.tsx";
 import { useFailureText } from "../hooks.ts";
 import { ITEM_MARKS } from "../kinds.tsx";
-import { LANE_TONES } from "../parts/tones.ts";
+import { LANE_TONES, PRIORITY_TONES } from "../parts/tones.ts";
 import { useDates, useTexts } from "../texts.ts";
 import { useOwnItems, type OwnItem } from "../work.ts";
 
@@ -35,7 +35,9 @@ export function TodoPage() {
             key: "priority",
             header: t("items.priority"),
             cell: ({ item }: OwnItem) =>
-              item.priority && <Badge outline>{t(`boards.priority.${item.priority}`)}</Badge>,
+              item.priority && (
+                <Badge tone={PRIORITY_TONES[item.priority]}>{t(`boards.priority.${item.priority}`)}</Badge>
+              ),
           },
         ]
       : []),

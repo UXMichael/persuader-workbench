@@ -330,6 +330,97 @@ test("an item gets a priority and goes to a program or a person", async () => {
   expect(screen.queryByRole("button", { name: "Upload a certificate" })).toBeNull();
 });
 
+test("an item waits for others, which are found by typing", async () => {
+  const { calls, visited } = open("/boards/b1");
+  const card = (await screen.findByRole("button", { name: "Save a draft" })).closest("li")!;
+  // The one that is done does not count.
+  expect(within(card).getByText("Blocked by #3")).toBeTruthy();
+  await user.click(within(card).getByRole("button"));
+  const list = screen.getByRole("list", { name: "Predecessors" });
+  expect(within(list).getAllByRole("listitem").map(({ textContent }) => textContent)).toEqual([
+    "#3 Date is wrong in SafariWork in ProgressRemove",
+    "#4 Texts in plain languageDoneRemove",
+  ]);
+
+  // Neither itself nor what somebody has begun.
+  await user.click(screen.getByLabelText("Predecessors", { selector: "input" }));
+  expect(within(screen.getByRole("listbox")).getAllByRole("option")).toHaveLength(2);
+  await user.keyboard("mail{Enter}");
+  await user.click(screen.getByRole("button", { name: "Remove #4 Texts in plain language" }));
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  const sent = () => calls.find(([call]) => call === "PUT /api/v1/boards/b1/items/1")?.[1];
+  await waitFor(() => expect(sent()).toBeTruthy());
+  expect(sent()).toHaveProperty("predecessors", [
+    { board_id: "b1", number: 3 },
+    { board_id: "b2", number: 3 },
+  ]);
+  // Others may have changed them in the meantime.
+  expect(sent()).not.toHaveProperty("successors");
+
+  await user.click(screen.getByRole("button", { name: "#3 Move the mail server" }));
+  expect(visited).toEqual(["/boards/b2/items/3"]);
+});
+
+test("links that others make appear, and text of the user stays", async () => {
+  let board = BOARD;
+  const { calls } = open("/boards/b1", { "GET /api/v1/boards/b1": () => ({ body: board }) });
+  await user.click(await screen.findByRole("button", { name: "Upload a certificate" }));
+  const successors = [BOARD.candidates![2]!];
+  board = { ...BOARD, items: BOARD.items.map((item) => (item.number === 2 ? { ...item, successors } : item)) };
+  // Every move loads the board again.
+  await user.selectOptions(screen.getByLabelText("Lane"), "backlog");
+  expect(await screen.findByRole("button", { name: "#3 Move the mail server" })).toBeTruthy();
+  await user.type(screen.getByLabelText("Title"), "!");
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(calls.some(([call]) => call.startsWith("PUT"))).toBe(true));
+  expect(calls.find(([call]) => call.startsWith("PUT"))![1]).not.toHaveProperty("successors");
+});
+
+test("a duplicate starts in the backlog and is opened", async () => {
+  const { calls } = open("/boards/b1", { "POST /api/v1/boards/b1/items": () => ({ status: 201, body: { number: 9 } }) });
+  await user.click(await screen.findByRole("button", { name: "Upload a certificate" }));
+  await user.type(screen.getByLabelText("Title"), "!");
+  expect(screen.getByRole("button", { name: "Duplicate" })).toHaveProperty("disabled", true);
+  await user.type(screen.getByLabelText("Title"), "{Backspace}");
+  await user.click(screen.getByRole("button", { name: "Duplicate" }));
+  const create = () => calls.find(([call]) => call === "POST /api/v1/boards/b1/items")?.[1];
+  await waitFor(() => expect(create()).toBeTruthy());
+  expect(create()).toMatchObject({ title: "Upload a certificate (copy)", lane: "backlog", priority: "should", assignee_id: ADA.id });
+  expect(JSON.parse(JSON.stringify(create()))).not.toHaveProperty("predecessors");
+  expect(await screen.findByText(/^#9/)).toBeTruthy();
+});
+
+test("an item moves to a board of another project", async () => {
+  const foreign = { id: "b7", name: "Intern", project_id: "x4", team_id: null, version: 1, open: 0, done: 0 };
+  const hidden = { ...PROJECT_ANSWER, id: "x5", name: "Only to look at", work: false };
+  const { calls, visited } = open("/boards/b1", {
+    "GET /api/v1/projects": () => ({
+      body: [PROJECT_ANSWER, { ...PROJECT_ANSWER, id: "x4", name: "Intranet", boards: [foreign] }, hidden],
+    }),
+    "POST /api/v1/boards/b1/items/2/transfer": () => ({ body: { number: 5 } }),
+  });
+  await user.click(await screen.findByRole("button", { name: "Upload a certificate" }));
+  await user.click(screen.getByRole("button", { name: "Move to another board" }));
+  const target = await screen.findByLabelText<HTMLSelectElement>("Target board");
+  expect([...target.options].map(({ text }) => text)).toEqual(["Choose a board", "Operations", "Intern"]);
+  await user.selectOptions(target, "Operations");
+  expect(screen.queryByText(/belongs to another project/)).toBeNull();
+  await user.selectOptions(target, "Intern");
+  expect(screen.getByText(/belongs to another project/)).toBeTruthy();
+  await user.click(screen.getByRole("button", { name: "Move" }));
+  await waitFor(() => expect(visited).toEqual(["/boards/b7/items/5"]));
+  expect(calls).toContainEqual(["POST /api/v1/boards/b1/items/2/transfer", { board_id: "b7" }]);
+});
+
+test("a server without links offers none and keeps items on their board", async () => {
+  const old = { ...BOARD, candidates: undefined, items: BOARD.items.map((item) => ({ ...item, predecessors: undefined })) };
+  open("/boards/b1", { "GET /api/v1/boards/b1": () => ({ body: old }) });
+  await user.click(await screen.findByRole("button", { name: "Save a draft" }));
+  expect(screen.queryByText("Predecessors")).toBeNull();
+  expect(screen.queryByRole("button", { name: "Move to another board" })).toBeNull();
+  expect(screen.getByRole("button", { name: "Duplicate" })).toBeTruthy();
+});
+
 test("a server without priorities is not told of any", async () => {
   const items = [{ ...BOARD.items[0]!, agent: undefined, priority: undefined }];
   const old = { ...BOARD, agents: undefined, items };
