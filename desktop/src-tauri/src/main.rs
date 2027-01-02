@@ -12,7 +12,6 @@ mod computer;
 mod config;
 mod extensions;
 mod library;
-mod llm;
 mod mcp;
 mod notes;
 mod review;
@@ -58,7 +57,7 @@ fn main() {
         .plugin(stay_in_app())
         .manage(agent::AgentState::default())
         .manage(computer::Background::default())
-        .manage(library::Metadata::default())
+        .manage(library::UserLibrary::default())
         .manage(servers::ServerState::default())
         .manage(persuader_client::LiveConnections::default())
         .manage(settings::Writing::default())
@@ -114,7 +113,7 @@ fn main() {
             library::load_library,
             library::save_model,
             library::save_profile,
-            llm::list_providers,
+            library::list_providers,
             mcp::mcp_entry,
             mcp::save_mcp_extension,
             notes::clear_notes,

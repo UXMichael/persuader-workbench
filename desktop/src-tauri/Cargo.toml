@@ -1,6 +1,6 @@
 [package]
 name = "persuader-desktop"
-version = "0.47.1"
+version = "0.47.2"
 edition = "2024"
 description = "persuader workbench: the desktop app for persuader"
 license = "Apache-2.0"
@@ -19,18 +19,19 @@ futures = "0.3"
 gethostname = "1"
 # From persuader-server, all at the same commit. Pinned, so that an update is a decision.
 # The agent, which works in this program.
-persuader-adk = { git = "https://github.com/UXMichael/persuader-server", rev = "98c36f3f88ca9cccfce656d8de461feea83ed5f2" }
+persuader-adk = { git = "https://github.com/UXMichael/persuader-server", rev = "ff739122ab437635465b991a31f50514b6db25c6" }
 # Starts it and speaks its protocol.
-persuader-agent = { git = "https://github.com/UXMichael/persuader-server", rev = "98c36f3f88ca9cccfce656d8de461feea83ed5f2" }
+persuader-agent = { git = "https://github.com/UXMichael/persuader-server", rev = "ff739122ab437635465b991a31f50514b6db25c6" }
 # The sign-in at persuader-servers and their requests.
-persuader-client = { git = "https://github.com/UXMichael/persuader-server", rev = "98c36f3f88ca9cccfce656d8de461feea83ed5f2" }
+persuader-client = { git = "https://github.com/UXMichael/persuader-server", rev = "ff739122ab437635465b991a31f50514b6db25c6" }
+# What the page "Models" shows and changes.
+persuader-library = { git = "https://github.com/UXMichael/persuader-server", rev = "ff739122ab437635465b991a31f50514b6db25c6" }
 # Runs workflows of agents; their format, with which the server checks, too.
-persuader-runs = { git = "https://github.com/UXMichael/persuader-server", rev = "98c36f3f88ca9cccfce656d8de461feea83ed5f2" }
-persuader-workflows = { git = "https://github.com/UXMichael/persuader-server", rev = "98c36f3f88ca9cccfce656d8de461feea83ed5f2" }
+persuader-runs = { git = "https://github.com/UXMichael/persuader-server", rev = "ff739122ab437635465b991a31f50514b6db25c6" }
+persuader-workflows = { git = "https://github.com/UXMichael/persuader-server", rev = "ff739122ab437635465b991a31f50514b6db25c6" }
 persuader-boards = { path = "../../core/crates/persuader-boards" }
 persuader-config = { path = "../../core/crates/persuader-config" }
 persuader-extensions = { path = "../../core/crates/persuader-extensions" }
-persuader-models = { path = "../../core/crates/persuader-models" }
 # The terminal of a task: a pseudo terminal on every system (ConPTY on Windows).
 portable-pty = "0.9"
 rmcp = { version = "3.17", default-features = false, features = ["server", "transport-io"] }
@@ -51,6 +52,6 @@ zip = { version = "9", default-features = false }
 tauri = { version = "2", features = ["tray-icon"] }
 
 [dev-dependencies]
-persuader-agent = { git = "https://github.com/UXMichael/persuader-server", rev = "98c36f3f88ca9cccfce656d8de461feea83ed5f2", features = ["fake"] }
+persuader-agent = { git = "https://github.com/UXMichael/persuader-server", rev = "ff739122ab437635465b991a31f50514b6db25c6", features = ["fake"] }
 tempfile = "3"
 tokio = { version = "1", features = ["net"] }
