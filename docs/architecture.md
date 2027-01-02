@@ -85,7 +85,7 @@ of persuader-server shows the same package. It knows neither this app nor Tauri;
 | What | Where | Code |
 |---|---|---|
 | Settings of agents: models, rules, MCP servers, AI Teams, profiles | `.persuader.conf.json` in the config folder of the user and in a workspace | `config.rs`, `persuader-config` |
-| Sources of models and prices | `models.json` beside that of the user, without keys | `library.rs`, `persuader-models` |
+| Sources of models and prices | `models.json` beside that of the user, without keys | `library.rs`, `persuader-library` |
 | Look of the app, workspaces and what they belong to | `gui.json` beside it | `settings.rs` |
 | Memory of the agents (notes) | Markdown files of the user and in `.persuader/memory/` of a workspace | `notes.rs`, `memory.rs` of `persuader-adk` |
 | Chats, usage, runs, local boards, worktrees, choices about extensions | `~/.persuader/` | the crates that write them |
