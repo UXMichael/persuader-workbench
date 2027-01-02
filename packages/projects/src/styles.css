@@ -157,6 +157,39 @@
   min-height: 420px;
 }
 
+/* The predecessors or successors of a work item below the field that adds more */
+.p-links {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.p-link-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.p-link-list > li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-sm);
+}
+
+.p-link-list > li > :first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.p-link-list > li > :not(:first-child) {
+  flex: none;
+}
+
+.p-link-list > li > .g-btn {
+  margin-left: auto;
+}
+
 .p-item-foot {
   justify-content: space-between;
 }

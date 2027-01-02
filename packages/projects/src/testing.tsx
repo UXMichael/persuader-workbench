@@ -10,6 +10,7 @@ import {
   type DocumentPage,
   type Me,
   type Member,
+  type LinkedItem,
   type OpenBoard,
   type Milestone,
   type Overview,
@@ -254,6 +255,22 @@ const item = (number: number, title: string, values: Partial<WorkItem>): WorkIte
   updated_at: DATE,
   ...values,
 });
+const short = (board: [id: string, name: string], number: number, title: string, lane: LinkedItem["lane"]): LinkedItem => ({
+  board_id: board[0],
+  board: board[1],
+  number,
+  title,
+  lane,
+});
+const FORM: [string, string] = ["b1", "Application form"];
+const OPS: [string, string] = ["b2", "Operations"];
+/** Nobody has begun them. */
+const CANDIDATES = [
+  short(FORM, 1, "Save a draft", "backlog"),
+  short(FORM, 2, "Upload a certificate", "ready"),
+  short(OPS, 3, "Move the mail server", "ready"),
+];
+
 export const BOARD: OpenBoard = {
   id: "b1",
   project_id: PROJECT.id,
@@ -271,11 +288,28 @@ export const BOARD: OpenBoard = {
       priority: "must",
       agent: "Claude",
       attachments: 2,
+      predecessors: [
+        short(FORM, 3, "Date is wrong in Safari", "in_progress"),
+        short(FORM, 4, "Texts in plain language", "done"),
+      ],
+      successors: [],
     }),
-    item(2, "Upload a certificate", { lane: "ready", assignee_id: ADA.id, assignee: ADA.name }),
-    item(3, "Date is wrong in Safari", { lane: "in_progress", kind: "bug", assignee_id: EVE.id, assignee: EVE.name }),
-    item(4, "Texts in plain language", { lane: "done" }),
+    item(2, "Upload a certificate", { lane: "ready", priority: "should", assignee_id: ADA.id, assignee: ADA.name }),
+    item(3, "Date is wrong in Safari", {
+      lane: "in_progress",
+      kind: "bug",
+      priority: "could",
+      assignee_id: EVE.id,
+      assignee: EVE.name,
+      successors: [short(FORM, 1, "Save a draft", "backlog")],
+    }),
+    item(4, "Texts in plain language", {
+      lane: "done",
+      priority: "wont",
+      successors: [short(FORM, 1, "Save a draft", "backlog")],
+    }),
   ],
+  candidates: CANDIDATES,
   agents: ["Claude"],
   milestones: MILESTONES,
   manage: true,

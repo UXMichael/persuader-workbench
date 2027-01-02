@@ -34,6 +34,8 @@ const api = createApi(
   persuader-server 0.21.
 - Work items have priorities, attachments and can go to programs such as "Claude" with persuader-server 0.23; `OpenBoard.agents`
   says whether a server knows them. `saveFile` lets an application ask where a file goes; without it the browser downloads it.
+- With persuader-server 0.37 work items have predecessors and successors and can move to another board;
+  `OpenBoard.candidates` says whether a server knows them.
 - `RunsPage` starts the workflows of all projects and shows their last runs, also without an address. `RunList` shows any
   runs and stops them; it needs only a `LanguageContext`, so it works without a connection to the server.
 - With persuader-server 0.26 a runner beside the server can work off runs. Then `StartRun` lets the user choose where a

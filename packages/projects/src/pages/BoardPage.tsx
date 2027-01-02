@@ -24,6 +24,7 @@ import {
   LANES,
   PRIORITIES,
   type ItemDraft,
+  type ItemRef,
   type Kind,
   type Lane,
   type OpenBoard,
@@ -37,15 +38,26 @@ import { Question } from "../parts/Question.tsx";
 import { Attachments } from "../parts/Attachments.tsx";
 import { Markdown } from "../parts/Markdown.tsx";
 import { BoardForm } from "../parts/BoardForm.tsx";
+import { Links } from "../parts/Links.tsx";
+import { TransferForm } from "../parts/TransferForm.tsx";
 import { ITEM_MARKS, MARKS } from "../kinds.tsx";
-import { LANE_TONES } from "../parts/tones.ts";
+import { LANE_TONES, PRIORITY_TONES } from "../parts/tones.ts";
 
 /** How often the page asks for the changes of others when the server does not tell them. */
 const REFRESH = 10_000;
 /** With a connection it still asks once a minute, for what does not count as a change, such as a renamed team. */
 const REFRESH_LIVE = 60_000;
 
-type Open = { kind: "item"; number: number } | { kind: "new"; lane: Lane } | { kind: "settings" };
+type Open =
+  | { kind: "item"; number: number }
+  | { kind: "new"; lane: Lane }
+  | { kind: "settings" }
+  /** Leaves the board. */
+  | { kind: "elsewhere"; path: string };
+
+/** What an item still waits for; one that is done waits for nothing. */
+const blockers = ({ lane, predecessors = [] }: WorkItem) =>
+  lane === "done" ? [] : predecessors.filter((before) => before.lane !== "done");
 
 /** The items after a move, as the server orders them. */
 export function moved(items: WorkItem[], number: number, lane: Lane, before: number | null): WorkItem[] {
@@ -110,7 +122,8 @@ export function BoardPage({ id, item: first }: { id: string; item?: number }) {
     unsaved.current = false;
     setNext(null);
     setDeleting(false);
-    setOpen(to);
+    if (to?.kind === "elsewhere") navigate(to.path);
+    else setOpen(to);
   };
   const ask = (to: Open | null) => (unsaved.current ? setNext({ to }) : go(to));
   const shown = failure ?? error;
@@ -124,17 +137,60 @@ export function BoardPage({ id, item: first }: { id: string; item?: number }) {
     moving.current--;
     reload();
   };
+  const openLinked = ({ board_id, number }: ItemRef) =>
+    ask(
+      board_id === id
+        ? { kind: "item", number }
+        : { kind: "elsewhere", path: `/boards/${board_id}/items/${number}` },
+    );
+  const duplicate = async (item: WorkItem) => {
+    const suffix = t("items.copyOf", { title: "" });
+    const title = t("items.copyOf", { title: item.title.slice(0, MAX_TITLE - suffix.length) });
+    // The copy starts without links, comments and files.
+    const draft = { ...draftOf(item), title, predecessors: undefined, successors: undefined };
+    await run(async () => {
+      const { number } = await api.createItem(id, "backlog", draft);
+      const copy: WorkItem = {
+        ...item,
+        ...draft,
+        predecessors: [],
+        successors: [],
+        number,
+        lane: "backlog",
+        author: me.name,
+        comments: 0,
+        attachments: 0,
+        version: 1,
+      };
+      show({ ...board, items: [...board.items, copy] });
+      go({ kind: "item", number });
+    });
+    reload();
+  };
   const cardOf = (item: WorkItem): KanbanCard => ({
     id: String(item.number),
     number: `#${item.number}`,
     kind: (
       <>
         <Badge kind={ITEM_MARKS[item.kind]}>{t(`boards.kind.${item.kind}`)}</Badge>
-        {item.priority && <Badge outline>{t(`boards.priority.${item.priority}`)}</Badge>}
+        {item.priority && (
+          <Badge tone={PRIORITY_TONES[item.priority]}>{t(`boards.priority.${item.priority}`)}</Badge>
+        )}
       </>
     ),
     title: item.title,
     detail: item.agent ?? item.assignee ?? undefined,
+    state:
+      blockers(item).length > 0
+        ? {
+            label: t("items.blockedBy", {
+              items: blockers(item)
+                .map(({ board_id, board, number }) => (board_id === id ? `#${number}` : `${board} #${number}`))
+                .join(", "),
+            }),
+            tone: "warn",
+          }
+        : undefined,
     facts: [
       ...(board.milestones ?? []).filter(({ id }) => id === item.milestone_id).map(({ name }) => name),
       ...(item.comments > 0 ? [t("items.comments", { count: item.comments })] : []),
@@ -276,6 +332,7 @@ export function BoardPage({ id, item: first }: { id: string; item?: number }) {
             <ItemForm
               board={board}
               item={null}
+              onOpen={openLinked}
               onUnsaved={(on) => (unsaved.current = on)}
               onSave={async (draft) => {
                 await api.createItem(id, open.lane, draft);
@@ -296,6 +353,7 @@ export function BoardPage({ id, item: first }: { id: string; item?: number }) {
               <>
                 #{item.number}
                 <Badge kind={ITEM_MARKS[item.kind]}>{t(`boards.kind.${item.kind}`)}</Badge>
+                {blockers(item).length > 0 && <Badge tone="warn">{t("items.blocked")}</Badge>}
               </>
             )
           }
@@ -310,6 +368,8 @@ export function BoardPage({ id, item: first }: { id: string; item?: number }) {
                 onUnsaved={(on) => (unsaved.current = on)}
                 onMove={(lane) => void move(item.number, lane, null)}
                 onChanged={reload}
+                onOpen={openLinked}
+                onDuplicate={() => duplicate(item)}
                 onDelete={async () => {
                   if (await run(() => api.deleteItem(id, item.number))) go(null);
                   reload();
@@ -325,12 +385,20 @@ export function BoardPage({ id, item: first }: { id: string; item?: number }) {
   );
 }
 
+const MAX_TITLE = 200;
 const EMPTY: ItemDraft = { kind: "user_story", title: "", description: "", assignee_id: null };
 /** What the form changes; keys that the server does not know stay undefined and are not sent. */
 const FIELDS = ["kind", "title", "description", "assignee_id", "milestone_id", "agent", "priority"] as const;
-const draftOf = (item: ItemDraft) => Object.fromEntries(FIELDS.map((key) => [key, item[key]])) as unknown as ItemDraft;
+const LINKS = ["predecessors", "successors"] as const;
+const draftOf = (item: ItemDraft) =>
+  Object.fromEntries([
+    ...FIELDS.map((key) => [key, item[key]]),
+    ...LINKS.map((key) => [key, item[key]?.map(({ board_id, number }) => ({ board_id, number }))]),
+  ]) as unknown as ItemDraft;
+const hasSame = (one: ItemDraft, other: ItemDraft, key: (typeof LINKS)[number]) =>
+  JSON.stringify(one[key] ?? []) === JSON.stringify(other[key] ?? []);
 const isSame = (one: ItemDraft, other: ItemDraft) =>
-  FIELDS.every((key) => (one[key] ?? null) === (other[key] ?? null));
+  FIELDS.every((key) => (one[key] ?? null) === (other[key] ?? null)) && LINKS.every((key) => hasSame(one, other, key));
 
 /** In the list of assignees, to tell programs from the ids of people. */
 const AGENT = "agent:";
@@ -339,11 +407,13 @@ function ItemForm(props: {
   board: OpenBoard;
   /** null for a new one. */
   item: WorkItem | null;
+  /** Shows another work item. */
+  onOpen: (item: ItemRef) => void;
   onUnsaved: (on: boolean) => void;
   /** Gets the version that the user has changed. */
   onSave: (draft: ItemDraft, version: number) => Promise<void>;
 }) {
-  const { board, item, onUnsaved, onSave } = props;
+  const { board, item, onOpen, onUnsaved, onSave } = props;
   const t = useTexts();
   const formatDay = useDays();
   const word = useFailureText();
@@ -353,8 +423,10 @@ function ItemForm(props: {
   const [saving, setSaving] = useState(false);
   const { failure, run } = useAction();
   const changed = !isSame(draft, base.draft);
-  // Somebody else's change appears by itself, but never over text of the user.
-  if (item && version > base.version && !changed && !saving) {
+  // Somebody else's change appears by itself, but never over text of the user. Links change without a new version when
+  // they are made at the other item.
+  const isNews = item && (version > base.version || (version === base.version && !isSame(draftOf(item), base.draft)));
+  if (isNews && !changed && !saving) {
     const draft = draftOf(item);
     setBase({ version, draft });
     setDraft(draft);
@@ -367,7 +439,10 @@ function ItemForm(props: {
   const save = async (event: FormEvent) => {
     event.preventDefault();
     setSaving(true);
-    if (await run(() => onSave(draft, base.version))) {
+    // Only links that the user has changed, or those that others have made meanwhile would be lost.
+    const sent = { ...draft };
+    for (const key of LINKS) if (hasSame(draft, base.draft, key)) delete sent[key];
+    if (await run(() => onSave(sent, base.version))) {
       setBase({ version: base.version + 1, draft });
       onUnsaved(false);
     }
@@ -393,7 +468,7 @@ function ItemForm(props: {
             {...control}
             required
             autoFocus={!item}
-            maxLength={200}
+            maxLength={MAX_TITLE}
             value={draft.title}
             onChange={({ target }) => update({ title: target.value })}
           />
@@ -496,6 +571,26 @@ function ItemForm(props: {
           )}
         </Field>
       )}
+      {board.candidates &&
+        LINKS.map((key) => (
+          <Links
+            key={key}
+            label={t(`items.${key}`)}
+            hint={t(`items.${key}Hint`)}
+            error={own(key)}
+            board={board}
+            value={draft[key] ?? []}
+            known={[...(item?.predecessors ?? []), ...(item?.successors ?? []), ...board.candidates!]}
+            // An item is on one side only, and never linked to itself.
+            taken={[
+              ...(draft.predecessors ?? []),
+              ...(draft.successors ?? []),
+              ...(item ? [{ board_id: board.id, number: item.number }] : []),
+            ]}
+            onChange={(links) => update({ [key]: links })}
+            onOpen={onOpen}
+          />
+        ))}
       {(!item || changed) && (
         <div className="p-row p-row--end">
           <Button type="submit" variant="primary" state={saving ? "loading" : undefined}>
@@ -513,10 +608,13 @@ function ItemDetails(props: {
   onUnsaved: (on: boolean) => void;
   onMove: (lane: Lane) => void;
   onChanged: () => void;
+  /** Shows another work item. */
+  onOpen: (item: ItemRef) => void;
+  onDuplicate: () => Promise<void>;
   onDelete: () => Promise<void>;
 }) {
-  const { board, item, onUnsaved, onMove, onChanged, onDelete } = props;
-  const { api, me } = useProjects();
+  const { board, item, onUnsaved, onMove, onChanged, onOpen, onDuplicate, onDelete } = props;
+  const { api, me, navigate } = useProjects();
   const formatDate = useDates();
   const t = useTexts();
   const word = useFailureText();
@@ -531,11 +629,15 @@ function ItemDetails(props: {
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [transferring, setTransferring] = useState(false);
+  const [duplicating, setDuplicating] = useState(false);
   const { failure, run } = useAction();
   // Form and comment are separate, but closing the drawer would lose either.
   const parts = useRef({ form: false, comment: false });
+  const [unsaved, setUnsaved] = useState(false);
   const note = (part: "form" | "comment", on: boolean) => {
     parts.current[part] = on;
+    setUnsaved(parts.current.form || parts.current.comment);
     onUnsaved(parts.current.form || parts.current.comment);
   };
   const send = async (event: FormEvent) => {
@@ -567,6 +669,7 @@ function ItemDetails(props: {
         <ItemForm
           board={board}
           item={item}
+          onOpen={onOpen}
           onUnsaved={(on) => note("form", on)}
           onSave={async (draft, version) => {
             await api.updateItem(board.id, item.number, version, draft);
@@ -632,6 +735,38 @@ function ItemDetails(props: {
           </form>
         )}
       </section>
+      {board.work && (
+        <section className="p-stack">
+          <div className="p-row">
+            <Button
+              small
+              disabled={unsaved}
+              state={duplicating ? "loading" : undefined}
+              onClick={async () => {
+                setDuplicating(true);
+                await onDuplicate();
+                setDuplicating(false);
+              }}
+            >
+              {t("items.duplicate")}
+            </Button>
+            {board.candidates && (
+              <Button small disabled={unsaved || transferring} onClick={() => setTransferring(true)}>
+                {t("items.transfer")}
+              </Button>
+            )}
+          </div>
+          {unsaved && <p className="p-muted">{t("items.saveFirst")}</p>}
+          {transferring && !unsaved && (
+            <TransferForm
+              board={board}
+              number={item.number}
+              onDone={(to, number) => navigate(`/boards/${to}/items/${number}`)}
+              onCancel={() => setTransferring(false)}
+            />
+          )}
+        </section>
+      )}
       {deleting ? (
         <Question
           title={t("items.deleteQuestion", { title: item.title })}

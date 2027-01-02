@@ -291,9 +291,28 @@ export interface ItemDraft {
   agent?: string | null;
   /** Servers before version 0.23 do not send it. */
   priority?: Priority | null;
+  /** What it waits for, and what waits for it. Without them the links stay. See `OpenBoard.candidates`. */
+  predecessors?: ItemRef[];
+  successors?: ItemRef[];
+}
+
+/** Where a work item is. */
+export interface ItemRef {
+  board_id: string;
+  number: number;
+}
+
+/** A work item in short, on any board of the project. */
+export interface LinkedItem extends ItemRef {
+  /** The name of the board. */
+  board: string;
+  title: string;
+  lane: Lane;
 }
 
 export interface WorkItem extends ItemDraft {
+  predecessors?: LinkedItem[];
+  successors?: LinkedItem[];
   number: number;
   lane: Lane;
   assignee: string | null;
@@ -321,6 +340,11 @@ export interface OpenBoard extends Board {
   agents?: string[];
   /** Those of the project. */
   milestones?: Milestone[];
+  /**
+   * The work items of the project that nobody has begun, which others can be linked to. Servers before version 0.37 do
+   * not send it; there items have no links and stay on their board.
+   */
+  candidates?: LinkedItem[];
   manage: boolean;
   /** Whether the user may change the work items. */
   work: boolean;
@@ -477,6 +501,9 @@ export function createApi(call: Call) {
     /** In front of the item `before`, or to the end of the lane. */
     moveItem: (board: string, number: number, lane: Lane, before: number | null) =>
       call<null>("POST", `${item(board, number)}/move`, { lane, before }),
+    /** To another board, where it gets another number. */
+    transferItem: (board: string, number: number, to: string) =>
+      call<{ number: number }>("POST", `${item(board, number)}/transfer`, { board_id: to }),
     deleteItem: (board: string, number: number) => call<null>("DELETE", item(board, number)),
     listComments: (board: string, number: number) =>
       call<ItemComment[]>("GET", `${item(board, number)}/comments`),

@@ -118,7 +118,7 @@ pnpm storybook                      # all components; pnpm build-storybook for a
   stories and an export in `src/index.ts`; the app only composes them. Use the components, not `g-` classes.
   `packages/glut` must not depend on persuader or the app.
 - Each kind of thing (project, board, workspace, AI Team, ...) has its own color and icon, from `kinds.tsx` only. Red,
-  amber and green are for states. The shape of a button is its `purpose`, see `packages/glut/README.md`.
+  amber and green are for states and priorities (`tones.ts` in `packages/projects`). The shape of a button is its `purpose`, see `packages/glut/README.md`.
 - Controls have two heights: 40 px (`--control-md`) and 32 px (`--control-sm`). Only a `Button` can be larger
   (`size="lg"` or `"xl"`). Use tokens, no fixed values.
 - Texts are never in the code, but in `desktop/src/locales/en/` and `de/`. English texts that come from persuader
